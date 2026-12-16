@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { costoPromedioPonderado } from "@/dominio/costo-promedio";
 import { cantidad as crearCantidad, centavos } from "@/dominio/dinero";
+import type { CantidadPositiva, CentavosNoNegativos } from "@/dominio/tipos";
 import type { Ejecutor, Transaccion } from "../cliente";
 import { existencia, movimientoInventario, producto } from "../esquema";
 import { rechazo, type Rechazo } from "./resultado";
@@ -9,15 +10,15 @@ import { rechazo, type Rechazo } from "./resultado";
 export interface DatosDeEntrada {
   readonly productoId: string;
   readonly sucursalId: string;
-  readonly cantidad: number;
-  readonly costoUnitarioCentavos: number;
+  readonly cantidad: CantidadPositiva;
+  readonly costoUnitarioCentavos: CentavosNoNegativos;
   readonly motivo?: string;
 }
 
 export interface DatosDeSalida {
   readonly productoId: string;
   readonly sucursalId: string;
-  readonly cantidad: number;
+  readonly cantidad: CantidadPositiva;
   readonly motivo?: string;
 }
 
@@ -25,10 +26,10 @@ export interface DatosDeTraslado {
   readonly productoId: string;
   readonly origenId: string;
   readonly destinoId: string;
-  readonly cantidad: number;
+  readonly cantidad: CantidadPositiva;
 }
 
-async function sumarExistencia(tx: Transaccion, productoId: string, sucursalId: string, cantidad: number) {
+async function sumarExistencia(tx: Transaccion, productoId: string, sucursalId: string, cantidad: CantidadPositiva) {
   await tx
     .insert(existencia)
     .values({ productoId, sucursalId, cantidad })
@@ -42,7 +43,7 @@ export async function descontarExistenciaLibre(
   tx: Transaccion,
   productoId: string,
   sucursalId: string,
-  cantidad: number,
+  cantidad: CantidadPositiva,
 ): Promise<boolean> {
   const filas = await tx
     .update(existencia)
@@ -70,7 +71,7 @@ async function recalcularCostoPromedio(tx: Transaccion, productoId: string, entr
     .where(eq(existencia.productoId, productoId));
   const nuevoCosto = costoPromedioPonderado(
     { cantidad: crearCantidad(total?.suma ?? 0), costoUnitario: centavos(fila?.costo ?? 0) },
-    { cantidad: crearCantidad(entrada.cantidad), costoUnitario: centavos(entrada.costoUnitarioCentavos) },
+    { cantidad: entrada.cantidad, costoUnitario: entrada.costoUnitarioCentavos },
   );
   await tx
     .update(producto)
@@ -107,7 +108,7 @@ export async function registrarSalidaPorCantidad(
       tipo: "salida",
       productoId: salida.productoId,
       sucursalId: salida.sucursalId,
-      cantidad: -salida.cantidad,
+      cantidad: -Number(salida.cantidad),
       motivo: salida.motivo ?? null,
     });
     return { ok: true } as const;
@@ -130,7 +131,7 @@ export async function trasladarPorCantidad(
         tipo: "traslado_salida",
         productoId: traslado.productoId,
         sucursalId: traslado.origenId,
-        cantidad: -traslado.cantidad,
+        cantidad: -Number(traslado.cantidad),
         trasladoId,
       },
       {

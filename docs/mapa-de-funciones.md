@@ -14,6 +14,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
+| Crear una cantidad entera mayor que cero | `cantidadPositiva` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
 | Crear una cantidad entera no negativa | `cantidad` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
 
 ## Configuración
@@ -28,6 +29,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
 | Crear un monto en centavos de dólar | `centavos` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
+| Crear un monto en centavos que no sea negativo | `centavosNoNegativos` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
 | Mostrar un monto en dólares | `formatearUsd` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
 
 ## Entregas

@@ -4,6 +4,7 @@ import { configuracionTiendaCelulares } from "@/config/tienda-celulares";
 import { efectoDePedidoEnReservas, estadoDePedidoSinPagar, estadosDePedido } from "@/config/estados";
 import { conciliar } from "@/datos/inventario/conciliar";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
+import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { registrarEntradaDeUnidad } from "@/datos/inventario/por-unidad";
 import { reservarPorCantidad, reservarUnidad } from "@/datos/inventario/reservas";
 import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
@@ -29,8 +30,8 @@ beforeEach(async () => {
   await registrarEntradaPorCantidad(db, {
     productoId: e.accesorioId,
     sucursalId: e.centroId,
-    cantidad: 100,
-    costoUnitarioCentavos: 100,
+    cantidad: cantidadPositiva(100),
+    costoUnitarioCentavos: centavosNoNegativos(100),
   });
 });
 afterAll(async () => {
@@ -68,7 +69,7 @@ async function pedidoConReserva(opciones: {
         sucursalId: e.centroId,
         identificador: identificadorUnico(),
         condicion: "nuevo",
-        costoCentavos: 15000,
+        costoCentavos: centavosNoNegativos(15000),
       })
     : null;
   const [linea] = await db
@@ -85,7 +86,12 @@ async function pedidoConReserva(opciones: {
   if (!linea) throw new Error("sin línea");
   const reservada = unidadId
     ? await reservarUnidad(db, unidadId, linea.id)
-    : await reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 1, pedidoLineaId: linea.id });
+    : await reservarPorCantidad(db, {
+        productoId: e.accesorioId,
+        sucursalId: e.centroId,
+        cantidad: cantidadPositiva(1),
+        pedidoLineaId: linea.id,
+      });
   if (!reservada.ok) throw new Error(`sin reserva: ${reservada.motivo}`);
   return { pedidoId: creado.id, lineaId: linea.id, unidadId };
 }

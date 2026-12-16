@@ -4,6 +4,7 @@ import { conectarBaseLocal } from "@/datos/base-local";
 import { conciliar } from "@/datos/inventario/conciliar";
 import { consultarExistencias } from "@/datos/inventario/consultas";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
+import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { liberarReserva, reservarPorCantidad } from "@/datos/inventario/reservas";
 import { producto, sucursal } from "@/datos/esquema";
 
@@ -35,10 +36,19 @@ if (!unProducto || !unaSucursal) {
 const medidos: Record<string, number> = {
   "accion.consultar_existencias_ms": await mediana(15, () => consultarExistencias(db, "todas")),
   "accion.registrar_entrada_ms": await mediana(15, () =>
-    registrarEntradaPorCantidad(db, { productoId: unProducto.id, sucursalId: unaSucursal.id, cantidad: 1, costoUnitarioCentavos: 100 }),
+    registrarEntradaPorCantidad(db, {
+      productoId: unProducto.id,
+      sucursalId: unaSucursal.id,
+      cantidad: cantidadPositiva(1),
+      costoUnitarioCentavos: centavosNoNegativos(100),
+    }),
   ),
   "accion.reservar_y_liberar_ms": await mediana(15, async () => {
-    const resultado = await reservarPorCantidad(db, { productoId: unProducto.id, sucursalId: unaSucursal.id, cantidad: 1 });
+    const resultado = await reservarPorCantidad(db, {
+      productoId: unProducto.id,
+      sucursalId: unaSucursal.id,
+      cantidad: cantidadPositiva(1),
+    });
     if (resultado.ok) {
       await liberarReserva(db, resultado.reservaId);
     }

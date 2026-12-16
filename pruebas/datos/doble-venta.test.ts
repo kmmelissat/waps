@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { conciliar } from "@/datos/inventario/conciliar";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
+import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { registrarEntradaDeUnidad } from "@/datos/inventario/por-unidad";
 import { consumirReserva, liberarReserva, reservarPorCantidad, reservarUnidad } from "@/datos/inventario/reservas";
 import { existencia, reserva, unidad } from "@/datos/esquema";
@@ -22,8 +23,8 @@ async function stockDe(cantidad: number) {
   await registrarEntradaPorCantidad(db, {
     productoId: e.accesorioId,
     sucursalId: e.centroId,
-    cantidad,
-    costoUnitarioCentavos: 100,
+    cantidad: cantidadPositiva(cantidad),
+    costoUnitarioCentavos: centavosNoNegativos(100),
   });
 }
 
@@ -40,7 +41,7 @@ describe("no se vende dos veces: productos por cantidad", () => {
     await stockDe(10);
     const resultados = await Promise.all(
       Array.from({ length: 50 }, () =>
-        reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 1 }),
+        reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: cantidadPositiva(1) }),
       ),
     );
     expect(resultados.filter((r) => r.ok)).toHaveLength(10);
@@ -54,7 +55,7 @@ describe("no se vende dos veces: productos por cantidad", () => {
     const tamanos = Array.from({ length: 40 }, (_, i) => (i % 5) + 1);
     const resultados = await Promise.all(
       tamanos.map((cantidad) =>
-        reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad }),
+        reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: cantidadPositiva(cantidad) }),
       ),
     );
     const aceptado = tamanos.reduce((suma, cantidad, i) => suma + (resultados[i]?.ok ? cantidad : 0), 0);
@@ -67,7 +68,7 @@ describe("no se vende dos veces: productos por cantidad", () => {
     await stockDe(10);
     const primeras = await Promise.all(
       Array.from({ length: 10 }, () =>
-        reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 1 }),
+        reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: cantidadPositiva(1) }),
       ),
     );
     const ids = primeras.flatMap((r) => (r.ok ? [r.reservaId] : []));
@@ -75,7 +76,7 @@ describe("no se vende dos veces: productos por cantidad", () => {
     const mezcla = await Promise.all([
       ...ids.slice(0, 5).map((id) => liberarReserva(db, id)),
       ...Array.from({ length: 20 }, () =>
-        reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 1 }),
+        reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: cantidadPositiva(1) }),
       ),
     ]);
     const nuevasAceptadas = mezcla.slice(5).filter((r) => r.ok).length;
@@ -87,7 +88,7 @@ describe("no se vende dos veces: productos por cantidad", () => {
 
   it("consumir en paralelo la misma reserva solo descuenta una vez", async () => {
     await stockDe(10);
-    const r = await reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 3 });
+    const r = await reservarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: cantidadPositiva(3) });
     if (!r.ok) throw new Error("debía reservar");
     const resultados = await Promise.all(Array.from({ length: 10 }, () => consumirReserva(db, r.reservaId)));
     expect(resultados.filter((x) => x.ok)).toHaveLength(1);
@@ -105,7 +106,7 @@ describe("no se vende dos veces: equipos con IMEI", () => {
       sucursalId: e.centroId,
       identificador: identificadorUnico(),
       condicion: "nuevo",
-      costoCentavos: 15000,
+      costoCentavos: centavosNoNegativos(15000),
     });
   }
 

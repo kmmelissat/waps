@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import type { Condicion } from "@/dominio/tipos";
+import type { CentavosNoNegativos, Condicion } from "@/dominio/tipos";
 import type { Ejecutor } from "../cliente";
 import { movimientoInventario, unidad } from "../esquema";
 import { rechazo, type Rechazo } from "./resultado";
@@ -10,7 +10,7 @@ export interface DatosDeUnidad {
   readonly sucursalId: string;
   readonly identificador: string;
   readonly condicion: Condicion;
-  readonly costoCentavos: number;
+  readonly costoCentavos: CentavosNoNegativos;
 }
 
 /** Inventario · Recibir un equipo con su IMEI o serie */

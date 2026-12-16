@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SesionUsuario } from "@/servidor/auth";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
+import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { conectarBasePrueba, crearEscenario, limpiarBase, type Escenario } from "../ayudas/base";
 
 const sesion = vi.hoisted(() => ({ actual: null as SesionUsuario | null }));
@@ -17,7 +18,12 @@ beforeEach(async () => {
   e = await crearEscenario(db);
   sesion.actual = null;
   for (const sucursalId of [e.centroId, e.norteId]) {
-    await registrarEntradaPorCantidad(db, { productoId: e.accesorioId, sucursalId, cantidad: 5, costoUnitarioCentavos: 100 });
+    await registrarEntradaPorCantidad(db, {
+      productoId: e.accesorioId,
+      sucursalId,
+      cantidad: cantidadPositiva(5),
+      costoUnitarioCentavos: centavosNoNegativos(100),
+    });
   }
 });
 afterAll(async () => {

@@ -1,8 +1,11 @@
 # Pendientes
 
 ## Etapa 2: inventario y pedidos
-- Liberar o consumir reservas al cambiar el estado de un pedido. Hoy `cambiarEstadoDePedido` solo cambia el estado: cancelar un pedido deja la reserva activa y entregarlo no da salida al inventario. Decidir en qué transición se llama a `liberarReserva` y a `consumirReserva`, y hacerlo en la misma transacción que el cambio de estado, con una prueba.
-- Tipos de dominio en `src/datos/`. Las funciones de inventario y pedidos reciben `number` y `string`; deben recibir `Cantidad`, `Centavos` y estados tipados (hoy solo los protegen las restricciones CHECK de la base, que fallan con una excepción y no con un `Rechazo`).
+- Los ids (`productoId`, `sucursalId`, `pedidoId`) siguen siendo `string`; un id de producto puede pasarse donde va uno de sucursal. Decidir si se tipan con marcas como `Cantidad`.
+- Nada impide forjar un valor refinado con `as CantidadPositiva` fuera de `src/dominio/dinero.ts`. Valorar una regla de lint que lo prohíba.
+
+## Decisiones tomadas
+- Los estados de pedido y entrega son `string` configurables por comercio y no se fijan como tipos literales. Un estado desconocido devuelve `Rechazo("transicion_no_permitida")` desde `src/datos/pedidos/cambiar-estado.ts`, con prueba. Los estados de unidad y reserva, que no son configurables, sí están tipados (`EstadoDeUnidad`, `EstadoDeReserva`). Decidido por el dueño.
 
 ## Antes de producción
 - Límite de intentos de acceso en el inicio de sesión (`src/servidor/auth.ts`).

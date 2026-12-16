@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import type { CantidadPositiva } from "@/dominio/tipos";
 import type { Ejecutor } from "../cliente";
 import { existencia, movimientoInventario, reserva, unidad } from "../esquema";
 import { rechazo, type Rechazo } from "./resultado";
@@ -6,7 +7,7 @@ import { rechazo, type Rechazo } from "./resultado";
 export interface DatosDeReservaPorCantidad {
   readonly productoId: string;
   readonly sucursalId: string;
-  readonly cantidad: number;
+  readonly cantidad: CantidadPositiva;
   readonly pedidoLineaId?: string;
 }
 

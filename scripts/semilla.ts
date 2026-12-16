@@ -14,6 +14,7 @@ import {
   usuarioSucursal,
 } from "@/datos/esquema";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
+import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { registrarEntradaDeUnidad } from "@/datos/inventario/por-unidad";
 import { reservarPorCantidad, reservarUnidad } from "@/datos/inventario/reservas";
 import { reiniciarBase } from "@/datos/reiniciar-base";
@@ -136,7 +137,7 @@ for (const { id, modelo } of productosDeEquipos) {
         sucursalId: idDeSucursal(codigo),
         identificador: siguienteImei(),
         condicion: i % 4 === 3 ? "usado" : "nuevo",
-        costoCentavos: i % 4 === 3 ? Math.round(modelo.costoCentavos * 0.7) : modelo.costoCentavos,
+        costoCentavos: centavosNoNegativos(i % 4 === 3 ? Math.round(modelo.costoCentavos * 0.7) : modelo.costoCentavos),
       });
       equiposReservables.push(unidadId);
     }
@@ -151,8 +152,8 @@ for (const { id, modelo } of productosDeAccesorios) {
     await registrarEntradaPorCantidad(db, {
       productoId: id,
       sucursalId: idDeSucursal(codigo),
-      cantidad,
-      costoUnitarioCentavos: modelo.costoCentavos,
+      cantidad: cantidadPositiva(cantidad),
+      costoUnitarioCentavos: centavosNoNegativos(modelo.costoCentavos),
       motivo: "carga inicial",
     });
     accesoriosReservables.push({ id, sucursal: codigo });
@@ -163,7 +164,7 @@ for (const unidadId of equiposReservables.slice(0, 3)) {
   await reservarUnidad(db, unidadId);
 }
 for (const { id, sucursal: codigo } of accesoriosReservables.slice(0, 4)) {
-  await reservarPorCantidad(db, { productoId: id, sucursalId: idDeSucursal(codigo), cantidad: 1 });
+  await reservarPorCantidad(db, { productoId: id, sucursalId: idDeSucursal(codigo), cantidad: cantidadPositiva(1) });
 }
 
 const claveHash = await bcrypt.hash(contrasenaDePrueba, 10);

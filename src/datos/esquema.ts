@@ -36,6 +36,8 @@ export const tiposDeMovimiento = [
 ] as const;
 export const estadosDeUnidad = ["disponible", "reservada", "vendida", "baja"] as const;
 export const estadosDeReserva = ["activa", "liberada", "consumida"] as const;
+export type EstadoDeUnidad = (typeof estadosDeUnidad)[number];
+export type EstadoDeReserva = (typeof estadosDeReserva)[number];
 export const tiposDeCampo = ["texto", "numero", "opcion", "fecha"] as const;
 
 export const comercio = pgTable("comercio", {
@@ -169,7 +171,7 @@ export const unidad = pgTable(
       .references(() => sucursal.id),
     identificador: text("identificador").notNull().unique(),
     condicion: text("condicion").notNull(),
-    estado: text("estado").notNull().default("disponible"),
+    estado: text("estado").$type<EstadoDeUnidad>().notNull().default("disponible"),
     costoCentavos: integer("costo_centavos").notNull(),
     ...marcasDeTiempo,
   },
@@ -284,7 +286,7 @@ export const reserva = pgTable(
     unidadId: uuid("unidad_id").references(() => unidad.id),
     pedidoLineaId: uuid("pedido_linea_id").references(() => pedidoLinea.id),
     cantidad: integer("cantidad").notNull(),
-    estado: text("estado").notNull().default("activa"),
+    estado: text("estado").$type<EstadoDeReserva>().notNull().default("activa"),
     ...marcasDeTiempo,
   },
   (tabla) => [

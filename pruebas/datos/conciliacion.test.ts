@@ -6,10 +6,20 @@ import { registrarEntradaPorCantidad, registrarSalidaPorCantidad, trasladarPorCa
 import { registrarEntradaDeUnidad, trasladarUnidad } from "@/datos/inventario/por-unidad";
 import { consumirReserva, liberarReserva, reservarPorCantidad, reservarUnidad } from "@/datos/inventario/reservas";
 import { existencia, movimientoInventario, producto } from "@/datos/esquema";
+import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { conectarBasePrueba, crearEscenario, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
 
 const { db, sql: conexion } = conectarBasePrueba();
 let e: Escenario;
+
+function entrada(sucursalId: string, cantidad: number, costo: number) {
+  return registrarEntradaPorCantidad(db, {
+    productoId: e.accesorioId,
+    sucursalId,
+    cantidad: cantidadPositiva(cantidad),
+    costoUnitarioCentavos: centavosNoNegativos(costo),
+  });
+}
 
 beforeEach(async () => {
   await limpiarBase(db);
@@ -60,15 +70,15 @@ describe("conciliación de existencias", () => {
               await registrarEntradaPorCantidad(db, {
                 productoId: e.accesorioId,
                 sucursalId: sucursales[op.sucursal],
-                cantidad: op.cantidad,
-                costoUnitarioCentavos: op.costo,
+                cantidad: cantidadPositiva(op.cantidad),
+                costoUnitarioCentavos: centavosNoNegativos(op.costo),
               });
               break;
             case "salida":
               await registrarSalidaPorCantidad(db, {
                 productoId: e.accesorioId,
                 sucursalId: sucursales[op.sucursal],
-                cantidad: op.cantidad,
+                cantidad: cantidadPositiva(op.cantidad),
               });
               break;
             case "traslado":
@@ -76,14 +86,14 @@ describe("conciliación de existencias", () => {
                 productoId: e.accesorioId,
                 origenId: sucursales[op.origen],
                 destinoId: sucursales[op.origen === 0 ? 1 : 0],
-                cantidad: op.cantidad,
+                cantidad: cantidadPositiva(op.cantidad),
               });
               break;
             case "reservar": {
               const r = await reservarPorCantidad(db, {
                 productoId: e.accesorioId,
                 sucursalId: sucursales[op.sucursal],
-                cantidad: op.cantidad,
+                cantidad: cantidadPositiva(op.cantidad),
               });
               if (r.ok) reservas.push(r.reservaId);
               break;
@@ -105,7 +115,7 @@ describe("conciliación de existencias", () => {
                   sucursalId: sucursales[op.sucursal],
                   identificador: identificadorUnico(),
                   condicion: "usado",
-                  costoCentavos: 9000,
+                  costoCentavos: centavosNoNegativos(9000),
                 }),
               );
               break;
@@ -137,7 +147,7 @@ describe("conciliación de existencias", () => {
   });
 
   it("detecta una existencia alterada a mano", async () => {
-    await registrarEntradaPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 10, costoUnitarioCentavos: 100 });
+    await entrada(e.centroId, 10, 100);
     expect(await conciliar(db)).toEqual([]);
     await db.update(existencia).set({ cantidad: 11 }).where(eq(existencia.productoId, e.accesorioId));
     const problemas = await conciliar(db);
@@ -145,7 +155,7 @@ describe("conciliación de existencias", () => {
   });
 
   it("detecta una reservada que no corresponde a reservas activas", async () => {
-    await registrarEntradaPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 10, costoUnitarioCentavos: 100 });
+    await entrada(e.centroId, 10, 100);
     await db.update(existencia).set({ reservada: 3 }).where(eq(existencia.productoId, e.accesorioId));
     expect((await conciliar(db)).map((p) => p.tipo)).toEqual(["reservada_vs_reservas"]);
   });
@@ -159,13 +169,18 @@ describe("conciliación de existencias", () => {
 describe("costos", () => {
   it("el costo promedio guardado sigue las entradas y los traslados no lo cambian", async () => {
     const leer = async () => (await db.select().from(producto).where(eq(producto.id, e.accesorioId)))[0]?.costoPromedioCentavos;
-    await registrarEntradaPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 10, costoUnitarioCentavos: 100 });
+    await entrada(e.centroId, 10, 100);
     expect(await leer()).toBe(100);
-    await registrarEntradaPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.norteId, cantidad: 10, costoUnitarioCentavos: 200 });
+    await entrada(e.norteId, 10, 200);
     expect(await leer()).toBe(150);
-    await trasladarPorCantidad(db, { productoId: e.accesorioId, origenId: e.centroId, destinoId: e.norteId, cantidad: 4 });
+    await trasladarPorCantidad(db, {
+      productoId: e.accesorioId,
+      origenId: e.centroId,
+      destinoId: e.norteId,
+      cantidad: cantidadPositiva(4),
+    });
     expect(await leer()).toBe(150);
-    await registrarSalidaPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.norteId, cantidad: 5 });
+    await registrarSalidaPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.norteId, cantidad: cantidadPositiva(5) });
     expect(await leer()).toBe(150);
     const [total] = await db.select({ suma: sql<number>`sum(${existencia.cantidad})::int` }).from(existencia);
     expect(total?.suma).toBe(15);
@@ -173,9 +188,7 @@ describe("costos", () => {
 
   it("entradas simultáneas del mismo producto dejan un promedio consistente", async () => {
     await Promise.all(
-      [100, 200, 300, 400].map((costo) =>
-        registrarEntradaPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: 10, costoUnitarioCentavos: costo }),
-      ),
+      [100, 200, 300, 400].map((costo) => entrada(e.centroId, 10, costo)),
     );
     const [fila] = await db.select().from(producto).where(eq(producto.id, e.accesorioId));
     expect(fila?.costoPromedioCentavos).toBe(250);

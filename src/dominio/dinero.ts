@@ -1,4 +1,4 @@
-import type { Cantidad, Centavos } from "./tipos";
+import type { Cantidad, CantidadPositiva, Centavos, CentavosNoNegativos } from "./tipos";
 
 /** Dinero · Crear un monto en centavos de dólar */
 export function centavos(valor: number): Centavos {
@@ -14,6 +14,22 @@ export function cantidad(valor: number): Cantidad {
     throw new RangeError(`Una cantidad debe ser un entero no negativo y se recibió ${valor}`);
   }
   return valor as Cantidad;
+}
+
+/** Cantidad · Crear una cantidad entera mayor que cero */
+export function cantidadPositiva(valor: number): CantidadPositiva {
+  if (!Number.isSafeInteger(valor) || valor <= 0) {
+    throw new RangeError(`Una cantidad positiva debe ser un entero mayor que cero y se recibió ${valor}`);
+  }
+  return valor as CantidadPositiva;
+}
+
+/** Dinero · Crear un monto en centavos que no sea negativo */
+export function centavosNoNegativos(valor: number): CentavosNoNegativos {
+  if (!Number.isSafeInteger(valor) || valor < 0) {
+    throw new RangeError(`Un costo debe ser un entero de centavos no negativo y se recibió ${valor}`);
+  }
+  return valor as CentavosNoNegativos;
 }
 
 export function sumar(a: Centavos, b: Centavos): Centavos {

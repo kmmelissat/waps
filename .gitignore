@@ -9,3 +9,4 @@ playwright-report
 next-env.d.ts
 evidencia/*
 !evidencia/.gitkeep
+all_code.md

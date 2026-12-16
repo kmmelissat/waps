@@ -1,25 +1,26 @@
 # Estado del proyecto
 
-Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `docs/reto-comercio-agente.md` y `docs/pendientes.md`, y correr `npm run check`.
+Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `docs/reto-comercio-agente.md`, `docs/pendientes.md` y `correcciones.md`, y correr `npm run check`.
 
 ## Hecho
 - **Etapa 1** (reglas, verificaciones, modelo de datos): cerrada.
-- **Etapa 2, pasos 1 a 3**, con `npm run check` en verde (11 de 11) y 194 pruebas:
+- **Etapa 2, pasos 1 a 3**, con `npm run check` en verde (11 de 11) y 232 pruebas (a 16/12/2026):
   - Reservas ligadas al estado del pedido: cancelar libera, entregar consume. Las reservas sin pagar vencen (48 h, `reservas.horasParaPagar`).
   - Tipos `CantidadPositiva` y `CentavosNoNegativos` en las funciones de inventario; estados de unidad y reserva tipados.
   - Pedidos: crear (con reservas atómicas), listar y ver detalle, con acciones para dueño y sucursal. El vencimiento corre antes de consultar existencias, listar o abrir pedidos y crear un pedido.
   - El hook pide confirmación al escribir archivos del proyecto con un script o redirección.
+- **Correcciones de la revisión, arreglos 1 a 6**, anotadas en `correcciones.md` con su control: vencer antes de cambiar estado, reservas con línea de pedido, la sucursal solo cancela pedidos sin pagar, validación de IMEI y rastreo, traslados sin bloqueos, mediciones de pedidos en `tiempos`, JIT de Postgres apagado en las conexiones (consultar existencias bajó de 91 ms a 2–3 ms) y aviso de `tiempos` a 3 veces la base y 5 ms.
 
-## Commits locales (rama `master`, sin push)
-- `0637766` reservas ligadas al estado del pedido y vencimiento
-- `41f04b6` tipos de cantidades y costos
-- `d2e98f8` correcciones.md: edición con script
-- `2e1dac8` hook de ediciones por script
-- `7aa1f71` pedidos: crear, listar, consultar
+## Commits locales (rama `master`)
+- Último subido a `origin/master`: `3a339b7` (16/12/2026 14:43). Todo lo posterior está solo en local; ninguna sesión hace `git push`.
+- Arreglo 6: `b30f365` mediciones de pedidos, `806dbc1` JIT apagado, `cfeec8a` aviso de tiempos. `e0a8dea`: reglas nuevas de `AGENTS.md`.
+- Antes: `1b44f58` a `1612a2b` (arreglos de la revisión y documentos de estado).
 
 ## Falta
-- **Paso 4**: pantallas internas (plan abajo, sin revisar).
-- **Paso 5**: catálogo de cliente y compra mínima como invitado, con seguimiento (Hito B).
+- **Arreglo 7**: la prueba de la única puerta no ve escrituras con SQL crudo, y una acción nueva puede saltarse el vencimiento o el límite por rol (`correcciones.md`). No empezado.
+- **Línea base de tiempos**: las cuatro mediciones de pedidos salen «sin línea base». La actualiza el dueño. `ui.carga_login_ms` oscila entre 100 y 174 ms contra una base de 49 y puede dar ADVERTENCIA sin que haya una regresión real.
+- **Paso 4**: pantallas internas (plan abajo y `docs/diseno-pantallas.md`, sin revisar).
+- **Paso 5**: la tienda para clientes: catálogo y compra mínima como invitado, con seguimiento (Hito B). Diseño en `docs/diseno-tienda.md`; nada construido.
 - **Paso 6**: demo con guion automatizado y capturas en `evidencia/demo/`.
 - **Después del Hito B**: carga inicial desde Excel con validación.
 - **Etapas 3 a 5** del reto: quiebres, agente (diseño en `docs/diseno-agente.md`), entregas.

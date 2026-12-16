@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { costoPromedioPonderado } from "@/dominio/costo-promedio";
 import { cantidad as crearCantidad, centavos } from "@/dominio/dinero";
@@ -57,6 +57,19 @@ export async function descontarExistenciaLibre(
     )
     .returning({ productoId: existencia.productoId });
   return filas.length === 1;
+}
+
+async function bloquearExistenciasEnOrden(tx: Transaccion, productoId: string, sucursalesIds: readonly string[]) {
+  await tx
+    .insert(existencia)
+    .values(sucursalesIds.map((sucursalId) => ({ productoId, sucursalId, cantidad: 0 })))
+    .onConflictDoNothing();
+  await tx
+    .select({ sucursalId: existencia.sucursalId })
+    .from(existencia)
+    .where(and(eq(existencia.productoId, productoId), inArray(existencia.sucursalId, [...sucursalesIds])))
+    .orderBy(existencia.sucursalId)
+    .for("update");
 }
 
 async function recalcularCostoPromedio(tx: Transaccion, productoId: string, entrada: DatosDeEntrada) {
@@ -135,7 +148,11 @@ export async function trasladarPorCantidad(
   ejecutor: Ejecutor,
   traslado: DatosDeTraslado,
 ): Promise<{ readonly ok: true } | Rechazo> {
+  if (traslado.origenId === traslado.destinoId) {
+    return rechazo("mismo_origen_y_destino");
+  }
   return ejecutor.transaction(async (tx) => {
+    await bloquearExistenciasEnOrden(tx, traslado.productoId, [traslado.origenId, traslado.destinoId]);
     if (!(await descontarExistenciaLibre(tx, traslado.productoId, traslado.origenId, traslado.cantidad))) {
       return rechazo("sin_stock");
     }

@@ -7,7 +7,8 @@ export type MotivoDeRechazo =
   | "pedido_vacio"
   | "linea_invalida"
   | "identificador_invalido"
-  | "rastreo_incorrecto";
+  | "rastreo_incorrecto"
+  | "mismo_origen_y_destino";
 
 export type Rechazo = { readonly ok: false; readonly motivo: MotivoDeRechazo };
 

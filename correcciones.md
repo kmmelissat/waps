@@ -22,6 +22,8 @@ Cobertura: **Completa** (una herramienta automática la impide), **Parcial** (ha
 | Entregar un pedido cuyas reservas ya no estaban activas, o cancelar uno que se pagó justo antes del vencimiento | `reserva_no_vigente` y el guard `soloSiEstaEn` en `src/datos/pedidos/cambiar-estado.ts`; `pruebas/datos/reservas-de-pedido.test.ts` («si la reserva ya no está activa, no se entrega» y la carrera entre pago y vencimiento) | Completa |
 | Un pedido que ya había pasado su plazo de pago todavía se podía pagar, según si alguien había consultado antes (revisión, 2.1) | `cambiarEstadoDelPedido` vence los pedidos atrasados antes de cambiar el estado; `pruebas/datos/acciones-de-pedidos.test.ts` prueba un pedido de 49 horas (rechazado, cancelado, stock liberado) y uno de 47 horas (se paga) | Parcial: el control está en la acción; quien llame a `cambiarEstadoDePedido` directamente desde `src/datos` no vence antes y nada lo detecta |
 | Se podía registrar un equipo con un IMEI inválido, o un producto con el tipo de rastreo equivocado (revisión, 2.5) | `registrarEntradaDeUnidad` y `registrarEntradaPorCantidad` validan el producto, su rastreo y el identificador con la regla de su categoría (`src/dominio/identificador.ts`); `pruebas/datos/entradas.test.ts` | Completa para las dos funciones; un `insert` directo en `unidad` desde otra parte de `src/datos/inventario/` no pasaría por la validación |
+| Un traslado aceptaba el mismo origen y destino, por cantidad y de un equipo, y dejaba movimientos sin sentido (revisión, 2.4) | `trasladarPorCantidad` y `trasladarUnidad` devuelven `mismo_origen_y_destino` sin escribir nada; `pruebas/datos/traslados.test.ts` | Completa |
+| Dos traslados por cantidad en sentidos opuestos (A→B y B→A), o en círculo entre tres sucursales, se bloqueaban entre sí (`deadlock detected`, reproducido en la prueba antes del arreglo) (revisión, 2.3) | `trasladarPorCantidad` bloquea las dos filas de existencias en orden de `sucursal_id` antes de mover nada (`bloquearExistenciasEnOrden`); `pruebas/datos/traslados.test.ts` lanza 40 traslados opuestos y 45 en círculo | Parcial: cubre los traslados; ninguna regla obliga a que una función nueva que bloquee varias filas lo haga en orden |
 
 ## Detectadas en la revisión y todavía sin corregir
 
@@ -29,8 +31,7 @@ Pasan a la tabla de arriba, con su control, cuando se corrijan.
 
 | Problema | Control hoy | Arreglo previsto |
 |---|---|---|
-| Un traslado por cantidad acepta el mismo origen y destino (2.4) | Sin control | Arreglo 3 |
-| Traslados, entregas y cancelaciones bloquean filas en orden distinto y pueden bloquearse entre sí (2.3, supuesto sin reproducir) | Sin control | Arreglo 3 |
+| Entregas y cancelaciones de pedidos con varias líneas pueden bloquear filas en orden distinto y bloquearse entre sí (2.3, supuesto sin reproducir; los traslados ya están corregidos, arriba) | Sin control | Reproducir con una prueba antes de corregir |
 | Se puede crear una reserva sin pedido, y esa reserva nunca vence (2.2) | Sin control | Arreglo 4 |
 | Cualquier sucursal puede cancelar un pedido ya pagado o preparado (2.7) | Sin control | Arreglo 5 |
 | Crear pedidos, cambiar su estado y vencerlos no se miden en `npm run tiempos`; el paso de tiempos solo advierte y no hace fallar `check` (2.10) | Sin control | Arreglo 6 |

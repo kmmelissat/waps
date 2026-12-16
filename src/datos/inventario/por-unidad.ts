@@ -65,6 +65,9 @@ export async function trasladarUnidad(
     if (anterior === undefined) {
       return rechazo("no_disponible");
     }
+    if (anterior.sucursalId === destinoId) {
+      return rechazo("mismo_origen_y_destino");
+    }
     await tx
       .update(unidad)
       .set({ sucursalId: destinoId, actualizadoEn: sql`now()` })

@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SesionUsuario } from "@/servidor/auth";
+import { existencia, pedido, reserva } from "@/datos/esquema";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { conectarBasePrueba, crearEscenario, limpiarBase, type Escenario } from "../ayudas/base";
@@ -31,6 +33,8 @@ beforeEach(async () => {
 afterAll(async () => {
   await conexion.end();
 });
+
+const horasAtras = (horas: number) => new Date(Date.now() - horas * 3_600_000);
 
 function comoDueno() {
   sesion.actual = { id: e.usuarioId, nombre: "D", rol: "dueno", sucursalesIds: [] };
@@ -149,5 +153,30 @@ describe("acciones de pedidos y roles", () => {
       [null, "reservado"],
       ["reservado", "pagado"],
     ]);
+  });
+
+  it("un pedido que pasó su plazo de pago no se puede pagar: vence primero y libera su stock", async () => {
+    comoSucursal(e.centroId);
+    const viejo = await crearComo(e.centroId);
+    await db.update(pedido).set({ creadoEn: horasAtras(49) }).where(eq(pedido.id, viejo.pedidoId));
+
+    expect(await cambiarEstadoDelPedido({ pedidoId: viejo.pedidoId, a: "pagado" })).toEqual({
+      ok: false,
+      error: "rechazado",
+      detalle: "transicion_no_permitida",
+    });
+
+    const [fila] = await db.select().from(pedido).where(eq(pedido.id, viejo.pedidoId));
+    expect(fila?.estado).toBe("cancelado");
+    expect((await db.select().from(reserva)).map((r) => r.estado)).toEqual(["liberada"]);
+    const [stockCentro] = await db.select().from(existencia).where(eq(existencia.sucursalId, e.centroId));
+    expect(stockCentro?.reservada).toBe(0);
+  });
+
+  it("un pedido dentro del plazo sí se puede pagar", async () => {
+    comoSucursal(e.centroId);
+    const reciente = await crearComo(e.centroId);
+    await db.update(pedido).set({ creadoEn: horasAtras(47) }).where(eq(pedido.id, reciente.pedidoId));
+    expect(await cambiarEstadoDelPedido({ pedidoId: reciente.pedidoId, a: "pagado" })).toEqual({ ok: true, datos: { estado: "pagado" } });
   });
 });

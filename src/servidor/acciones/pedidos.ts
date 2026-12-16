@@ -3,6 +3,7 @@ import { z } from "zod";
 import { crearPedido } from "@/datos/pedidos/crear";
 import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
 import { listarPedidos, obtenerPedido, pedidoEstaEnElAlcance } from "@/datos/pedidos/consultas";
+import { vencerPedidosSegunPlazoDelComercio } from "@/datos/pedidos/vencer-sin-pagar";
 import type { Rechazo } from "@/datos/inventario/resultado";
 import { cantidadPositiva } from "@/dominio/dinero";
 import { definirAccion, type ResultadoDeAccion } from "../definir-accion";
@@ -82,6 +83,7 @@ export const cambiarEstadoDelPedido = definirAccion({
     if (!(await pedidoEstaEnElAlcance(db, entrada.pedidoId, alcance))) {
       return rechazado("no_encontrado");
     }
+    await vencerPedidosSegunPlazoDelComercio(db, new Date());
     const resultado = await cambiarEstadoDePedido(db, { id: entrada.pedidoId, a: entrada.a, usuarioId: usuario.id });
     return resultado.ok ? { ok: true, datos: { estado: entrada.a } } : rechazado(resultado.motivo);
   },

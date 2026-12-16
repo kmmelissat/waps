@@ -55,3 +55,20 @@ Cercano y directo, de "tú". Ejemplos de estilo: "Escríbenos", "Me interesa".
 
 ## Ojo
 Las quejas en internet sobre "Waps" que mencionan calzado y envíos por OCA son de otra marca. No son de esta tienda.
+
+## Segunda búsqueda (16/12/2026)
+- TikTok @waps.sv: unos 20.3K seguidores y 79.2K "me gusta" según el resultado de búsqueda. Parece su canal más fuerte.
+- TikTok publicados por ellos: avisos de fechas de entrega del iPhone 18 por cargas (26 y 30 de septiembre) y anuncio de trade-in para iPhone y Samsung.
+- WhatsApp por área: ventas 7744-9291, CrediWaps 6069-6140, corporativo y mayoreo 7956-1595.
+- Horarios según waps.sv:
+  - Las Cascadas (casa matriz): lun a sáb 10 a 7; dom 10 a 5.
+  - Santa Tecla: mar a sáb 10 a 7; dom 10 a 5.
+  - Santa Ana: mar a sáb 9 a 6; dom 10 a 5.
+  - San Miguel: lun a sáb 10 a 7; dom 10 a 5.
+  - Ahuachapán (kiosco en Prestaditos): lun a vie 8 a 5; sáb 8 a 12.
+- Sin información publicada: requisitos y plazos de CrediWaps, condiciones de trade-in y envíos.
+
+## Ideas que salen de esto (por confirmar)
+- Preventas y lista de espera por carga en lanzamientos.
+- Solicitud de trade-in dentro del pedido.
+- Canal separado para ventas corporativas y mayoreo.

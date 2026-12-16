@@ -1,8 +1,12 @@
 {
-  "accion.consultar_existencias_ms": 0.7,
-  "accion.registrar_entrada_ms": 2.4,
-  "accion.reservar_y_liberar_ms": 2.2,
-  "accion.conciliar_ms": 1.2,
-  "ui.carga_login_ms": 49,
-  "ui.entrar_y_ver_existencias_ms": 827
+  "accion.consultar_existencias_ms": 2.2,
+  "accion.registrar_entrada_ms": 3.4,
+  "accion.reservar_y_liberar_ms": 2.9,
+  "accion.conciliar_ms": 2.1,
+  "accion.crear_pedido_ms": 4,
+  "accion.cambiar_estado_pedido_ms": 1.5,
+  "accion.listar_pedidos_ms": 4.2,
+  "accion.vencer_pedidos_ms": 0.8,
+  "ui.carga_login_ms": 61,
+  "ui.entrar_y_ver_existencias_ms": 232
 }

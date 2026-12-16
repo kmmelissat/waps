@@ -284,7 +284,9 @@ export const reserva = pgTable(
       .notNull()
       .references(() => sucursal.id),
     unidadId: uuid("unidad_id").references(() => unidad.id),
-    pedidoLineaId: uuid("pedido_linea_id").references(() => pedidoLinea.id),
+    pedidoLineaId: uuid("pedido_linea_id")
+      .notNull()
+      .references(() => pedidoLinea.id),
     cantidad: integer("cantidad").notNull(),
     estado: text("estado").$type<EstadoDeReserva>().notNull().default("activa"),
     ...marcasDeTiempo,

@@ -8,6 +8,13 @@
       "when": 1797450896030,
       "tag": "0000_modelo_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797456504578,
+      "tag": "0001_reserva_con_linea_de_pedido",
+      "breakpoints": true
     }
   ]
 }

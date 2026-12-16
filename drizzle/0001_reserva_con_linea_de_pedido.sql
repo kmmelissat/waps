@@ -1,0 +1,1 @@
+ALTER TABLE "reserva" ALTER COLUMN "pedido_linea_id" SET NOT NULL;

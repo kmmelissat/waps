@@ -8,7 +8,7 @@ export interface DatosDeReservaPorCantidad {
   readonly productoId: string;
   readonly sucursalId: string;
   readonly cantidad: CantidadPositiva;
-  readonly pedidoLineaId?: string;
+  readonly pedidoLineaId: string;
 }
 
 /** Pedidos · Reservar mercadería por cantidad sin vender de más */
@@ -37,7 +37,7 @@ export async function reservarPorCantidad(
         productoId: datos.productoId,
         sucursalId: datos.sucursalId,
         cantidad: datos.cantidad,
-        pedidoLineaId: datos.pedidoLineaId ?? null,
+        pedidoLineaId: datos.pedidoLineaId,
       })
       .returning({ id: reserva.id });
     if (creada === undefined) {
@@ -51,7 +51,7 @@ export async function reservarPorCantidad(
 export async function reservarUnidad(
   ejecutor: Ejecutor,
   unidadId: string,
-  pedidoLineaId?: string,
+  pedidoLineaId: string,
 ): Promise<{ readonly ok: true; readonly reservaId: string } | Rechazo> {
   return ejecutor.transaction(async (tx) => {
     const [apartada] = await tx
@@ -69,7 +69,7 @@ export async function reservarUnidad(
         sucursalId: apartada.sucursalId,
         unidadId,
         cantidad: 1,
-        pedidoLineaId: pedidoLineaId ?? null,
+        pedidoLineaId,
       })
       .returning({ id: reserva.id });
     if (creada === undefined) {

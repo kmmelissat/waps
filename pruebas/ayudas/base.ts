@@ -4,7 +4,7 @@ import type { BaseDeDatos } from "@/datos/cliente";
 import type { Rechazo } from "@/datos/inventario/resultado";
 import { completarImei } from "@/dominio/imei";
 import { reiniciarBase } from "@/datos/reiniciar-base";
-import { categoria, producto, proveedor, sucursal, usuario } from "@/datos/esquema";
+import { categoria, pedido, pedidoLinea, producto, proveedor, sucursal, usuario } from "@/datos/esquema";
 
 export function conectarBasePrueba(maximoDeConexiones = 10) {
   return conectarBaseLocal(leerEntorno().DATABASE_URL, maximoDeConexiones);
@@ -72,6 +72,40 @@ let contadorDeUnidades = 0;
 export function identificadorUnico(): string {
   contadorDeUnidades += 1;
   return completarImei(`${String(Date.now() % 1_000_000_000).padStart(9, "0")}${String(contadorDeUnidades % 100_000).padStart(5, "0")}`);
+}
+
+let contadorDeLineas = 0;
+
+export async function crearLineaDePedido(
+  db: BaseDeDatos,
+  escenario: Escenario,
+  opciones: { readonly productoId?: string; readonly unidadId?: string } = {},
+): Promise<string> {
+  contadorDeLineas += 1;
+  const [creado] = await db
+    .insert(pedido)
+    .values({
+      codigo: `P-LINEA-${contadorDeLineas}-${Math.random().toString(36).slice(2, 8)}`,
+      sucursalId: escenario.centroId,
+      clienteNombre: "Cliente de prueba",
+      estado: "reservado",
+    })
+    .returning({ id: pedido.id });
+  const [linea] = await db
+    .insert(pedidoLinea)
+    .values({
+      pedidoId: creado?.id ?? "",
+      productoId: opciones.productoId ?? (opciones.unidadId === undefined ? escenario.accesorioId : escenario.equipoId),
+      unidadId: opciones.unidadId ?? null,
+      cantidad: 1,
+      precioCentavos: 500,
+      costoCentavos: 100,
+    })
+    .returning({ id: pedidoLinea.id });
+  if (!linea) {
+    throw new Error("No se pudo crear la línea de pedido de prueba");
+  }
+  return linea.id;
 }
 
 export async function idDeUnidad(entrada: Promise<{ readonly ok: true; readonly unidadId: string } | Rechazo>): Promise<string> {

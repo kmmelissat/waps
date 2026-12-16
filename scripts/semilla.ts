@@ -16,7 +16,8 @@ import {
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { registrarEntradaDeUnidad } from "@/datos/inventario/por-unidad";
-import { reservarPorCantidad, reservarUnidad } from "@/datos/inventario/reservas";
+import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
+import { crearPedido, type LineaSolicitada } from "@/datos/pedidos/crear";
 import { reiniciarBase } from "@/datos/reiniciar-base";
 import { validarAtributos } from "@/dominio/atributos";
 import { completarImei } from "@/dominio/imei";
@@ -127,7 +128,7 @@ await db.insert(reglaDeReorden).values([
   { categoriaId: idAccesorios, diasDeEntregaProveedor: proveedorAccesorios.diasDeEntrega, reserva: configuracion.reorden.reservaPorDefecto },
 ]);
 
-const equiposReservables: string[] = [];
+const equiposReservables: { unidadId: string; sucursal: string }[] = [];
 for (const { id, modelo } of productosDeEquipos) {
   for (const codigo of ["centro", "norte"]) {
     const cantidad = 2 + enteroDePrueba(3);
@@ -142,7 +143,7 @@ for (const { id, modelo } of productosDeEquipos) {
       if (!entrada.ok) {
         throw new Error(`La semilla no pudo registrar un equipo: ${entrada.motivo}`);
       }
-      equiposReservables.push(entrada.unidadId);
+      equiposReservables.push({ unidadId: entrada.unidadId, sucursal: codigo });
     }
   }
 }
@@ -166,11 +167,31 @@ for (const { id, modelo } of productosDeAccesorios) {
   }
 }
 
-for (const unidadId of equiposReservables.slice(0, 3)) {
-  await reservarUnidad(db, unidadId);
-}
-for (const { id, sucursal: codigo } of accesoriosReservables.slice(0, 4)) {
-  await reservarPorCantidad(db, { productoId: id, sucursalId: idDeSucursal(codigo), cantidad: cantidadPositiva(1) });
+const pedidosDeEjemplo: { sucursal: string; linea: LineaSolicitada }[] = [
+  ...equiposReservables.slice(0, 3).map(({ unidadId, sucursal: codigo }) => ({
+    sucursal: codigo,
+    linea: { tipo: "unidad", unidadId } as const,
+  })),
+  ...accesoriosReservables.slice(0, 4).map(({ id, sucursal: codigo }) => ({
+    sucursal: codigo,
+    linea: { tipo: "cantidad", productoId: id, cantidad: cantidadPositiva(1) } as const,
+  })),
+];
+for (const [indice, { sucursal: codigo, linea }] of pedidosDeEjemplo.entries()) {
+  const creado = await crearPedido(db, {
+    sucursalId: idDeSucursal(codigo),
+    clienteNombre: `Cliente de ejemplo ${indice + 1}`,
+    creadoPorId: null,
+    lineas: [linea],
+    ahora: new Date(),
+  });
+  if (!creado.ok) {
+    throw new Error(`La semilla no pudo crear un pedido de ejemplo: ${creado.motivo}`);
+  }
+  const pagado = await cambiarEstadoDePedido(db, { id: creado.pedidoId, a: "pagado", usuarioId: null });
+  if (!pagado.ok) {
+    throw new Error(`La semilla no pudo pagar un pedido de ejemplo: ${pagado.motivo}`);
+  }
 }
 
 const claveHash = await bcrypt.hash(contrasenaDePrueba, 10);

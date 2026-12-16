@@ -7,7 +7,7 @@ import { consultarExistencias } from "@/datos/inventario/consultas";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { liberarReserva, reservarPorCantidad } from "@/datos/inventario/reservas";
-import { categoria, producto, sucursal } from "@/datos/esquema";
+import { categoria, pedido, pedidoLinea, producto, sucursal } from "@/datos/esquema";
 
 const archivoBase = "tiempos/linea-base.json";
 const margenRelativo = 1.5;
@@ -39,6 +39,31 @@ if (!unProducto || !unaSucursal) {
   throw new Error("La base no tiene datos: ejecuta npm run semilla (o npm run e2e) antes de medir tiempos.");
 }
 
+async function lineaDePedidoDeMedicion(sucursalId: string, productoId: string): Promise<string> {
+  await db
+    .insert(pedido)
+    .values({ codigo: "P-TIEMPOS", sucursalId, clienteNombre: "Medición de tiempos", estado: "cancelado" })
+    .onConflictDoNothing({ target: pedido.codigo });
+  const [cabecera] = await db.select({ id: pedido.id }).from(pedido).where(eq(pedido.codigo, "P-TIEMPOS"));
+  if (!cabecera) {
+    throw new Error("No se pudo preparar el pedido de medición");
+  }
+  const [existente] = await db.select({ id: pedidoLinea.id }).from(pedidoLinea).where(eq(pedidoLinea.pedidoId, cabecera.id)).limit(1);
+  if (existente) {
+    return existente.id;
+  }
+  const [creada] = await db
+    .insert(pedidoLinea)
+    .values({ pedidoId: cabecera.id, productoId, cantidad: 1, precioCentavos: 0, costoCentavos: 0 })
+    .returning({ id: pedidoLinea.id });
+  if (!creada) {
+    throw new Error("No se pudo preparar la línea de medición");
+  }
+  return creada.id;
+}
+
+const lineaDeMedicion = await lineaDePedidoDeMedicion(unaSucursal.id, unProducto.id);
+
 const medidos: Record<string, number> = {
   "accion.consultar_existencias_ms": await mediana(15, () => consultarExistencias(db, "todas", new Date())),
   "accion.registrar_entrada_ms": await mediana(15, () =>
@@ -54,6 +79,7 @@ const medidos: Record<string, number> = {
       productoId: unProducto.id,
       sucursalId: unaSucursal.id,
       cantidad: cantidadPositiva(1),
+      pedidoLineaId: lineaDeMedicion,
     });
     if (resultado.ok) {
       await liberarReserva(db, resultado.reservaId);

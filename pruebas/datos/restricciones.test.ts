@@ -45,9 +45,9 @@ function invalidos(): Record<string, string> {
     movimiento_signo_coherente: `insert into movimiento_inventario (tipo, producto_id, sucursal_id, cantidad) values ('entrada','${e.accesorioId}','${e.centroId}',-3)`,
     pedido_linea_cantidad_positiva: `insert into pedido_linea (pedido_id, producto_id, cantidad, precio_centavos, costo_centavos) values ('${PEDIDO}','${e.accesorioId}',0,1,1)`,
     pedido_linea_unidad_es_una: `insert into pedido_linea (pedido_id, producto_id, unidad_id, cantidad, precio_centavos, costo_centavos) values ('${PEDIDO}','${e.equipoId}','${UNIDAD}',2,1,1)`,
-    reserva_estado_valido: `insert into reserva (producto_id, sucursal_id, cantidad, estado) values ('${e.accesorioId}','${e.centroId}',1,'dormida')`,
-    reserva_cantidad_positiva: `insert into reserva (producto_id, sucursal_id, cantidad) values ('${e.accesorioId}','${e.centroId}',0)`,
-    reserva_unidad_es_una: `insert into reserva (producto_id, sucursal_id, unidad_id, cantidad) values ('${e.equipoId}','${e.centroId}','${UNIDAD}',2)`,
+    reserva_estado_valido: `insert into reserva (producto_id, sucursal_id, pedido_linea_id, cantidad, estado) values ('${e.accesorioId}','${e.centroId}','${LINEA}',1,'dormida')`,
+    reserva_cantidad_positiva: `insert into reserva (producto_id, sucursal_id, pedido_linea_id, cantidad) values ('${e.accesorioId}','${e.centroId}','${LINEA}',0)`,
+    reserva_unidad_es_una: `insert into reserva (producto_id, sucursal_id, pedido_linea_id, unidad_id, cantidad) values ('${e.equipoId}','${e.centroId}','${LINEA}','${UNIDAD}',2)`,
     transicion_entidad_valida: `insert into transicion_de_estado (entidad, entidad_id, a) values ('factura', gen_random_uuid(), 'x')`,
     regla_de_reorden_un_solo_alcance: `insert into regla_de_reorden (dias_de_entrega_proveedor) values (3)`,
     regla_de_reorden_valores_validos: `insert into regla_de_reorden (producto_id, dias_de_entrega_proveedor) values ('${e.accesorioId}', 0)`,
@@ -56,6 +56,7 @@ function invalidos(): Record<string, string> {
 
 const PEDIDO = "00000000-0000-0000-0000-0000000000a1";
 const UNIDAD = "00000000-0000-0000-0000-0000000000b1";
+const LINEA = "00000000-0000-0000-0000-0000000000c1";
 
 async function prepararFilasAuxiliares() {
   await conexion.unsafe(
@@ -63,6 +64,9 @@ async function prepararFilasAuxiliares() {
   );
   await conexion.unsafe(
     `insert into unidad (id, producto_id, sucursal_id, identificador, condicion, costo_centavos) values ('${UNIDAD}','${e.equipoId}','${e.centroId}','AUX-1','nuevo',100)`,
+  );
+  await conexion.unsafe(
+    `insert into pedido_linea (id, pedido_id, producto_id, cantidad, precio_centavos, costo_centavos) values ('${LINEA}','${PEDIDO}','${e.accesorioId}',1,1,1)`,
   );
 }
 
@@ -89,7 +93,7 @@ describe("índice de reserva única por unidad", () => {
   it("no permite dos reservas activas de la misma unidad, pero sí una liberada y otra activa", async () => {
     await prepararFilasAuxiliares();
     const insertar = (estado: string) =>
-      `insert into reserva (producto_id, sucursal_id, unidad_id, cantidad, estado) values ('${e.equipoId}','${e.centroId}','${UNIDAD}',1,'${estado}')`;
+      `insert into reserva (producto_id, sucursal_id, pedido_linea_id, unidad_id, cantidad, estado) values ('${e.equipoId}','${e.centroId}','${LINEA}','${UNIDAD}',1,'${estado}')`;
     await conexion.unsafe(insertar("activa"));
     expect(await restriccionQueRechaza(insertar("activa"))).toBe("reserva_una_activa_por_unidad");
     await conexion.unsafe(insertar("liberada"));

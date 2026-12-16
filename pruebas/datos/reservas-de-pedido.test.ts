@@ -18,7 +18,7 @@ import {
   transicionDeEstado,
   unidad,
 } from "@/datos/esquema";
-import { conectarBasePrueba, crearEscenario, idDeUnidad, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
+import { conectarBasePrueba, crearEscenario, crearLineaDePedido, idDeUnidad, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
 
 const { db, sql: conexion } = conectarBasePrueba(40);
 let e: Escenario;
@@ -154,7 +154,8 @@ describe("cancelar un pedido libera sus reservas", () => {
     expect((await transicionar(pedidoId, "cancelado")).ok).toBe(true);
     expect(await estadoDeReserva(lineaId)).toBe("liberada");
     expect((await unidadPorId(unidadId))?.estado).toBe("disponible");
-    expect((await reservarUnidad(db, unidadId ?? "")).ok).toBe(true);
+    const lineaNueva = await crearLineaDePedido(db, e, { unidadId: unidadId ?? "" });
+    expect((await reservarUnidad(db, unidadId ?? "", lineaNueva)).ok).toBe(true);
     expect(await conciliar(db)).toEqual([]);
   });
 });

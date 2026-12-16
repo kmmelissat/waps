@@ -7,7 +7,7 @@ import { registrarEntradaDeUnidad, trasladarUnidad } from "@/datos/inventario/po
 import { consumirReserva, liberarReserva, reservarPorCantidad, reservarUnidad } from "@/datos/inventario/reservas";
 import { existencia, movimientoInventario, producto } from "@/datos/esquema";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
-import { conectarBasePrueba, crearEscenario, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
+import { conectarBasePrueba, crearEscenario, idDeUnidad, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
 
 const { db, sql: conexion } = conectarBasePrueba();
 let e: Escenario;
@@ -110,13 +110,15 @@ describe("conciliación de existencias", () => {
             }
             case "equipo":
               equipos.push(
-                await registrarEntradaDeUnidad(db, {
-                  productoId: e.equipoId,
-                  sucursalId: sucursales[op.sucursal],
-                  identificador: identificadorUnico(),
-                  condicion: "usado",
-                  costoCentavos: centavosNoNegativos(9000),
-                }),
+                await idDeUnidad(
+                  registrarEntradaDeUnidad(db, {
+                    productoId: e.equipoId,
+                    sucursalId: sucursales[op.sucursal],
+                    identificador: identificadorUnico(),
+                    condicion: "usado",
+                    costoCentavos: centavosNoNegativos(9000),
+                  }),
+                ),
               );
               break;
             case "reservarEquipo": {

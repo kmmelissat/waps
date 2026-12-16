@@ -44,6 +44,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 |---|---|---|
 | Calcular el costo promedio al recibir mercadería | `costoPromedioPonderado` | [src/dominio/costo-promedio.ts](../src/dominio/costo-promedio.ts) |
 | Completar un IMEI de 14 dígitos con su dígito de control | `completarImei` | [src/dominio/imei.ts](../src/dominio/imei.ts) |
+| Comprobar que el identificador de un equipo cumple la validación de su categoría | `identificadorCumpleValidacion` | [src/dominio/identificador.ts](../src/dominio/identificador.ts) |
 | Comprobar que las existencias cuadran con los movimientos | `conciliar` | [src/datos/inventario/conciliar.ts](../src/datos/inventario/conciliar.ts) |
 | Comprobar que un IMEI sea válido | `esImeiValido` | [src/dominio/imei.ts](../src/dominio/imei.ts) |
 | Dar salida a mercadería por cantidad sin tocar lo reservado | `registrarSalidaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |

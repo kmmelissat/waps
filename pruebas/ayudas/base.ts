@@ -1,6 +1,8 @@
 import { leerEntorno } from "@/config/entorno";
 import { conectarBaseLocal, type BaseLocal } from "@/datos/base-local";
 import type { BaseDeDatos } from "@/datos/cliente";
+import type { Rechazo } from "@/datos/inventario/resultado";
+import { completarImei } from "@/dominio/imei";
 import { reiniciarBase } from "@/datos/reiniciar-base";
 import { categoria, producto, proveedor, sucursal, usuario } from "@/datos/esquema";
 
@@ -69,5 +71,13 @@ let contadorDeUnidades = 0;
 
 export function identificadorUnico(): string {
   contadorDeUnidades += 1;
-  return `ID-${Date.now()}-${contadorDeUnidades}`;
+  return completarImei(`${String(Date.now() % 1_000_000_000).padStart(9, "0")}${String(contadorDeUnidades % 100_000).padStart(5, "0")}`);
+}
+
+export async function idDeUnidad(entrada: Promise<{ readonly ok: true; readonly unidadId: string } | Rechazo>): Promise<string> {
+  const resultado = await entrada;
+  if (!resultado.ok) {
+    throw new Error(`No se pudo registrar el equipo: ${resultado.motivo}`);
+  }
+  return resultado.unidadId;
 }

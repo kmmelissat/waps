@@ -18,7 +18,7 @@ import {
   transicionDeEstado,
   unidad,
 } from "@/datos/esquema";
-import { conectarBasePrueba, crearEscenario, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
+import { conectarBasePrueba, crearEscenario, idDeUnidad, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
 
 const { db, sql: conexion } = conectarBasePrueba(40);
 let e: Escenario;
@@ -64,13 +64,15 @@ async function pedidoConReserva(opciones: {
     .returning({ id: pedido.id });
   if (!creado) throw new Error("sin pedido");
   const unidadId = opciones.porUnidad
-    ? await registrarEntradaDeUnidad(db, {
-        productoId: e.equipoId,
-        sucursalId: e.centroId,
-        identificador: identificadorUnico(),
-        condicion: "nuevo",
-        costoCentavos: centavosNoNegativos(15000),
-      })
+    ? await idDeUnidad(
+        registrarEntradaDeUnidad(db, {
+          productoId: e.equipoId,
+          sucursalId: e.centroId,
+          identificador: identificadorUnico(),
+          condicion: "nuevo",
+          costoCentavos: centavosNoNegativos(15000),
+        }),
+      )
     : null;
   const [linea] = await db
     .insert(pedidoLinea)

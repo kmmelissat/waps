@@ -5,7 +5,9 @@ export type MotivoDeRechazo =
   | "transicion_no_permitida"
   | "reserva_no_vigente"
   | "pedido_vacio"
-  | "linea_invalida";
+  | "linea_invalida"
+  | "identificador_invalido"
+  | "rastreo_incorrecto";
 
 export type Rechazo = { readonly ok: false; readonly motivo: MotivoDeRechazo };
 

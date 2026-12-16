@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { leerEntorno } from "@/config/entorno";
 import { conectarBaseLocal } from "@/datos/base-local";
@@ -6,7 +7,7 @@ import { consultarExistencias } from "@/datos/inventario/consultas";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { liberarReserva, reservarPorCantidad } from "@/datos/inventario/reservas";
-import { producto, sucursal } from "@/datos/esquema";
+import { categoria, producto, sucursal } from "@/datos/esquema";
 
 const archivoBase = "tiempos/linea-base.json";
 const margenRelativo = 1.5;
@@ -27,7 +28,12 @@ async function mediana(repeticiones: number, accion: () => Promise<unknown>): Pr
   return Math.round((duraciones[Math.floor(duraciones.length / 2)] ?? 0) * 10) / 10;
 }
 
-const [unProducto] = await db.select({ id: producto.id }).from(producto).limit(1);
+const [unProducto] = await db
+  .select({ id: producto.id })
+  .from(producto)
+  .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
+  .where(eq(categoria.rastreo, "por_cantidad"))
+  .limit(1);
 const [unaSucursal] = await db.select({ id: sucursal.id }).from(sucursal).limit(1);
 if (!unProducto || !unaSucursal) {
   throw new Error("La base no tiene datos: ejecuta npm run semilla (o npm run e2e) antes de medir tiempos.");

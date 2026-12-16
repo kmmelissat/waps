@@ -6,7 +6,7 @@ import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { registrarEntradaDeUnidad } from "@/datos/inventario/por-unidad";
 import { consumirReserva, liberarReserva, reservarPorCantidad, reservarUnidad } from "@/datos/inventario/reservas";
 import { existencia, reserva, unidad } from "@/datos/esquema";
-import { conectarBasePrueba, crearEscenario, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
+import { conectarBasePrueba, crearEscenario, idDeUnidad, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
 
 const { db, sql: conexion } = conectarBasePrueba(40);
 let e: Escenario;
@@ -101,13 +101,15 @@ describe("no se vende dos veces: productos por cantidad", () => {
 
 describe("no se vende dos veces: equipos con IMEI", () => {
   async function crearEquipo() {
-    return registrarEntradaDeUnidad(db, {
-      productoId: e.equipoId,
-      sucursalId: e.centroId,
-      identificador: identificadorUnico(),
-      condicion: "nuevo",
-      costoCentavos: centavosNoNegativos(15000),
-    });
+    return idDeUnidad(
+      registrarEntradaDeUnidad(db, {
+        productoId: e.equipoId,
+        sucursalId: e.centroId,
+        identificador: identificadorUnico(),
+        condicion: "nuevo",
+        costoCentavos: centavosNoNegativos(15000),
+      }),
+    );
   }
 
   it("20 intentos simultáneos de reservar el mismo equipo: gana solo uno", async () => {

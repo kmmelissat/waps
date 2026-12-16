@@ -4,7 +4,7 @@ import { costoPromedioPonderado } from "@/dominio/costo-promedio";
 import { cantidad as crearCantidad, centavos } from "@/dominio/dinero";
 import type { CantidadPositiva, CentavosNoNegativos } from "@/dominio/tipos";
 import type { Ejecutor, Transaccion } from "../cliente";
-import { existencia, movimientoInventario, producto } from "../esquema";
+import { categoria, existencia, movimientoInventario, producto } from "../esquema";
 import { rechazo, type Rechazo } from "./resultado";
 
 export interface DatosDeEntrada {
@@ -80,8 +80,22 @@ async function recalcularCostoPromedio(tx: Transaccion, productoId: string, entr
 }
 
 /** Inventario · Recibir mercadería por cantidad en una sucursal */
-export async function registrarEntradaPorCantidad(ejecutor: Ejecutor, entrada: DatosDeEntrada): Promise<void> {
-  await ejecutor.transaction(async (tx) => {
+export async function registrarEntradaPorCantidad(
+  ejecutor: Ejecutor,
+  entrada: DatosDeEntrada,
+): Promise<{ readonly ok: true } | Rechazo> {
+  return ejecutor.transaction(async (tx) => {
+    const [categoriaDelProducto] = await tx
+      .select({ rastreo: categoria.rastreo })
+      .from(producto)
+      .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
+      .where(eq(producto.id, entrada.productoId));
+    if (categoriaDelProducto === undefined) {
+      return rechazo("no_encontrado");
+    }
+    if (categoriaDelProducto.rastreo !== "por_cantidad") {
+      return rechazo("rastreo_incorrecto");
+    }
     await recalcularCostoPromedio(tx, entrada.productoId, entrada);
     await sumarExistencia(tx, entrada.productoId, entrada.sucursalId, entrada.cantidad);
     await tx.insert(movimientoInventario).values({
@@ -92,6 +106,7 @@ export async function registrarEntradaPorCantidad(ejecutor: Ejecutor, entrada: D
       costoUnitarioCentavos: entrada.costoUnitarioCentavos,
       motivo: entrada.motivo ?? null,
     });
+    return { ok: true } as const;
   });
 }
 

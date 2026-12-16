@@ -132,14 +132,17 @@ for (const { id, modelo } of productosDeEquipos) {
   for (const codigo of ["centro", "norte"]) {
     const cantidad = 2 + enteroDePrueba(3);
     for (let i = 0; i < cantidad; i += 1) {
-      const unidadId = await registrarEntradaDeUnidad(db, {
+      const entrada = await registrarEntradaDeUnidad(db, {
         productoId: id,
         sucursalId: idDeSucursal(codigo),
         identificador: siguienteImei(),
         condicion: i % 4 === 3 ? "usado" : "nuevo",
         costoCentavos: centavosNoNegativos(i % 4 === 3 ? Math.round(modelo.costoCentavos * 0.7) : modelo.costoCentavos),
       });
-      equiposReservables.push(unidadId);
+      if (!entrada.ok) {
+        throw new Error(`La semilla no pudo registrar un equipo: ${entrada.motivo}`);
+      }
+      equiposReservables.push(entrada.unidadId);
     }
   }
 }
@@ -149,13 +152,16 @@ for (const { id, modelo } of productosDeAccesorios) {
   for (const codigo of ["centro", "norte"]) {
     const cantidad = enteroDePrueba(40);
     if (cantidad === 0) continue;
-    await registrarEntradaPorCantidad(db, {
+    const entrada = await registrarEntradaPorCantidad(db, {
       productoId: id,
       sucursalId: idDeSucursal(codigo),
       cantidad: cantidadPositiva(cantidad),
       costoUnitarioCentavos: centavosNoNegativos(modelo.costoCentavos),
       motivo: "carga inicial",
     });
+    if (!entrada.ok) {
+      throw new Error(`La semilla no pudo registrar un accesorio: ${entrada.motivo}`);
+    }
     accesoriosReservables.push({ id, sucursal: codigo });
   }
 }

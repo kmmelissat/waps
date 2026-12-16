@@ -11,7 +11,7 @@ import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
 import { listarPedidos, obtenerPedido } from "@/datos/pedidos/consultas";
 import { crearPedido, type LineaSolicitada } from "@/datos/pedidos/crear";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
-import { conectarBasePrueba, crearEscenario, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
+import { conectarBasePrueba, crearEscenario, idDeUnidad, identificadorUnico, limpiarBase, type Escenario } from "../ayudas/base";
 
 const { db, sql: conexion } = conectarBasePrueba(60);
 let e: Escenario;
@@ -36,13 +36,15 @@ async function stock(productoId: string, sucursalId: string, cantidad: number) {
 }
 
 function equipoEn(sucursalId: string) {
-  return registrarEntradaDeUnidad(db, {
-    productoId: e.equipoId,
-    sucursalId,
-    identificador: identificadorUnico(),
-    condicion: "nuevo",
-    costoCentavos: centavosNoNegativos(15000),
-  });
+  return idDeUnidad(
+    registrarEntradaDeUnidad(db, {
+      productoId: e.equipoId,
+      sucursalId,
+      identificador: identificadorUnico(),
+      condicion: "nuevo",
+      costoCentavos: centavosNoNegativos(15000),
+    }),
+  );
 }
 
 function accesorios(productoId: string, cantidad: number): LineaSolicitada {

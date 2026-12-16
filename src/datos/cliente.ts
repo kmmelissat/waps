@@ -4,7 +4,7 @@ import { leerEntorno } from "@/config/entorno";
 import * as esquema from "./esquema";
 
 export function crearConexion(urlBase: string, maximoDeConexiones = 10) {
-  const sql = postgres(urlBase, { max: maximoDeConexiones, onnotice: () => undefined });
+  const sql = postgres(urlBase, { max: maximoDeConexiones, onnotice: () => undefined, connection: { jit: "off" } });
   return { sql, db: drizzle(sql, { schema: esquema }) };
 }
 

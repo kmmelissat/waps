@@ -18,6 +18,12 @@ Reglas, módulos y etapas: `docs/reto-comercio-agente.md`. Verificación: `npm r
 - No actualices `tiempos/linea-base.json` sin aprobación.
 - Edita con las herramientas de edición, no con `sed -i`.
 - Antes de un comando que borre, copie o mueva: muéstralo y espera aprobación. Nunca con variables que puedan quedar vacías.
+- Ninguna sesión hace `git push`.
+- Solo una sesión cambia código a la vez. Si encuentras cambios que no son tuyos, detente y avisa.
+- Un arreglo empieza con una prueba que falla.
+- No digas "listo" sin haberlo comprobado. Separa lo comprobado de lo que supones.
+- Una pantalla está lista cuando la probaste tú misma en tamaño celular (375 px) y revisaste sus capturas. No se las muestres al dueño; avísale solo si algo no se ve bien o necesita su decisión.
+- Los reportes son cortos y empiezan por lo que el dueño debe decidir.
 
 ## Marca
 - Se permiten el nombre, el logo y el estilo de Waps solo en el demo, según la excepción de `docs/reto-comercio-agente.md`.

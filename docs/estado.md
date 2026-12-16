@@ -15,11 +15,12 @@ Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 - Último subido a `origin/master`: `3a339b7` (16/12/2026 14:43). Todo lo posterior está solo en local; ninguna sesión hace `git push`.
 - Arreglo 6: `b30f365` mediciones de pedidos, `806dbc1` JIT apagado, `cfeec8a` aviso de tiempos. `e0a8dea`: reglas nuevas de `AGENTS.md`.
 - Hook y README: `598fbe1` el hook bloquea `git push` (también con `permissions.deny`), `32bf110` README con el margen nuevo de tiempos.
+- Línea base de tiempos guardada en `d466e16`: mediana de 9 corridas sin la primera (en frío), con las diez mediciones. La primera corrida tras arrancar puede dar ADVERTENCIA; `ui.carga_login_ms` se comparó con el commit de los 49 ms y es ruido (51 ms contra 49.5 ms con el mismo código). No se vuelve a tocar sin aprobación del dueño.
+- `7a31b26`: el hook bloquea `rm -r` y `rm -rf` con `deny` (y `permissions.deny`). `rm` sin `-r`, `mv`, `cp`, `find -delete` y `git clean` siguen en `ask`, que en modo automático puede no preguntar.
 - Arreglo 7: `6994e79` SQL crudo en la única puerta, `22c9eaf` `soloDesde` obligatorio en `cambiarEstadoDePedido`, `e0117c0` prueba de que las acciones vencen antes de cambiar el estado.
 - Antes: `1b44f58` a `1612a2b` (arreglos de la revisión y documentos de estado).
 
 ## Falta
-- **Línea base de tiempos**: las cuatro mediciones de pedidos salen «sin línea base». La actualiza el dueño. `ui.carga_login_ms` oscila entre 100 y 174 ms contra una base de 49 y puede dar ADVERTENCIA sin que haya una regresión real.
 - **Paso 4**: pantallas internas (plan abajo y `docs/diseno-pantallas.md`, sin revisar).
 - **Paso 5**: la tienda para clientes: catálogo y compra mínima como invitado, con seguimiento (Hito B). Diseño en `docs/diseno-tienda.md`; nada construido.
 - **Paso 6**: demo con guion automatizado y capturas en `evidencia/demo/`.

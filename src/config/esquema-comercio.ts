@@ -71,6 +71,7 @@ export const esquemaConfiguracionComercio = z
     categorias: z.array(esquemaCategoria).min(1),
     estadosDePedido: esquemaMaquina,
     estadosDeEntrega: esquemaMaquina,
+    reservas: z.object({ horasParaPagar: z.number().int().positive() }).default({ horasParaPagar: 48 }),
     reorden: z.object({
       diasEntregaProveedorPorDefecto: z.number().int().positive(),
       reservaPorDefecto: z.number().int().nonnegative(),

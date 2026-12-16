@@ -1,8 +1,18 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { estadosDeEntrega, estadosDePedido } from "@/config/estados";
+import {
+  efectoDePedidoEnReservas,
+  estadoDePedidoSinPagar,
+  estadoDePedidoVencido,
+  estadosDeEntrega,
+  estadosDePedido,
+} from "@/config/estados";
 import { aMermaid } from "@/dominio/maquina-estados";
 
 const destino = "docs/diagrama-de-estados.md";
+const verbosDeReserva = { liberar: "libera las reservas del pedido", consumir: "consume las reservas y da salida al inventario" };
+const efectosEnReservas = Object.entries(efectoDePedidoEnReservas).map(
+  ([estado, efecto]) => `- Al pasar a \`${estado}\`: ${verbosDeReserva[efecto]}, en la misma transacción.`,
+);
 const generado = [
   "# Diagramas de estados",
   "",
@@ -13,6 +23,10 @@ const generado = [
   "```mermaid",
   aMermaid(estadosDePedido),
   "```",
+  "",
+  "Reservas: se crean con el pedido.",
+  ...efectosEnReservas,
+  `- Un pedido en \`${estadoDePedidoSinPagar}\` que pasa el plazo de pago (\`reservas.horasParaPagar\`, 48 h por defecto) pasa a \`${estadoDePedidoVencido}\` y libera su stock.`,
   "",
   "## Entregas",
   "",

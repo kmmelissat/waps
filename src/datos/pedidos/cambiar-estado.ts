@@ -1,14 +1,61 @@
-import { and, eq, sql } from "drizzle-orm";
-import { estadosDeEntrega, estadosDePedido } from "@/config/estados";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { efectoDePedidoEnReservas, estadosDeEntrega, estadosDePedido } from "@/config/estados";
 import { transicionPermitida, type MaquinaEstados } from "@/dominio/maquina-estados";
-import type { Ejecutor } from "../cliente";
-import { entrega, pedido, transicionDeEstado } from "../esquema";
+import type { Ejecutor, Transaccion } from "../cliente";
+import { entrega, pedido, pedidoLinea, reserva, transicionDeEstado } from "../esquema";
+import { consumirReserva, liberarReserva } from "../inventario/reservas";
 import { rechazo, type Rechazo } from "../inventario/resultado";
 
 export interface CambioDeEstado {
   readonly id: string;
   readonly a: string;
   readonly usuarioId: string | null;
+  readonly soloSiEstaEn?: string;
+}
+
+interface ReservasDelPedido {
+  readonly lineas: readonly string[];
+  readonly activas: readonly string[];
+  readonly lineasSinReservaActiva: number;
+}
+
+async function reservasDelPedido(tx: Transaccion, pedidoId: string): Promise<ReservasDelPedido> {
+  const lineas = await tx.select({ id: pedidoLinea.id }).from(pedidoLinea).where(eq(pedidoLinea.pedidoId, pedidoId));
+  if (lineas.length === 0) {
+    return { lineas: [], activas: [], lineasSinReservaActiva: 0 };
+  }
+  const activas = await tx
+    .select({ id: reserva.id, lineaId: reserva.pedidoLineaId })
+    .from(reserva)
+    .where(
+      and(
+        eq(reserva.estado, "activa"),
+        inArray(
+          reserva.pedidoLineaId,
+          lineas.map((linea) => linea.id),
+        ),
+      ),
+    )
+    .for("update");
+  const lineasConReserva = new Set(activas.map((activa) => activa.lineaId));
+  return {
+    lineas: lineas.map((linea) => linea.id),
+    activas: activas.map((activa) => activa.id),
+    lineasSinReservaActiva: lineas.filter((linea) => !lineasConReserva.has(linea.id)).length,
+  };
+}
+
+async function aplicarEfectoEnReservas(
+  tx: Transaccion,
+  efecto: "liberar" | "consumir",
+  reservaIds: readonly string[],
+): Promise<void> {
+  for (const reservaId of reservaIds) {
+    const resultado = efecto === "liberar" ? await liberarReserva(tx, reservaId) : await consumirReserva(tx, reservaId);
+    if (!resultado.ok) {
+      throw new Error(`No se pudo ${efecto} la reserva ${reservaId}: ${resultado.motivo}`);
+    }
+  }
 }
 
 async function cambiar(
@@ -23,8 +70,16 @@ async function cambiar(
     if (actual === undefined) {
       return rechazo("no_encontrado");
     }
+    if (cambio.soloSiEstaEn !== undefined && actual.estado !== cambio.soloSiEstaEn) {
+      return rechazo("transicion_no_permitida");
+    }
     if (!transicionPermitida(maquina, actual.estado, cambio.a)) {
       return rechazo("transicion_no_permitida");
+    }
+    const efecto = entidad === "pedido" ? efectoDePedidoEnReservas[cambio.a] : undefined;
+    const reservas = efecto === undefined ? undefined : await reservasDelPedido(tx, cambio.id);
+    if (efecto === "consumir" && reservas !== undefined && reservas.lineasSinReservaActiva > 0) {
+      return rechazo("reserva_no_vigente");
     }
     await tx
       .update(tabla)
@@ -37,11 +92,14 @@ async function cambiar(
       a: cambio.a,
       usuarioId: cambio.usuarioId,
     });
+    if (efecto !== undefined && reservas !== undefined) {
+      await aplicarEfectoEnReservas(tx, efecto, reservas.activas);
+    }
     return { ok: true } as const;
   });
 }
 
-/** Pedidos · Cambiar el estado de un pedido solo por caminos permitidos */
+/** Pedidos · Cambiar el estado de un pedido y mover sus reservas en la misma transacción */
 export function cambiarEstadoDePedido(ejecutor: Ejecutor, cambio: CambioDeEstado) {
   return cambiar(ejecutor, "pedido", estadosDePedido, cambio);
 }

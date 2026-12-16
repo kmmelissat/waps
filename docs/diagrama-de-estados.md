@@ -17,6 +17,11 @@ stateDiagram-v2
   cancelado --> [*]
 ```
 
+Reservas: se crean con el pedido.
+- Al pasar a `cancelado`: libera las reservas del pedido, en la misma transacción.
+- Al pasar a `entregado`: consume las reservas y da salida al inventario, en la misma transacción.
+- Un pedido en `reservado` que pasa el plazo de pago (`reservas.horasParaPagar`, 48 h por defecto) pasa a `cancelado` y libera su stock.
+
 ## Entregas
 
 ```mermaid

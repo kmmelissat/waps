@@ -40,5 +40,6 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
   ],
   estadosDePedido,
   estadosDeEntrega,
+  reservas: { horasParaPagar: 48 },
   reorden: { diasEntregaProveedorPorDefecto: 7, reservaPorDefecto: 2 },
 });

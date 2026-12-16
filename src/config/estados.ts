@@ -11,6 +11,16 @@ export const estadosDePedido: MaquinaEstados = {
   },
 };
 
+export type EfectoEnReservas = "liberar" | "consumir";
+
+export const efectoDePedidoEnReservas: Readonly<Record<string, EfectoEnReservas>> = {
+  cancelado: "liberar",
+  entregado: "consumir",
+};
+
+export const estadoDePedidoSinPagar = "reservado";
+export const estadoDePedidoVencido = "cancelado";
+
 export const estadosDeEntrega: MaquinaEstados = {
   inicial: "pendiente",
   transiciones: {

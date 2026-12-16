@@ -57,7 +57,8 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
-| Cambiar el estado de un pedido solo por caminos permitidos | `cambiarEstadoDePedido` | [src/datos/pedidos/cambiar-estado.ts](../src/datos/pedidos/cambiar-estado.ts) |
+| Cambiar el estado de un pedido y mover sus reservas en la misma transacción | `cambiarEstadoDePedido` | [src/datos/pedidos/cambiar-estado.ts](../src/datos/pedidos/cambiar-estado.ts) |
+| Cancelar los pedidos sin pagar que pasaron su plazo y liberar su stock | `vencerPedidosSinPagar` | [src/datos/pedidos/vencer-sin-pagar.ts](../src/datos/pedidos/vencer-sin-pagar.ts) |
 | Confirmar la venta de lo reservado y dar salida al inventario | `consumirReserva` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
 | Liberar una reserva y devolver lo apartado al inventario | `liberarReserva` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
 | Reservar mercadería por cantidad sin vender de más | `reservarPorCantidad` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |

@@ -9,7 +9,7 @@ CREATE TABLE "campo_definicion" (
 	"opciones" jsonb,
 	"creado_en" timestamp with time zone DEFAULT now() NOT NULL,
 	"actualizado_en" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "campo_definicion_tipo_valido" CHECK ("campo_definicion"."tipo" in ($1, $2, $3, $4))
+	CONSTRAINT "campo_definicion_tipo_valido" CHECK ("campo_definicion"."tipo" in ('texto', 'numero', 'opcion', 'fecha'))
 );
 --> statement-breakpoint
 CREATE TABLE "categoria" (
@@ -22,7 +22,7 @@ CREATE TABLE "categoria" (
 	"creado_en" timestamp with time zone DEFAULT now() NOT NULL,
 	"actualizado_en" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "categoria_codigo_unique" UNIQUE("codigo"),
-	CONSTRAINT "categoria_rastreo_valido" CHECK ("categoria"."rastreo" in ($1, $2)),
+	CONSTRAINT "categoria_rastreo_valido" CHECK ("categoria"."rastreo" in ('por_unidad', 'por_cantidad')),
 	CONSTRAINT "categoria_identificador_coherente" CHECK (("categoria"."rastreo" = 'por_unidad') = ("categoria"."etiqueta_identificador" is not null))
 );
 --> statement-breakpoint
@@ -73,7 +73,7 @@ CREATE TABLE "movimiento_inventario" (
 	"traslado_id" uuid,
 	"motivo" text,
 	"creado_en" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "movimiento_tipo_valido" CHECK ("movimiento_inventario"."tipo" in ($1, $2, $3, $4, $5)),
+	CONSTRAINT "movimiento_tipo_valido" CHECK ("movimiento_inventario"."tipo" in ('entrada', 'salida', 'traslado_salida', 'traslado_entrada', 'ajuste')),
 	CONSTRAINT "movimiento_cantidad_distinta_de_cero" CHECK ("movimiento_inventario"."cantidad" <> 0),
 	CONSTRAINT "movimiento_signo_coherente" CHECK (("movimiento_inventario"."tipo" in ('entrada', 'traslado_entrada') and "movimiento_inventario"."cantidad" > 0)
         or ("movimiento_inventario"."tipo" in ('salida', 'traslado_salida') and "movimiento_inventario"."cantidad" < 0)
@@ -153,7 +153,7 @@ CREATE TABLE "reserva" (
 	"estado" text DEFAULT 'activa' NOT NULL,
 	"creado_en" timestamp with time zone DEFAULT now() NOT NULL,
 	"actualizado_en" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "reserva_estado_valido" CHECK ("reserva"."estado" in ($1, $2, $3)),
+	CONSTRAINT "reserva_estado_valido" CHECK ("reserva"."estado" in ('activa', 'liberada', 'consumida')),
 	CONSTRAINT "reserva_cantidad_positiva" CHECK ("reserva"."cantidad" > 0),
 	CONSTRAINT "reserva_unidad_es_una" CHECK ("reserva"."unidad_id" is null or "reserva"."cantidad" = 1)
 );
@@ -176,7 +176,7 @@ CREATE TABLE "transicion_de_estado" (
 	"a" text NOT NULL,
 	"usuario_id" uuid,
 	"creado_en" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "transicion_entidad_valida" CHECK ("transicion_de_estado"."entidad" in ($1, $2))
+	CONSTRAINT "transicion_entidad_valida" CHECK ("transicion_de_estado"."entidad" in ('pedido', 'entrega'))
 );
 --> statement-breakpoint
 CREATE TABLE "unidad" (
@@ -190,8 +190,8 @@ CREATE TABLE "unidad" (
 	"creado_en" timestamp with time zone DEFAULT now() NOT NULL,
 	"actualizado_en" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "unidad_identificador_unique" UNIQUE("identificador"),
-	CONSTRAINT "unidad_condicion_valida" CHECK ("unidad"."condicion" in ($1, $2)),
-	CONSTRAINT "unidad_estado_valido" CHECK ("unidad"."estado" in ($1, $2, $3, $4)),
+	CONSTRAINT "unidad_condicion_valida" CHECK ("unidad"."condicion" in ('nuevo', 'usado')),
+	CONSTRAINT "unidad_estado_valido" CHECK ("unidad"."estado" in ('disponible', 'reservada', 'vendida', 'baja')),
 	CONSTRAINT "unidad_costo_no_negativo" CHECK ("unidad"."costo_centavos" >= 0)
 );
 --> statement-breakpoint
@@ -205,7 +205,7 @@ CREATE TABLE "usuario" (
 	"creado_en" timestamp with time zone DEFAULT now() NOT NULL,
 	"actualizado_en" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "usuario_correo_unique" UNIQUE("correo"),
-	CONSTRAINT "usuario_rol_valido" CHECK ("usuario"."rol" in ($1, $2, $3))
+	CONSTRAINT "usuario_rol_valido" CHECK ("usuario"."rol" in ('dueno', 'sucursal', 'repartidor'))
 );
 --> statement-breakpoint
 CREATE TABLE "usuario_sucursal" (

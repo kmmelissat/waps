@@ -16,7 +16,7 @@ function sumaLuhn(digitos: readonly number[]): number {
 }
 
 function aDigitos(texto: string): number[] {
-  return [...texto].map(Number);
+  return Array.from(texto, Number);
 }
 
 /** Inventario · Comprobar que un IMEI sea válido */

@@ -1,5 +1,5 @@
 {
-  "id": "b398552b-1589-46ba-aebb-89dde3cb4cb7",
+  "id": "7fce35cf-0d83-4d95-9d1f-25437994633e",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -118,7 +118,7 @@
       "checkConstraints": {
         "campo_definicion_tipo_valido": {
           "name": "campo_definicion_tipo_valido",
-          "value": "\"campo_definicion\".\"tipo\" in ($1, $2, $3, $4)"
+          "value": "\"campo_definicion\".\"tipo\" in ('texto', 'numero', 'opcion', 'fecha')"
         }
       },
       "isRLSEnabled": false
@@ -195,7 +195,7 @@
       "checkConstraints": {
         "categoria_rastreo_valido": {
           "name": "categoria_rastreo_valido",
-          "value": "\"categoria\".\"rastreo\" in ($1, $2)"
+          "value": "\"categoria\".\"rastreo\" in ('por_unidad', 'por_cantidad')"
         },
         "categoria_identificador_coherente": {
           "name": "categoria_identificador_coherente",
@@ -606,7 +606,7 @@
       "checkConstraints": {
         "movimiento_tipo_valido": {
           "name": "movimiento_tipo_valido",
-          "value": "\"movimiento_inventario\".\"tipo\" in ($1, $2, $3, $4, $5)"
+          "value": "\"movimiento_inventario\".\"tipo\" in ('entrada', 'salida', 'traslado_salida', 'traslado_entrada', 'ajuste')"
         },
         "movimiento_cantidad_distinta_de_cero": {
           "name": "movimiento_cantidad_distinta_de_cero",
@@ -1267,7 +1267,7 @@
       "checkConstraints": {
         "reserva_estado_valido": {
           "name": "reserva_estado_valido",
-          "value": "\"reserva\".\"estado\" in ($1, $2, $3)"
+          "value": "\"reserva\".\"estado\" in ('activa', 'liberada', 'consumida')"
         },
         "reserva_cantidad_positiva": {
           "name": "reserva_cantidad_positiva",
@@ -1434,7 +1434,7 @@
       "checkConstraints": {
         "transicion_entidad_valida": {
           "name": "transicion_entidad_valida",
-          "value": "\"transicion_de_estado\".\"entidad\" in ($1, $2)"
+          "value": "\"transicion_de_estado\".\"entidad\" in ('pedido', 'entrega')"
         }
       },
       "isRLSEnabled": false
@@ -1573,11 +1573,11 @@
       "checkConstraints": {
         "unidad_condicion_valida": {
           "name": "unidad_condicion_valida",
-          "value": "\"unidad\".\"condicion\" in ($1, $2)"
+          "value": "\"unidad\".\"condicion\" in ('nuevo', 'usado')"
         },
         "unidad_estado_valido": {
           "name": "unidad_estado_valido",
-          "value": "\"unidad\".\"estado\" in ($1, $2, $3, $4)"
+          "value": "\"unidad\".\"estado\" in ('disponible', 'reservada', 'vendida', 'baja')"
         },
         "unidad_costo_no_negativo": {
           "name": "unidad_costo_no_negativo",
@@ -1659,7 +1659,7 @@
       "checkConstraints": {
         "usuario_rol_valido": {
           "name": "usuario_rol_valido",
-          "value": "\"usuario\".\"rol\" in ($1, $2, $3)"
+          "value": "\"usuario\".\"rol\" in ('dueno', 'sucursal', 'repartidor')"
         }
       },
       "isRLSEnabled": false

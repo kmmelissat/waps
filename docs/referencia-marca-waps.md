@@ -1,6 +1,6 @@
 # Referencia de marca: Waps (para después)
 
-Tomado de https://waps.sv/ el 16/12/2026. Es referencia interna, no un manual oficial. No usar logo, nombre ni imágenes en algo público sin permiso.
+Tomado de https://waps.sv/ el 16/12/2026. Es referencia interna, no un manual oficial. Uso permitido solo en el demo para Waps (ver `docs/reto-comercio-agente.md`, excepción de marca); nada público sin aprobación del dueño. Los logos los entrega el dueño.
 
 ## Colores (aproximados, medidos de una captura)
 | Uso | Color |

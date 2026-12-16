@@ -1,0 +1,188 @@
+import bcrypt from "bcryptjs";
+import { configuracionTiendaCelulares as configuracion } from "@/config/tienda-celulares";
+import { leerEntorno } from "@/config/entorno";
+import { exigirBaseLocal } from "@/datos/base-local";
+import { crearConexion } from "@/datos/cliente";
+import {
+  campoDefinicion,
+  categoria,
+  comercio,
+  proveedor,
+  producto,
+  reglaDeReorden,
+  sucursal,
+  usuario,
+  usuarioSucursal,
+} from "@/datos/esquema";
+import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
+import { registrarEntradaDeUnidad } from "@/datos/inventario/por-unidad";
+import { reservarPorCantidad, reservarUnidad } from "@/datos/inventario/reservas";
+import { reiniciarBase } from "@/datos/reiniciar-base";
+import { validarAtributos } from "@/dominio/atributos";
+import { completarImei } from "@/dominio/imei";
+import { accesoriosDePrueba, contrasenaDePrueba, equiposDePrueba, usuariosDePrueba } from "./datos-de-prueba";
+
+const { DATABASE_URL: urlBase } = leerEntorno();
+exigirBaseLocal(urlBase);
+
+const { db, sql } = crearConexion(urlBase, 4);
+await reiniciarBase(db, urlBase);
+
+await db.insert(comercio).values({
+  nombre: configuracion.nombre,
+  moneda: configuracion.moneda,
+  localidad: configuracion.localidad,
+  zonaHoraria: configuracion.zonaHoraria,
+  configuracion,
+});
+
+const sucursales = await db.insert(sucursal).values(configuracion.sucursales).returning();
+const idDeSucursal = (codigo: string): string => {
+  const encontrada = sucursales.find((s) => s.codigo === codigo);
+  if (!encontrada) throw new Error(`Sucursal desconocida: ${codigo}`);
+  return encontrada.id;
+};
+
+const idsDeCategoria = new Map<string, string>();
+for (const definicion of configuracion.categorias) {
+  const [creada] = await db
+    .insert(categoria)
+    .values({
+      codigo: definicion.codigo,
+      nombre: definicion.nombre,
+      rastreo: definicion.rastreo,
+      etiquetaIdentificador: definicion.identificador?.etiqueta ?? null,
+      validacionIdentificador: definicion.identificador?.validacion ?? null,
+    })
+    .returning({ id: categoria.id });
+  if (!creada) throw new Error("No se creó la categoría");
+  idsDeCategoria.set(definicion.codigo, creada.id);
+  if (definicion.campos.length > 0) {
+    await db.insert(campoDefinicion).values(
+      definicion.campos.map((campo) => ({
+        categoriaId: creada.id,
+        clave: campo.clave,
+        etiqueta: campo.etiqueta,
+        tipo: campo.tipo,
+        obligatorio: campo.obligatorio,
+        unico: campo.unico,
+        opciones: campo.opciones ?? null,
+      })),
+    );
+  }
+}
+
+const proveedores = await db
+  .insert(proveedor)
+  .values([
+    { nombre: "Distribuidora Uno", diasDeEntrega: 5 },
+    { nombre: "Importadora Dos", diasDeEntrega: 12 },
+  ])
+  .returning({ id: proveedor.id, diasDeEntrega: proveedor.diasDeEntrega });
+const [proveedorEquipos, proveedorAccesorios] = proveedores;
+if (!proveedorEquipos || !proveedorAccesorios) throw new Error("Faltan proveedores");
+
+const idEquipos = idsDeCategoria.get("equipos") ?? "";
+const idAccesorios = idsDeCategoria.get("accesorios") ?? "";
+const camposDe = (codigo: string) => configuracion.categorias.find((c) => c.codigo === codigo)?.campos ?? [];
+
+let semillaDeImei = 351234000000;
+function siguienteImei() {
+  semillaDeImei += 7919;
+  return completarImei(String(semillaDeImei).padStart(14, "0"));
+}
+
+let azar = 12345;
+function enteroDePrueba(maximo: number): number {
+  azar = (azar * 1103515245 + 12345) % 2147483648;
+  return azar % (maximo + 1);
+}
+
+const productosDeEquipos = [];
+for (const equipo of equiposDePrueba) {
+  const atributos = { marca: equipo.marca, almacenamiento: equipo.almacenamiento, color: equipo.color };
+  const problemas = validarAtributos(camposDe("equipos"), atributos);
+  if (problemas.length > 0) throw new Error(`${equipo.sku}: ${problemas.join(", ")}`);
+  const [creado] = await db
+    .insert(producto)
+    .values({ categoriaId: idEquipos, proveedorId: proveedorEquipos.id, sku: equipo.sku, nombre: equipo.nombre, atributos, precioCentavos: equipo.precioCentavos })
+    .returning({ id: producto.id });
+  if (!creado) throw new Error("No se creó el producto");
+  productosDeEquipos.push({ id: creado.id, modelo: equipo });
+}
+
+const productosDeAccesorios = [];
+for (const accesorio of accesoriosDePrueba) {
+  const atributos = { compatibilidad: accesorio.compatibilidad };
+  const problemas = validarAtributos(camposDe("accesorios"), atributos);
+  if (problemas.length > 0) throw new Error(`${accesorio.sku}: ${problemas.join(", ")}`);
+  const [creado] = await db
+    .insert(producto)
+    .values({ categoriaId: idAccesorios, proveedorId: proveedorAccesorios.id, sku: accesorio.sku, nombre: accesorio.nombre, atributos, precioCentavos: accesorio.precioCentavos })
+    .returning({ id: producto.id });
+  if (!creado) throw new Error("No se creó el producto");
+  productosDeAccesorios.push({ id: creado.id, modelo: accesorio });
+}
+
+await db.insert(reglaDeReorden).values([
+  { categoriaId: idEquipos, diasDeEntregaProveedor: proveedorEquipos.diasDeEntrega, reserva: configuracion.reorden.reservaPorDefecto },
+  { categoriaId: idAccesorios, diasDeEntregaProveedor: proveedorAccesorios.diasDeEntrega, reserva: configuracion.reorden.reservaPorDefecto },
+]);
+
+const equiposReservables: string[] = [];
+for (const { id, modelo } of productosDeEquipos) {
+  for (const codigo of ["centro", "norte"]) {
+    const cantidad = 2 + enteroDePrueba(3);
+    for (let i = 0; i < cantidad; i += 1) {
+      const unidadId = await registrarEntradaDeUnidad(db, {
+        productoId: id,
+        sucursalId: idDeSucursal(codigo),
+        identificador: siguienteImei(),
+        condicion: i % 4 === 3 ? "usado" : "nuevo",
+        costoCentavos: i % 4 === 3 ? Math.round(modelo.costoCentavos * 0.7) : modelo.costoCentavos,
+      });
+      equiposReservables.push(unidadId);
+    }
+  }
+}
+
+const accesoriosReservables: { id: string; sucursal: string }[] = [];
+for (const { id, modelo } of productosDeAccesorios) {
+  for (const codigo of ["centro", "norte"]) {
+    const cantidad = enteroDePrueba(40);
+    if (cantidad === 0) continue;
+    await registrarEntradaPorCantidad(db, {
+      productoId: id,
+      sucursalId: idDeSucursal(codigo),
+      cantidad,
+      costoUnitarioCentavos: modelo.costoCentavos,
+      motivo: "carga inicial",
+    });
+    accesoriosReservables.push({ id, sucursal: codigo });
+  }
+}
+
+for (const unidadId of equiposReservables.slice(0, 3)) {
+  await reservarUnidad(db, unidadId);
+}
+for (const { id, sucursal: codigo } of accesoriosReservables.slice(0, 4)) {
+  await reservarPorCantidad(db, { productoId: id, sucursalId: idDeSucursal(codigo), cantidad: 1 });
+}
+
+const claveHash = await bcrypt.hash(contrasenaDePrueba, 10);
+for (const persona of usuariosDePrueba) {
+  const [creado] = await db
+    .insert(usuario)
+    .values({ nombre: persona.nombre, correo: persona.correo, claveHash, rol: persona.rol })
+    .returning({ id: usuario.id });
+  if (!creado) throw new Error("No se creó el usuario");
+  for (const codigo of persona.sucursales) {
+    await db.insert(usuarioSucursal).values({ usuarioId: creado.id, sucursalId: idDeSucursal(codigo) });
+  }
+}
+
+await sql.end();
+console.log(`Semilla cargada en ${new URL(urlBase).pathname.slice(1)}: ${equiposDePrueba.length + accesoriosDePrueba.length} productos.`);
+for (const persona of usuariosDePrueba) {
+  console.log(`  ${persona.rol.padEnd(10)} ${persona.correo}  clave: ${contrasenaDePrueba}`);
+}

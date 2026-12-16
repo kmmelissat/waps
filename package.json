@@ -33,5 +33,29 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:generar": "drizzle-kit generate",
+    "db:migrar": "tsx --conditions=react-server scripts/migrar.ts",
+    "db:migrar:test": "DATABASE_URL=postgres://comercio:comercio@localhost:5433/comercio_test tsx --conditions=react-server scripts/migrar.ts",
+    "semilla": "tsx --conditions=react-server scripts/semilla.ts",
+    "conciliar": "tsx --conditions=react-server scripts/conciliar.ts",
+    "demo": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers tsx --conditions=react-server scripts/demo.ts",
+    "mapa": "tsx scripts/mapa.ts",
+    "mapa:verificar": "tsx scripts/mapa.ts --verificar",
+    "diagramas": "tsx scripts/diagramas.ts",
+    "diagramas:verificar": "tsx scripts/diagramas.ts --verificar",
+    "tiempos": "tsx --conditions=react-server scripts/tiempos.ts",
+    "tiempos:base": "tsx --conditions=react-server scripts/tiempos.ts --guardar-base",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "DATABASE_URL=postgres://comercio:comercio@localhost:5433/comercio_test vitest run",
+    "e2e": "DATABASE_URL=postgres://comercio:comercio@localhost:5433/comercio_test PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright test",
+    "e2e:instalar": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright install chromium",
+    "check": "tsx scripts/check.ts"
   }
 }

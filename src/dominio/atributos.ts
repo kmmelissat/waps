@@ -6,7 +6,7 @@ export interface DefinicionDeCampo {
   readonly tipo: TipoDeCampo;
   readonly obligatorio: boolean;
   readonly unico: boolean;
-  readonly opciones?: readonly string[];
+  readonly opciones?: readonly string[] | undefined;
 }
 
 export type Atributos = Readonly<Record<string, unknown>>;

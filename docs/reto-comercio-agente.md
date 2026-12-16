@@ -61,4 +61,13 @@ Solo cuando el agente ya escriba, verifique y corrija de forma confiable: `check
 Pagos en línea, cuotas, facturación electrónica, integración con WhatsApp, recepción de equipos usados (trade-in) y app nativa.
 
 ## Forma de trabajar
-Muestra el plan de la etapa y espera aprobación. No uses nombres, logos ni datos de empresas reales.
+Muestra el plan de la etapa y espera aprobación. No uses nombres, logos ni datos de empresas reales, salvo la excepción de abajo.
+
+## Excepción aprobada: marca de Waps solo en el demo
+Hay permiso para usar el nombre, el logo y el estilo de Waps únicamente en un demo para ellos.
+- La marca vive en la configuración del comercio (nombre, logo, colores, tipografía, tono), nunca escrita en el código ni en las pantallas.
+- Se mantiene al menos otra configuración ficticia para probar que la app es genérica.
+- Guía de estilo: `docs/referencia-marca-waps.md`. Los logos los entrega el dueño; no se descargan.
+- Inventario, clientes, pedidos y costos siguen siendo inventados.
+- El demo muestra "Demo" de forma visible, no procesa pagos reales y no se publica sin aprobación del dueño.
+- La marca se aplica cuando haya pantallas; no cambia el alcance de la etapa en curso.

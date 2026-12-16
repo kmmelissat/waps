@@ -7,6 +7,11 @@ import { consultarExistencias } from "@/datos/inventario/consultas";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { liberarReserva, reservarPorCantidad } from "@/datos/inventario/reservas";
+import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
+import { listarPedidos } from "@/datos/pedidos/consultas";
+import { crearPedido } from "@/datos/pedidos/crear";
+import { vencerPedidosSegunPlazoDelComercio } from "@/datos/pedidos/vencer-sin-pagar";
+import { estadoDePedidoCancelado } from "@/config/estados";
 import { categoria, pedido, pedidoLinea, producto, sucursal } from "@/datos/esquema";
 
 const archivoBase = "tiempos/linea-base.json";
@@ -87,6 +92,63 @@ const medidos: Record<string, number> = {
   }),
   "accion.conciliar_ms": await mediana(5, () => conciliar(db)),
 };
+
+const repeticionesDePedidos = 15;
+const sucursalDeMedicion = unaSucursal.id;
+const productoDeMedicion = unProducto.id;
+
+async function crearPedidoDeMedicion(): Promise<string> {
+  const creado = await crearPedido(db, {
+    sucursalId: sucursalDeMedicion,
+    clienteNombre: "Medición de tiempos",
+    creadoPorId: null,
+    lineas: [{ tipo: "cantidad", productoId: productoDeMedicion, cantidad: cantidadPositiva(1) }],
+    ahora: new Date(),
+  });
+  if (!creado.ok) {
+    throw new Error(`No se pudo crear el pedido de medición: ${creado.motivo}`);
+  }
+  return creado.pedidoId;
+}
+
+async function cancelarPedidosDeMedicion(ids: readonly string[]): Promise<void> {
+  for (const id of ids) {
+    await cambiarEstadoDePedido(db, { id, a: estadoDePedidoCancelado, usuarioId: null });
+  }
+}
+
+await registrarEntradaPorCantidad(db, {
+  productoId: productoDeMedicion,
+  sucursalId: sucursalDeMedicion,
+  cantidad: cantidadPositiva(2 * (repeticionesDePedidos + 1)),
+  costoUnitarioCentavos: centavosNoNegativos(100),
+});
+
+const pedidosCreados: string[] = [];
+medidos["accion.crear_pedido_ms"] = await mediana(repeticionesDePedidos, async () => {
+  pedidosCreados.push(await crearPedidoDeMedicion());
+});
+await cancelarPedidosDeMedicion(pedidosCreados);
+
+const pedidosPorPagar: string[] = [];
+for (let i = 0; i <= repeticionesDePedidos; i += 1) {
+  pedidosPorPagar.push(await crearPedidoDeMedicion());
+}
+const pendientesDePago = [...pedidosPorPagar];
+medidos["accion.cambiar_estado_pedido_ms"] = await mediana(repeticionesDePedidos, async () => {
+  const id = pendientesDePago.shift();
+  if (id !== undefined) {
+    await cambiarEstadoDePedido(db, { id, a: "pagado", usuarioId: null });
+  }
+});
+await cancelarPedidosDeMedicion(pedidosPorPagar);
+
+medidos["accion.listar_pedidos_ms"] = await mediana(repeticionesDePedidos, () =>
+  listarPedidos(db, { alcance: "todas", ahora: new Date() }),
+);
+medidos["accion.vencer_pedidos_ms"] = await mediana(repeticionesDePedidos, () =>
+  vencerPedidosSegunPlazoDelComercio(db, new Date()),
+);
 
 if (existsSync("evidencia/tiempos-ui.json")) {
   Object.assign(medidos, JSON.parse(readFileSync("evidencia/tiempos-ui.json", "utf8")) as Record<string, number>);

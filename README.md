@@ -28,4 +28,4 @@ Migraciones, semilla, demo y limpieza de pruebas se niegan a correr si el host n
 - `docs/diagrama-de-estados.md` (`npm run diagramas`)
 
 ## Tiempos
-`npm run tiempos` compara contra `tiempos/linea-base.json`. Más de 50 % y más de 100 ms de empeoramiento da una advertencia, no falla `check`.
+`npm run tiempos` compara contra `tiempos/linea-base.json`. Si una acción pasa de 3 veces su base y de 5 ms de diferencia, da una advertencia; no falla `check`. Las que no tienen línea base no se comparan.

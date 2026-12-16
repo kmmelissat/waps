@@ -39,6 +39,16 @@ function escribeArchivosDelProyecto(comando) {
   );
 }
 
+const patronDePush = new RegExp(
+  String.raw`(?:^|[;&|\n(\x60]|\$\()\s*(?:sudo\s+|command\s+|env\s+(?:\S+=\S+\s+)*)*(?:\S*/)?git\s+(?:(?:-[cC]\s+\S+|-\S+)\s+)*push(?=[\s;&|)\x60]|$)`,
+);
+
+export function motivoParaBloquear(comando) {
+  return patronDePush.test(comando)
+    ? "Ninguna sesión hace git push. Las subidas las hace la dueña con su propio comando."
+    : null;
+}
+
 export function motivoParaConfirmar(comando) {
   const coincidencia = patronDeComando.exec(comando);
   if (coincidencia?.[1] !== undefined) {
@@ -73,6 +83,19 @@ async function principal() {
   const evento = JSON.parse(texto);
   const comando = evento?.tool_input?.command;
   if (typeof comando !== "string") {
+    return;
+  }
+  const bloqueo = motivoParaBloquear(comando);
+  if (bloqueo !== null) {
+    process.stdout.write(
+      JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "deny",
+          permissionDecisionReason: bloqueo,
+        },
+      }),
+    );
     return;
   }
   const motivo = motivoParaConfirmar(comando);

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -117,6 +117,50 @@ describe("hook que pide confirmación para escribir archivos del proyecto con un
 
   it.each(noDebenPedir)("no interrumpe: %s", (comando) => {
     expect(consultarHook(comando).decision).toBeNull();
+  });
+});
+
+describe("hook que bloquea git push", () => {
+  const debenBloquear = [
+    "git push",
+    "git push origin master",
+    "git push --force origin master",
+    "git -C . push",
+    "git -c user.name=x push",
+    "git --no-pager push",
+    "cd waps && git push",
+    "npm run check; git push origin master",
+    "npm run check && git push",
+    "/usr/bin/git push",
+    "sudo git push",
+    "echo $(git push)",
+  ];
+
+  const noDebenBloquear = [
+    "git status",
+    "git log --oneline",
+    "git diff --stat",
+    "git commit -m \"arreglo\"",
+    "git reflog show origin/master",
+    "git remote -v",
+    "echo \"git push\"",
+    "grep -rn push README.md",
+    "npm run check",
+  ];
+
+  it.each(debenBloquear)("bloquea: %s", (comando) => {
+    const resultado = consultarHook(comando);
+    expect(resultado.decision).toBe("deny");
+    expect(resultado.motivo).toContain("git push");
+  });
+
+  it.each(noDebenBloquear)("no bloquea: %s", (comando) => {
+    expect(consultarHook(comando).decision).not.toBe("deny");
+  });
+
+  it("settings.json también lo niega con una regla de permisos", () => {
+    const ajustes = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as { permissions?: { deny?: string[] } };
+    expect(ajustes.permissions?.deny).toContain("Bash(git push:*)");
   });
 });
 

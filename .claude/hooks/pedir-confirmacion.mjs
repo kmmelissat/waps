@@ -43,10 +43,18 @@ const patronDePush = new RegExp(
   String.raw`(?:^|[;&|\n(\x60]|\$\()\s*(?:sudo\s+|command\s+|env\s+(?:\S+=\S+\s+)*)*(?:\S*/)?git\s+(?:(?:-[cC]\s+\S+|-\S+)\s+)*push(?=[\s;&|)\x60]|$)`,
 );
 
+const patronDeBorradoRecursivo = new RegExp(
+  `${inicioDeComando}(?:\\S*/)?rm\\s+(?:[^\\s;&|]+\\s+)*?(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(?=[\\s;&|)\`]|$)`,
+);
+
 export function motivoParaBloquear(comando) {
-  return patronDePush.test(comando)
-    ? "Ninguna sesión hace git push. Las subidas las hace la dueña con su propio comando."
-    : null;
+  if (patronDePush.test(comando)) {
+    return "Ninguna sesión hace git push. Las subidas las hace la dueña con su propio comando.";
+  }
+  if (patronDeBorradoRecursivo.test(comando)) {
+    return "Ninguna sesión hace un borrado recursivo (rm -r, rm -rf). Pídele a la dueña que lo ejecute ella.";
+  }
+  return null;
 }
 
 export function motivoParaConfirmar(comando) {

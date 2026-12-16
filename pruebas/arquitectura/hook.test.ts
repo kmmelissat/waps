@@ -21,12 +21,10 @@ function consultarHook(comando: unknown): { decision: string | null; motivo: str
 describe("hook que pide confirmación para borrar, mover o copiar", () => {
   const debenPedir = [
     "rm archivo.txt",
-    "rm -rf carpeta",
-    "cd x && rm -r y",
+    "rm -f archivo.txt",
     "ls; mv a b",
     "cp -R $ORIGEN/. destino/",
     "cp a b",
-    "sudo rm -rf /tmp/x",
     "echo hola | xargs rm",
     "/bin/rm archivo",
     "rsync -a a/ b/",
@@ -117,6 +115,53 @@ describe("hook que pide confirmación para escribir archivos del proyecto con un
 
   it.each(noDebenPedir)("no interrumpe: %s", (comando) => {
     expect(consultarHook(comando).decision).toBeNull();
+  });
+});
+
+describe("hook que bloquea el borrado recursivo", () => {
+  const debenBloquear = [
+    "rm -r carpeta",
+    "rm -rf carpeta",
+    "rm -fr carpeta",
+    "rm -Rf carpeta",
+    "rm -R carpeta",
+    "rm -rfv carpeta",
+    "rm -f -r carpeta",
+    "rm carpeta -r",
+    "rm --recursive carpeta",
+    "rm --force --recursive carpeta",
+    "cd x && rm -r y",
+    "ls; rm -rf y",
+    "sudo rm -rf /tmp/x",
+    "/bin/rm -rf archivo",
+    "echo hola | xargs rm -rf",
+    "echo $(rm -rf x)",
+  ];
+
+  const noDebenBloquear = [
+    "rm archivo.txt",
+    "rm -f archivo.txt",
+    "rm a; echo -r",
+    "grep -r foo src",
+    "ls -r",
+    "echo rm -rf",
+    "git status",
+    "npm run check",
+  ];
+
+  it.each(debenBloquear)("bloquea: %s", (comando) => {
+    const resultado = consultarHook(comando);
+    expect(resultado.decision).toBe("deny");
+    expect(resultado.motivo).toContain("recursivo");
+  });
+
+  it.each(noDebenBloquear)("no bloquea: %s", (comando) => {
+    expect(consultarHook(comando).decision).not.toBe("deny");
+  });
+
+  it("settings.json también lo niega con reglas de permisos", () => {
+    const ajustes = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as { permissions?: { deny?: string[] } };
+    expect(ajustes.permissions?.deny).toEqual(expect.arrayContaining(["Bash(rm -r:*)", "Bash(rm -rf:*)"]));
   });
 });
 

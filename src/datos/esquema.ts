@@ -1,0 +1,347 @@
+import { sql, type SQL } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
+import { condiciones, roles, tiposDeRastreo } from "@/dominio/tipos";
+
+const marcasDeTiempo = {
+  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+};
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+
+function valoresPermitidos(columna: AnyPgColumn, valores: readonly string[]): SQL {
+  const lista = sql.raw(valores.map((valor) => `'${valor}'`).join(", "));
+  return sql`${columna} in (${lista})`;
+}
+
+export const tiposDeMovimiento = [
+  "entrada",
+  "salida",
+  "traslado_salida",
+  "traslado_entrada",
+  "ajuste",
+] as const;
+export const estadosDeUnidad = ["disponible", "reservada", "vendida", "baja"] as const;
+export const estadosDeReserva = ["activa", "liberada", "consumida"] as const;
+export const tiposDeCampo = ["texto", "numero", "opcion", "fecha"] as const;
+
+export const comercio = pgTable("comercio", {
+  id: id(),
+  nombre: text("nombre").notNull(),
+  moneda: text("moneda").notNull().default("USD"),
+  localidad: text("localidad").notNull(),
+  zonaHoraria: text("zona_horaria").notNull(),
+  configuracion: jsonb("configuracion").notNull(),
+  ...marcasDeTiempo,
+});
+
+export const sucursal = pgTable("sucursal", {
+  id: id(),
+  codigo: text("codigo").notNull().unique(),
+  nombre: text("nombre").notNull(),
+  activa: boolean("activa").notNull().default(true),
+  ...marcasDeTiempo,
+});
+
+export const usuario = pgTable(
+  "usuario",
+  {
+    id: id(),
+    nombre: text("nombre").notNull(),
+    correo: text("correo").notNull().unique(),
+    claveHash: text("clave_hash").notNull(),
+    rol: text("rol").notNull(),
+    activo: boolean("activo").notNull().default(true),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [check("usuario_rol_valido", valoresPermitidos(tabla.rol, roles))],
+);
+
+export const usuarioSucursal = pgTable(
+  "usuario_sucursal",
+  {
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuario.id, { onDelete: "cascade" }),
+    sucursalId: uuid("sucursal_id")
+      .notNull()
+      .references(() => sucursal.id, { onDelete: "cascade" }),
+  },
+  (tabla) => [primaryKey({ columns: [tabla.usuarioId, tabla.sucursalId] })],
+);
+
+export const proveedor = pgTable(
+  "proveedor",
+  {
+    id: id(),
+    nombre: text("nombre").notNull(),
+    diasDeEntrega: integer("dias_de_entrega").notNull(),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [check("proveedor_dias_positivos", sql`${tabla.diasDeEntrega} > 0`)],
+);
+
+export const categoria = pgTable(
+  "categoria",
+  {
+    id: id(),
+    codigo: text("codigo").notNull().unique(),
+    nombre: text("nombre").notNull(),
+    rastreo: text("rastreo").notNull(),
+    etiquetaIdentificador: text("etiqueta_identificador"),
+    validacionIdentificador: text("validacion_identificador"),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    check("categoria_rastreo_valido", valoresPermitidos(tabla.rastreo, tiposDeRastreo)),
+    check(
+      "categoria_identificador_coherente",
+      sql`(${tabla.rastreo} = 'por_unidad') = (${tabla.etiquetaIdentificador} is not null)`,
+    ),
+  ],
+);
+
+export const campoDefinicion = pgTable(
+  "campo_definicion",
+  {
+    id: id(),
+    categoriaId: uuid("categoria_id")
+      .notNull()
+      .references(() => categoria.id, { onDelete: "cascade" }),
+    clave: text("clave").notNull(),
+    etiqueta: text("etiqueta").notNull(),
+    tipo: text("tipo").notNull(),
+    obligatorio: boolean("obligatorio").notNull().default(false),
+    unico: boolean("unico").notNull().default(false),
+    opciones: jsonb("opciones"),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    uniqueIndex("campo_definicion_clave_por_categoria").on(tabla.categoriaId, tabla.clave),
+    check("campo_definicion_tipo_valido", valoresPermitidos(tabla.tipo, tiposDeCampo)),
+  ],
+);
+
+export const producto = pgTable(
+  "producto",
+  {
+    id: id(),
+    categoriaId: uuid("categoria_id")
+      .notNull()
+      .references(() => categoria.id),
+    proveedorId: uuid("proveedor_id").references(() => proveedor.id),
+    sku: text("sku").notNull().unique(),
+    nombre: text("nombre").notNull(),
+    atributos: jsonb("atributos").notNull().default({}),
+    precioCentavos: integer("precio_centavos").notNull(),
+    costoPromedioCentavos: integer("costo_promedio_centavos").notNull().default(0),
+    activo: boolean("activo").notNull().default(true),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    check("producto_precio_no_negativo", sql`${tabla.precioCentavos} >= 0`),
+    check("producto_costo_no_negativo", sql`${tabla.costoPromedioCentavos} >= 0`),
+  ],
+);
+
+export const unidad = pgTable(
+  "unidad",
+  {
+    id: id(),
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => producto.id),
+    sucursalId: uuid("sucursal_id")
+      .notNull()
+      .references(() => sucursal.id),
+    identificador: text("identificador").notNull().unique(),
+    condicion: text("condicion").notNull(),
+    estado: text("estado").notNull().default("disponible"),
+    costoCentavos: integer("costo_centavos").notNull(),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    index("unidad_producto_sucursal").on(tabla.productoId, tabla.sucursalId, tabla.estado),
+    check("unidad_condicion_valida", valoresPermitidos(tabla.condicion, condiciones)),
+    check("unidad_estado_valido", valoresPermitidos(tabla.estado, estadosDeUnidad)),
+    check("unidad_costo_no_negativo", sql`${tabla.costoCentavos} >= 0`),
+  ],
+);
+
+export const existencia = pgTable(
+  "existencia",
+  {
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => producto.id),
+    sucursalId: uuid("sucursal_id")
+      .notNull()
+      .references(() => sucursal.id),
+    cantidad: integer("cantidad").notNull().default(0),
+    reservada: integer("reservada").notNull().default(0),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    primaryKey({ columns: [tabla.productoId, tabla.sucursalId] }),
+    check("existencia_cantidad_no_negativa", sql`${tabla.cantidad} >= 0`),
+    check("existencia_reservada_no_negativa", sql`${tabla.reservada} >= 0`),
+    check("existencia_reservada_cabe_en_cantidad", sql`${tabla.reservada} <= ${tabla.cantidad}`),
+  ],
+);
+
+export const movimientoInventario = pgTable(
+  "movimiento_inventario",
+  {
+    id: id(),
+    tipo: text("tipo").notNull(),
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => producto.id),
+    sucursalId: uuid("sucursal_id")
+      .notNull()
+      .references(() => sucursal.id),
+    unidadId: uuid("unidad_id").references(() => unidad.id),
+    cantidad: integer("cantidad").notNull(),
+    costoUnitarioCentavos: integer("costo_unitario_centavos"),
+    trasladoId: uuid("traslado_id"),
+    motivo: text("motivo"),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    index("movimiento_producto_sucursal").on(tabla.productoId, tabla.sucursalId),
+    check("movimiento_tipo_valido", valoresPermitidos(tabla.tipo, tiposDeMovimiento)),
+    check("movimiento_cantidad_distinta_de_cero", sql`${tabla.cantidad} <> 0`),
+    check(
+      "movimiento_signo_coherente",
+      sql`(${tabla.tipo} in ('entrada', 'traslado_entrada') and ${tabla.cantidad} > 0)
+        or (${tabla.tipo} in ('salida', 'traslado_salida') and ${tabla.cantidad} < 0)
+        or ${tabla.tipo} = 'ajuste'`,
+    ),
+  ],
+);
+
+export const pedido = pgTable(
+  "pedido",
+  {
+    id: id(),
+    codigo: text("codigo").notNull().unique(),
+    sucursalId: uuid("sucursal_id")
+      .notNull()
+      .references(() => sucursal.id),
+    clienteNombre: text("cliente_nombre").notNull(),
+    clienteTelefono: text("cliente_telefono"),
+    estado: text("estado").notNull(),
+    creadoPorId: uuid("creado_por_id").references(() => usuario.id),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [index("pedido_sucursal_estado").on(tabla.sucursalId, tabla.estado)],
+);
+
+export const pedidoLinea = pgTable(
+  "pedido_linea",
+  {
+    id: id(),
+    pedidoId: uuid("pedido_id")
+      .notNull()
+      .references(() => pedido.id, { onDelete: "cascade" }),
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => producto.id),
+    unidadId: uuid("unidad_id").references(() => unidad.id),
+    cantidad: integer("cantidad").notNull(),
+    precioCentavos: integer("precio_centavos").notNull(),
+    costoCentavos: integer("costo_centavos").notNull(),
+  },
+  (tabla) => [
+    check("pedido_linea_cantidad_positiva", sql`${tabla.cantidad} > 0`),
+    check("pedido_linea_unidad_es_una", sql`${tabla.unidadId} is null or ${tabla.cantidad} = 1`),
+  ],
+);
+
+export const reserva = pgTable(
+  "reserva",
+  {
+    id: id(),
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => producto.id),
+    sucursalId: uuid("sucursal_id")
+      .notNull()
+      .references(() => sucursal.id),
+    unidadId: uuid("unidad_id").references(() => unidad.id),
+    pedidoLineaId: uuid("pedido_linea_id").references(() => pedidoLinea.id),
+    cantidad: integer("cantidad").notNull(),
+    estado: text("estado").notNull().default("activa"),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    uniqueIndex("reserva_una_activa_por_unidad")
+      .on(tabla.unidadId)
+      .where(sql`${tabla.estado} = 'activa' and ${tabla.unidadId} is not null`),
+    check("reserva_estado_valido", valoresPermitidos(tabla.estado, estadosDeReserva)),
+    check("reserva_cantidad_positiva", sql`${tabla.cantidad} > 0`),
+    check("reserva_unidad_es_una", sql`${tabla.unidadId} is null or ${tabla.cantidad} = 1`),
+  ],
+);
+
+export const entrega = pgTable("entrega", {
+  id: id(),
+  pedidoId: uuid("pedido_id")
+    .notNull()
+    .unique()
+    .references(() => pedido.id),
+  repartidorId: uuid("repartidor_id").references(() => usuario.id),
+  direccion: text("direccion").notNull(),
+  estado: text("estado").notNull(),
+  tokenDeSeguimiento: text("token_de_seguimiento").notNull().unique(),
+  ...marcasDeTiempo,
+});
+
+export const transicionDeEstado = pgTable(
+  "transicion_de_estado",
+  {
+    id: id(),
+    entidad: text("entidad").notNull(),
+    entidadId: uuid("entidad_id").notNull(),
+    de: text("de"),
+    a: text("a").notNull(),
+    usuarioId: uuid("usuario_id").references(() => usuario.id),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [
+    index("transicion_entidad").on(tabla.entidad, tabla.entidadId),
+    check("transicion_entidad_valida", valoresPermitidos(tabla.entidad, ["pedido", "entrega"])),
+  ],
+);
+
+export const reglaDeReorden = pgTable(
+  "regla_de_reorden",
+  {
+    id: id(),
+    productoId: uuid("producto_id").references(() => producto.id),
+    categoriaId: uuid("categoria_id").references(() => categoria.id),
+    diasDeEntregaProveedor: integer("dias_de_entrega_proveedor").notNull(),
+    reserva: integer("reserva").notNull().default(0),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    check(
+      "regla_de_reorden_un_solo_alcance",
+      sql`(${tabla.productoId} is null) <> (${tabla.categoriaId} is null)`,
+    ),
+    check("regla_de_reorden_valores_validos", sql`${tabla.diasDeEntregaProveedor} > 0 and ${tabla.reserva} >= 0`),
+  ],
+);

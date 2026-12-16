@@ -1,0 +1,11 @@
+node_modules
+.next
+.playwright-browsers
+test-results
+playwright-report
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+evidencia/*
+!evidencia/.gitkeep

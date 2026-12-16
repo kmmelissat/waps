@@ -1,0 +1,16 @@
+declare const marcaTipo: unique symbol;
+
+export type Marcado<Base, Nombre extends string> = Base & { readonly [marcaTipo]: Nombre };
+
+export type Centavos = Marcado<number, "Centavos">;
+export type Cantidad = Marcado<number, "Cantidad">;
+export type Imei = Marcado<string, "Imei">;
+
+export const roles = ["dueno", "sucursal", "repartidor"] as const;
+export type Rol = (typeof roles)[number];
+
+export const tiposDeRastreo = ["por_unidad", "por_cantidad"] as const;
+export type TipoDeRastreo = (typeof tiposDeRastreo)[number];
+
+export const condiciones = ["nuevo", "usado"] as const;
+export type Condicion = (typeof condiciones)[number];

@@ -1,0 +1,57 @@
+# Referencia de marca: Waps (para después)
+
+Tomado de https://waps.sv/ el 16/12/2026. Es referencia interna, no un manual oficial. No usar logo, nombre ni imágenes en algo público sin permiso.
+
+## Colores (aproximados, medidos de una captura)
+| Uso | Color |
+|---|---|
+| Verde del logo | #5CBA90 |
+| Azul de acento y enlaces | #1C68FC |
+| Morado (inicio del degradado superior) | #5634CC |
+| Botón de WhatsApp | #24D266 |
+| Base | blanco y grises muy claros |
+
+La campaña navideña usa azul oscuro, morado, rojo y fucsia. Es de temporada, no parece la marca base.
+
+## Estilo
+- Logo "waps" en minúsculas, con un marcador de ubicación en la "w".
+- Fondo limpio, tarjetas blancas, esquinas redondeadas y botones tipo píldora.
+- Tipografía sans geométrica (parece Montserrat; confirmar).
+- Categorías en círculos con foto del producto.
+- Emojis en promociones y etiquetas.
+
+## Tono
+Cercano y directo, de "tú". Ejemplos de estilo: "Escríbenos", "Me interesa".
+
+## Cómo venden hoy (según su página)
+- Catálogo en línea; la compra se cierra por WhatsApp o en sucursal.
+- Cinco sucursales.
+- Precio de oferta en efectivo o transferencia; precio normal con tarjeta, hasta 24 cuotas.
+- CrediWaps: cuotas sin tarjeta.
+- Equipos nuevos sellados y "Like New" (con estado de batería y garantía de 5 meses).
+- Categorías: iPhone, Samsung y más, accesorios, consolas, Like New, MacBook, iPad, Apple Watch, DJI, JBL.
+
+## Para su futuro ecommerce
+- Ficha con capacidad, color, batería y detalles del equipo usado.
+- Dos precios y calculadora de cuotas.
+- Disponibilidad por sucursal.
+- Botón de WhatsApp además del carrito.
+
+## Falta
+- Instagram: pide iniciar sesión y no se revisó.
+- Logo en alta calidad y guía de marca: pedirlos a la tienda.
+
+## Más información pública (buscada el 16/12/2026)
+- Facebook (facebook.com/waps.sv): unos 6,485 seguidores según el resultado de búsqueda; se presenta como tienda de tecnología con los mejores precios de El Salvador. Sede en Antiguo Cuscatlán.
+- Sucursales: la página actual muestra cinco; una versión indexada decía cuatro. Confirmar antes de usar el dato.
+- Referencias y horarios (según versión indexada, confirmar):
+  - Las Ramblas, Santa Tecla: local 104C. Mar a sáb 10 a 7; dom 10 a 5.
+  - Las Ramblas, Santa Ana: mar a sáb 9 a 6; dom 10 a 5.
+  - San Miguel: Av. Roosevelt #307.
+
+## Competencia a mirar
+- iShop (sv.tiendasishop.com): Apple Premium Reseller, compra en línea, envío a todo el país, Trade In, servicio técnico.
+- MacStore El Salvador: Apple Authorized Reseller; anuncia cuotas sin intereses y envío gratis.
+
+## Ojo
+Las quejas en internet sobre "Waps" que mencionan calzado y envíos por OCA son de otra marca. No son de esta tienda.

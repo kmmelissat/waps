@@ -86,3 +86,9 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 |---|---|---|
 | Saber a qué día local pertenece un instante | `diaLocal` | [src/dominio/zona-horaria.ts](../src/dominio/zona-horaria.ts) |
 
+## Tiempos
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Decidir si una acción empeoró respecto a su línea base | `empeoroElTiempo` | [src/dominio/tiempos.ts](../src/dominio/tiempos.ts) |
+

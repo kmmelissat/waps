@@ -6,6 +6,7 @@ import { conciliar } from "@/datos/inventario/conciliar";
 import { consultarExistencias } from "@/datos/inventario/consultas";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
+import { empeoroElTiempo } from "@/dominio/tiempos";
 import { liberarReserva, reservarPorCantidad } from "@/datos/inventario/reservas";
 import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
 import { listarPedidos } from "@/datos/pedidos/consultas";
@@ -15,8 +16,6 @@ import { estadoDePedidoCancelado } from "@/config/estados";
 import { categoria, pedido, pedidoLinea, producto, sucursal } from "@/datos/esquema";
 
 const archivoBase = "tiempos/linea-base.json";
-const margenRelativo = 1.5;
-const margenAbsolutoMs = 100;
 
 const { DATABASE_URL: urlBase } = leerEntorno();
 const { db, sql } = conectarBaseLocal(urlBase, 2);
@@ -174,9 +173,9 @@ if (process.argv.includes("--guardar-base")) {
       console.log(`  ${nombre}: ${actual} ms (sin línea base)`);
       continue;
     }
-    const empeoro = actual > anterior * margenRelativo && actual - anterior > margenAbsolutoMs;
+    const empeoro = empeoroElTiempo(actual, anterior);
     advertencias += empeoro ? 1 : 0;
     console.log(`  ${empeoro ? "ADVERTENCIA" : "ok"}  ${nombre}: ${actual} ms (base ${anterior} ms)`);
   }
-  console.log(advertencias === 0 ? "Tiempos dentro del margen." : `${advertencias} tiempos empeoraron más de 50% y 100 ms (solo advertencia).`);
+  console.log(advertencias === 0 ? "Tiempos dentro del margen." : `${advertencias} tiempos pasaron de 3 veces la base y de 5 ms (solo advertencia).`);
 }

@@ -72,6 +72,54 @@ describe("hook que pide confirmación para borrar, mover o copiar", () => {
   });
 });
 
+describe("hook que pide confirmación para escribir archivos del proyecto con un script", () => {
+  const debenPedir = [
+    "python3 - <<'EOF'\np='src/config/estados.ts'\nopen(p,'w').write('x')\nEOF",
+    "python -c \"open('docs/pendientes.md', 'a').write('x')\"",
+    "python3 -c \"from pathlib import Path; Path('src/a.ts').write_text('x')\"",
+    "perl -pi -e 's/a/b/' src/config/estados.ts",
+    "perl -i.bak -pe 's/a/b/' docs/pendientes.md",
+    "ruby -i -pe '$_.upcase!' scripts/check.ts",
+    "node -e \"require('fs').writeFileSync('src/a.ts','x')\"",
+    "tsx -e \"import('node:fs').then(f => f.appendFileSync('docs/a.md','x'))\"",
+    "cat > src/dominio/nuevo.ts <<'EOF'\nexport const a = 1;\nEOF",
+    "echo hola >> docs/pendientes.md",
+    "echo hola > ./pruebas/datos/x.test.ts",
+    "echo hola >src/a.ts",
+    "npm run mapa > docs/mapa-de-funciones.md",
+    "printf x | tee src/a.ts",
+    "printf x | tee -a docs/pendientes.md",
+    "cat > /Users/alguien/waps/src/a.ts <<'EOF'\nx\nEOF",
+  ];
+
+  const noDebenPedir = [
+    "python3 -c \"print(1 + 1)\"",
+    "python3 scripts/otro.py",
+    "node scripts/mapa.ts",
+    "node -e \"console.log(process.version)\"",
+    "perl -ne 'print if /a/' src/a.ts",
+    "echo hola > /tmp/salida.txt",
+    "echo hola > /private/tmp/claude/scratchpad/prueba-hook.txt",
+    "ls src 2>&1 | head",
+    "npm run check > /dev/null 2>&1",
+    "grep -rn \"a>b\" src",
+    "git diff > /tmp/cambios.patch",
+    "cat src/config/estados.ts",
+    "python3 -c \"open('/private/tmp/claude/scratchpad/a.txt', 'w').write('x')\"",
+  ];
+
+  it.each(debenPedir)("pide confirmación: %s", (comando) => {
+    const resultado = consultarHook(comando);
+    expect(resultado.decision).toBe("ask");
+    expect(resultado.motivo).toContain("Edit");
+    expect(resultado.motivo).toContain("confirmación");
+  });
+
+  it.each(noDebenPedir)("no interrumpe: %s", (comando) => {
+    expect(consultarHook(comando).decision).toBeNull();
+  });
+});
+
 describe("el repositorio no guarda copias de respaldo", () => {
   it("no hay archivos .bak ni .orig fuera de node_modules, .git, .next y .playwright-browsers", () => {
     const ignoradas = new Set(["node_modules", ".git", ".next", ".playwright-browsers", "test-results"]);

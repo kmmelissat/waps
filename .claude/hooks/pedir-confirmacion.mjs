@@ -17,6 +17,28 @@ const patronDeGit = /(?:^|[;&|\n(`]|\$\()\s*git\s+(?:-\S+\s+)*(rm|mv|clean|resto
 const patronDeFind = /\bfind\b[^;&|\n]*(?:-delete|-exec\s+(?:rm|mv|cp)\b)/;
 const patronDeSedEnSitio = /\bsed\s+(?:-\S+\s+)*-i/;
 
+const carpetasDelProyecto = "src|pruebas|scripts|docs|eslint|drizzle";
+const patronDeInterprete = new RegExp(
+  `${inicioDeComando}(?:\\S*/)?(?:python3?|perl|ruby|node|tsx)(?=\\s)`,
+);
+const patronDeEscrituraDeScript =
+  /\bopen\([^)]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]|\.write_text\(|\.write_bytes\(|\.write\(|\bwriteFileSync\b|\bappendFileSync\b|\bwriteFile\(|\bappendFile\(|\b(?:perl|ruby)\s+(?:-\S+\s+)*?-[a-zA-Z]*i[a-zA-Z.]*(?=\s)/;
+const patronDeRutaDelProyecto = new RegExp(`(?:^|[\\s'"=(/])(?:${carpetasDelProyecto})/`);
+const patronDeRedireccion = new RegExp(
+  String.raw`(?:>>?|\btee(?:\s+-\S+)*)\s*['"]?(?:[^\s'"|;&<>]*/)?(?:${carpetasDelProyecto})/`,
+);
+
+function escribeArchivosDelProyecto(comando) {
+  if (patronDeRedireccion.test(comando)) {
+    return true;
+  }
+  return (
+    patronDeInterprete.test(comando) &&
+    patronDeEscrituraDeScript.test(comando) &&
+    patronDeRutaDelProyecto.test(comando)
+  );
+}
+
 export function motivoParaConfirmar(comando) {
   const coincidencia = patronDeComando.exec(comando);
   if (coincidencia?.[1] !== undefined) {
@@ -31,6 +53,9 @@ export function motivoParaConfirmar(comando) {
   }
   if (patronDeSedEnSitio.test(comando)) {
     return 'El comando usa "sed -i", que modifica archivos en el sitio.';
+  }
+  if (escribeArchivosDelProyecto(comando)) {
+    return "El comando escribe archivos del proyecto con un script o una redirección; edita con las herramientas Edit o Write.";
   }
   return null;
 }

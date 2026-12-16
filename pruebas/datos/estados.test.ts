@@ -41,7 +41,7 @@ describe("el diagrama de estados es la única puerta", () => {
     for (const de of estados) {
       for (const a of estados) {
         const id = await pedidoEn(de);
-        const resultado = await cambiarEstadoDePedido(db, { id, a, usuarioId: e.usuarioId });
+        const resultado = await cambiarEstadoDePedido(db, { id, a, usuarioId: e.usuarioId, soloDesde: "cualquiera" });
         const permitido = estadosDePedido.transiciones[de]?.includes(a) ?? false;
         expect(resultado.ok, `${de} → ${a}`).toBe(permitido);
         const [fila] = await db.select().from(pedido).where(eq(pedido.id, id));
@@ -63,8 +63,8 @@ describe("el diagrama de estados es la única puerta", () => {
 
   it("rechaza estados que no existen y registra cada cambio en el historial", async () => {
     const id = await pedidoEn("reservado");
-    expect((await cambiarEstadoDePedido(db, { id, a: "volando", usuarioId: null })).ok).toBe(false);
-    expect((await cambiarEstadoDePedido(db, { id, a: "pagado", usuarioId: e.usuarioId })).ok).toBe(true);
+    expect((await cambiarEstadoDePedido(db, { id, a: "volando", usuarioId: null, soloDesde: "cualquiera" })).ok).toBe(false);
+    expect((await cambiarEstadoDePedido(db, { id, a: "pagado", usuarioId: e.usuarioId, soloDesde: "cualquiera" })).ok).toBe(true);
     const historial = await db.select().from(transicionDeEstado).where(eq(transicionDeEstado.entidadId, id));
     expect(historial.map((h) => [h.de, h.a])).toEqual([["reservado", "pagado"]]);
   });
@@ -72,8 +72,8 @@ describe("el diagrama de estados es la única puerta", () => {
   it("el mismo cambio pedido dos veces a la vez: solo uno se aplica", async () => {
     const id = await pedidoEn("pagado");
     const resultados = await Promise.all([
-      cambiarEstadoDePedido(db, { id, a: "preparado", usuarioId: null }),
-      cambiarEstadoDePedido(db, { id, a: "preparado", usuarioId: null }),
+      cambiarEstadoDePedido(db, { id, a: "preparado", usuarioId: null, soloDesde: "cualquiera" }),
+      cambiarEstadoDePedido(db, { id, a: "preparado", usuarioId: null, soloDesde: "cualquiera" }),
     ]);
     expect(resultados.filter((r) => r.ok)).toHaveLength(1);
     const historial = await db.select().from(transicionDeEstado).where(eq(transicionDeEstado.entidadId, id));

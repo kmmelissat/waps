@@ -112,7 +112,7 @@ async function crearPedidoDeMedicion(): Promise<string> {
 
 async function cancelarPedidosDeMedicion(ids: readonly string[]): Promise<void> {
   for (const id of ids) {
-    await cambiarEstadoDePedido(db, { id, a: estadoDePedidoCancelado, usuarioId: null });
+    await cambiarEstadoDePedido(db, { id, a: estadoDePedidoCancelado, usuarioId: null, soloDesde: "cualquiera" });
   }
 }
 
@@ -137,7 +137,7 @@ const pendientesDePago = [...pedidosPorPagar];
 medidos["accion.cambiar_estado_pedido_ms"] = await mediana(repeticionesDePedidos, async () => {
   const id = pendientesDePago.shift();
   if (id !== undefined) {
-    await cambiarEstadoDePedido(db, { id, a: "pagado", usuarioId: null });
+    await cambiarEstadoDePedido(db, { id, a: "pagado", usuarioId: null, soloDesde: "cualquiera" });
   }
 });
 await cancelarPedidosDeMedicion(pedidosPorPagar);

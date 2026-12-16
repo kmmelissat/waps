@@ -26,6 +26,7 @@ export async function vencerPedidosSinPagar(ejecutor: Ejecutor, datos: DatosDeVe
       a: estadoDePedidoVencido,
       usuarioId: null,
       soloSiEstaEn: estadoDePedidoSinPagar,
+      soloDesde: [estadoDePedidoSinPagar],
     });
     if (resultado.ok) {
       vencidos += 1;

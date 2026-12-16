@@ -14,6 +14,10 @@ export interface CambioDeEstado {
   readonly soloDesde?: readonly string[];
 }
 
+export interface CambioDePedido extends Omit<CambioDeEstado, "soloDesde"> {
+  readonly soloDesde: readonly string[] | "cualquiera";
+}
+
 interface ReservasDelPedido {
   readonly lineas: readonly string[];
   readonly activas: readonly string[];
@@ -104,8 +108,9 @@ async function cambiar(
 }
 
 /** Pedidos · Cambiar el estado de un pedido y mover sus reservas en la misma transacción */
-export function cambiarEstadoDePedido(ejecutor: Ejecutor, cambio: CambioDeEstado) {
-  return cambiar(ejecutor, "pedido", estadosDePedido, cambio);
+export function cambiarEstadoDePedido(ejecutor: Ejecutor, cambio: CambioDePedido) {
+  const { soloDesde, ...resto } = cambio;
+  return cambiar(ejecutor, "pedido", estadosDePedido, soloDesde === "cualquiera" ? resto : { ...resto, soloDesde });
 }
 
 /** Entregas · Cambiar el estado de una entrega solo por caminos permitidos */

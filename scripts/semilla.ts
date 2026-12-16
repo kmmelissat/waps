@@ -188,7 +188,7 @@ for (const [indice, { sucursal: codigo, linea }] of pedidosDeEjemplo.entries()) 
   if (!creado.ok) {
     throw new Error(`La semilla no pudo crear un pedido de ejemplo: ${creado.motivo}`);
   }
-  const pagado = await cambiarEstadoDePedido(db, { id: creado.pedidoId, a: "pagado", usuarioId: null });
+  const pagado = await cambiarEstadoDePedido(db, { id: creado.pedidoId, a: "pagado", usuarioId: null, soloDesde: "cualquiera" });
   if (!pagado.ok) {
     throw new Error(`La semilla no pudo pagar un pedido de ejemplo: ${pagado.motivo}`);
   }

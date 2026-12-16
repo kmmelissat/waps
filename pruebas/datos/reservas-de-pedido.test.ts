@@ -119,7 +119,7 @@ async function unidadPorId(unidadId: string | null) {
 }
 
 async function transicionar(pedidoId: string, a: string) {
-  return cambiarEstadoDePedido(db, { id: pedidoId, a, usuarioId: e.usuarioId });
+  return cambiarEstadoDePedido(db, { id: pedidoId, a, usuarioId: e.usuarioId, soloDesde: "cualquiera" });
 }
 
 describe("la configuración de reservas", () => {

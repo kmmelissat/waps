@@ -211,7 +211,7 @@ describe("un pedido vencido no bloquea una compra nueva", () => {
   it("un pedido ya pagado no vence por viejo que sea", async () => {
     await stock(e.accesorioId, e.centroId, 1);
     const pagado = await pedirOk([accesorios(e.accesorioId, 1)]);
-    await cambiarEstadoDePedido(db, { id: pagado.pedidoId, a: "pagado", usuarioId: e.usuarioId });
+    await cambiarEstadoDePedido(db, { id: pagado.pedidoId, a: "pagado", usuarioId: e.usuarioId, soloDesde: "cualquiera" });
     await envejecer(pagado.pedidoId, 500);
     expect(await pedir([accesorios(e.accesorioId, 1)])).toEqual({ ok: false, motivo: "sin_stock" });
     expect(await estadoDe(pagado.pedidoId)).toBe("pagado");

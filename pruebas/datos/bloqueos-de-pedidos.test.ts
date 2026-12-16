@@ -68,7 +68,7 @@ async function pedidoConLineas(orden: readonly string[], sucursalId: string) {
 
 async function avanzarHasta(pedidoId: string, estados: readonly string[]) {
   for (const estado of estados) {
-    const resultado = await cambiarEstadoDePedido(db, { id: pedidoId, a: estado, usuarioId: e.usuarioId });
+    const resultado = await cambiarEstadoDePedido(db, { id: pedidoId, a: estado, usuarioId: e.usuarioId, soloDesde: "cualquiera" });
     if (!resultado.ok) throw new Error(`no se pudo pasar a ${estado}: ${resultado.motivo}`);
   }
 }
@@ -76,7 +76,7 @@ async function avanzarHasta(pedidoId: string, estados: readonly string[]) {
 describe("pedidos con varias líneas en distinto orden no se bloquean al cancelarse o entregarse", () => {
   it("cancelar a la vez 24 pedidos con las mismas cuatro líneas en todos los órdenes", async () => {
     const pedidos = await Promise.all(Array.from({ length: 24 }, (_, i) => pedidoConLineas(permutacion(i), i % 2 === 0 ? e.centroId : e.norteId)));
-    const resultados = await Promise.all(pedidos.map((id) => cambiarEstadoDePedido(db, { id, a: "cancelado", usuarioId: e.usuarioId })));
+    const resultados = await Promise.all(pedidos.map((id) => cambiarEstadoDePedido(db, { id, a: "cancelado", usuarioId: e.usuarioId, soloDesde: "cualquiera" })));
     expect(resultados.every((r) => r.ok)).toBe(true);
     expect(await conciliar(db)).toEqual([]);
   });
@@ -86,7 +86,7 @@ describe("pedidos con varias líneas en distinto orden no se bloquean al cancela
     for (const id of pedidos) {
       await avanzarHasta(id, ["pagado", "preparado"]);
     }
-    const resultados = await Promise.all(pedidos.map((id) => cambiarEstadoDePedido(db, { id, a: "entregado", usuarioId: e.usuarioId })));
+    const resultados = await Promise.all(pedidos.map((id) => cambiarEstadoDePedido(db, { id, a: "entregado", usuarioId: e.usuarioId, soloDesde: "cualquiera" })));
     expect(resultados.every((r) => r.ok)).toBe(true);
     expect(await conciliar(db)).toEqual([]);
   });
@@ -98,8 +98,8 @@ describe("pedidos con varias líneas en distinto orden no se bloquean al cancela
       await avanzarHasta(id, ["pagado", "preparado"]);
     }
     const resultados = await Promise.all([
-      ...paraCancelar.map((id) => cambiarEstadoDePedido(db, { id, a: "cancelado", usuarioId: e.usuarioId })),
-      ...paraEntregar.map((id) => cambiarEstadoDePedido(db, { id, a: "entregado", usuarioId: e.usuarioId })),
+      ...paraCancelar.map((id) => cambiarEstadoDePedido(db, { id, a: "cancelado", usuarioId: e.usuarioId, soloDesde: "cualquiera" })),
+      ...paraEntregar.map((id) => cambiarEstadoDePedido(db, { id, a: "entregado", usuarioId: e.usuarioId, soloDesde: "cualquiera" })),
       ...Array.from({ length: 12 }, (_, i) => pedidoConLineas(permutacion(i * 2), e.centroId)),
     ]);
     expect(resultados.every((r) => typeof r === "string" || r.ok)).toBe(true);

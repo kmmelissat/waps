@@ -96,7 +96,7 @@ export const cambiarEstadoDelPedido = definirAccion({
       id: entrada.pedidoId,
       a: entrada.a,
       usuarioId: usuario.id,
-      ...(origenes === "cualquiera" ? {} : { soloDesde: origenes }),
+      soloDesde: origenes,
     });
     return resultado.ok ? { ok: true, datos: { estado: entrada.a } } : rechazado(resultado.motivo);
   },

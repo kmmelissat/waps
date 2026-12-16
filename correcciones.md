@@ -31,7 +31,7 @@ Pasan a la tabla de arriba, con su control, cuando se corrijan.
 
 | Problema | Control hoy | Arreglo previsto |
 |---|---|---|
-| Entregas y cancelaciones de pedidos con varias líneas pueden bloquear filas en orden distinto y bloquearse entre sí (2.3, supuesto sin reproducir; los traslados ya están corregidos, arriba) | Sin control | Reproducir con una prueba antes de corregir |
+| Entregas y cancelaciones de pedidos con varias líneas pueden bloquear filas en orden distinto y bloquearse entre sí (2.3). **No se reproduce**: 6 corridas de `pruebas/datos/bloqueos-de-pedidos.test.ts` (24 cancelaciones, 24 entregas y una mezcla de 36 operaciones, con cuatro productos en todos los órdenes) terminaron sin ningún `deadlock detected`, así que no se cambió el código. Probable causa: `crearPedido` ordena las líneas, las reservas quedan guardadas en ese orden y `reservasDelPedido` las lee en el mismo orden | `pruebas/datos/bloqueos-de-pedidos.test.ts` vigila que siga sin bloquearse. **Parcial**: `reservasDelPedido` no usa `ORDER BY`, así que el orden depende de cómo guarda las filas la base (supuesto, no comprobado) | Sin cambio. Si algún día aparece un `deadlock detected`, añadir `ORDER BY` y anotarlo arriba |
 | Se puede crear una reserva sin pedido, y esa reserva nunca vence (2.2) | Sin control | Arreglo 4 |
 | Cualquier sucursal puede cancelar un pedido ya pagado o preparado (2.7) | Sin control | Arreglo 5 |
 | Crear pedidos, cambiar su estado y vencerlos no se miden en `npm run tiempos`; el paso de tiempos solo advierte y no hace fallar `check` (2.10) | Sin control | Arreglo 6 |

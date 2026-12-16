@@ -57,6 +57,12 @@ const esquemaCategoria = z
     }
   });
 
+export const horasParaPagarPorDefecto = 48;
+
+export const esquemaReservas = z
+  .object({ horasParaPagar: z.number().int().positive() })
+  .default({ horasParaPagar: horasParaPagarPorDefecto });
+
 function sinRepetidos(valores: readonly string[]): boolean {
   return new Set(valores).size === valores.length;
 }
@@ -71,7 +77,7 @@ export const esquemaConfiguracionComercio = z
     categorias: z.array(esquemaCategoria).min(1),
     estadosDePedido: esquemaMaquina,
     estadosDeEntrega: esquemaMaquina,
-    reservas: z.object({ horasParaPagar: z.number().int().positive() }).default({ horasParaPagar: 48 }),
+    reservas: esquemaReservas,
     reorden: z.object({
       diasEntregaProveedorPorDefecto: z.number().int().positive(),
       reservaPorDefecto: z.number().int().nonnegative(),

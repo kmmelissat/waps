@@ -10,6 +10,6 @@ export const consultarExistenciasPermitidas = definirAccion({
   entrada: z.object({}),
   async ejecutar({ usuario, db }) {
     const alcance = usuario.rol === "dueno" ? "todas" : usuario.sucursalesIds;
-    return { ok: true, datos: await consultarExistencias(db, alcance) };
+    return { ok: true, datos: await consultarExistencias(db, alcance, new Date()) };
   },
 });

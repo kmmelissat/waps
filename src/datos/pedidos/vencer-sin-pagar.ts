@@ -1,6 +1,7 @@
 import { and, eq, lt } from "drizzle-orm";
 import { estadoDePedidoSinPagar, estadoDePedidoVencido } from "@/config/estados";
 import type { Ejecutor } from "../cliente";
+import { horasParaPagarDelComercio } from "../comercio";
 import { pedido } from "../esquema";
 import { cambiarEstadoDePedido } from "./cambiar-estado";
 
@@ -31,4 +32,9 @@ export async function vencerPedidosSinPagar(ejecutor: Ejecutor, datos: DatosDeVe
     }
   }
   return vencidos;
+}
+
+/** Pedidos · Vencer los pedidos sin pagar con el plazo configurado del comercio */
+export async function vencerPedidosSegunPlazoDelComercio(ejecutor: Ejecutor, ahora: Date): Promise<number> {
+  return vencerPedidosSinPagar(ejecutor, { horasParaPagar: await horasParaPagarDelComercio(ejecutor), ahora });
 }

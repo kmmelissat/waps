@@ -34,7 +34,7 @@ if (!unProducto || !unaSucursal) {
 }
 
 const medidos: Record<string, number> = {
-  "accion.consultar_existencias_ms": await mediana(15, () => consultarExistencias(db, "todas")),
+  "accion.consultar_existencias_ms": await mediana(15, () => consultarExistencias(db, "todas", new Date())),
   "accion.registrar_entrada_ms": await mediana(15, () =>
     registrarEntradaPorCantidad(db, {
       productoId: unProducto.id,

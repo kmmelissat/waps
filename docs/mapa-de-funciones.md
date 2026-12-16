@@ -59,12 +59,24 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
+| Calcular el total de un pedido | `totalDelPedido` | [src/dominio/pedidos.ts](../src/dominio/pedidos.ts) |
+| Calcular lo que cuesta una línea del pedido | `totalDeLinea` | [src/dominio/pedidos.ts](../src/dominio/pedidos.ts) |
 | Cambiar el estado de un pedido y mover sus reservas en la misma transacción | `cambiarEstadoDePedido` | [src/datos/pedidos/cambiar-estado.ts](../src/datos/pedidos/cambiar-estado.ts) |
 | Cancelar los pedidos sin pagar que pasaron su plazo y liberar su stock | `vencerPedidosSinPagar` | [src/datos/pedidos/vencer-sin-pagar.ts](../src/datos/pedidos/vencer-sin-pagar.ts) |
 | Confirmar la venta de lo reservado y dar salida al inventario | `consumirReserva` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
+| Crear el código legible con el que se reconoce un pedido | `codigoDePedido` | [src/dominio/pedidos.ts](../src/dominio/pedidos.ts) |
+| Crear un pedido de una sucursal y reservar lo que pide | `crearPedidoDeSucursal` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
+| Crear un pedido y reservar lo que pide sin vender de más | `crearPedido` | [src/datos/pedidos/crear.ts](../src/datos/pedidos/crear.ts) |
 | Liberar una reserva y devolver lo apartado al inventario | `liberarReserva` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
+| Pasar un pedido de mis sucursales a otro estado permitido | `cambiarEstadoDelPedido` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
 | Reservar mercadería por cantidad sin vender de más | `reservarPorCantidad` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
 | Reservar un equipo concreto sin venderlo dos veces | `reservarUnidad` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
+| Saber si un pedido pertenece a una sucursal a la que tengo acceso | `pedidoEstaEnElAlcance` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
+| Vencer los pedidos sin pagar con el plazo configurado del comercio | `vencerPedidosSegunPlazoDelComercio` | [src/datos/pedidos/vencer-sin-pagar.ts](../src/datos/pedidos/vencer-sin-pagar.ts) |
+| Ver el detalle de un pedido con sus líneas y su historial | `obtenerPedido` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
+| Ver el detalle de un pedido de mis sucursales | `verPedido` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
+| Ver los pedidos de las sucursales a las que tengo acceso | `listarPedidosPermitidos` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
+| Ver los pedidos de las sucursales a las que tengo acceso | `listarPedidos` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 
 ## Quiebres
 

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Ejecutor } from "../cliente";
+import { vencerPedidosSegunPlazoDelComercio } from "../pedidos/vencer-sin-pagar";
 
 export interface FilaDeExistencia {
   readonly productoId: string;
@@ -16,7 +17,9 @@ export interface FilaDeExistencia {
 export async function consultarExistencias(
   ejecutor: Ejecutor,
   sucursalesIds: readonly string[] | "todas",
+  ahora: Date,
 ): Promise<FilaDeExistencia[]> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
   const filtro =
     sucursalesIds === "todas"
       ? sql`true`

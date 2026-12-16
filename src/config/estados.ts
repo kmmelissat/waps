@@ -19,7 +19,9 @@ export const efectoDePedidoEnReservas: Readonly<Record<string, EfectoEnReservas>
 };
 
 export const estadoDePedidoSinPagar = "reservado";
-export const estadoDePedidoVencido = "cancelado";
+export const estadoDePedidoCancelado = "cancelado";
+export const estadoDePedidoVencido = estadoDePedidoCancelado;
+export const estadosDesdeLosQueSucursalPuedeCancelar: readonly string[] = [estadoDePedidoSinPagar];
 
 export const estadosDeEntrega: MaquinaEstados = {
   inicial: "pendiente",

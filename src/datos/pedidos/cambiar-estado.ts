@@ -11,6 +11,7 @@ export interface CambioDeEstado {
   readonly a: string;
   readonly usuarioId: string | null;
   readonly soloSiEstaEn?: string;
+  readonly soloDesde?: readonly string[];
 }
 
 interface ReservasDelPedido {
@@ -75,6 +76,9 @@ async function cambiar(
     }
     if (!transicionPermitida(maquina, actual.estado, cambio.a)) {
       return rechazo("transicion_no_permitida");
+    }
+    if (cambio.soloDesde !== undefined && !cambio.soloDesde.includes(actual.estado)) {
+      return rechazo("sin_permiso");
     }
     const efecto = entidad === "pedido" ? efectoDePedidoEnReservas[cambio.a] : undefined;
     const reservas = efecto === undefined ? undefined : await reservasDelPedido(tx, cambio.id);

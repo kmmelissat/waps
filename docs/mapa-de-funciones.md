@@ -8,6 +8,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 |---|---|---|
 | Cerrar sesión | `cerrarSesion` | [src/servidor/acciones/sesion.ts](../src/servidor/acciones/sesion.ts) |
 | Iniciar sesión con correo y clave | `iniciarSesion` | [src/servidor/acciones/sesion.ts](../src/servidor/acciones/sesion.ts) |
+| Saber desde qué estados puede una persona llevar un pedido a otro estado | `estadosDeOrigenPermitidos` | [src/dominio/permisos.ts](../src/dominio/permisos.ts) |
 | Saber si una persona puede operar en una sucursal | `puedeOperarEnSucursal` | [src/dominio/permisos.ts](../src/dominio/permisos.ts) |
 
 ## Cantidad

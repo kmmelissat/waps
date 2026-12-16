@@ -5,8 +5,15 @@ import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
 import { listarPedidos, obtenerPedido, pedidoEstaEnElAlcance } from "@/datos/pedidos/consultas";
 import { vencerPedidosSegunPlazoDelComercio } from "@/datos/pedidos/vencer-sin-pagar";
 import type { Rechazo } from "@/datos/inventario/resultado";
+import { estadoDePedidoCancelado, estadosDesdeLosQueSucursalPuedeCancelar } from "@/config/estados";
 import { cantidadPositiva } from "@/dominio/dinero";
+import { estadosDeOrigenPermitidos } from "@/dominio/permisos";
 import { definirAccion, type ResultadoDeAccion } from "../definir-accion";
+
+const reglasDeCambioDePedido = {
+  cancelado: estadoDePedidoCancelado,
+  cancelablesPorSucursal: estadosDesdeLosQueSucursalPuedeCancelar,
+};
 
 type FalloDeAccion = Extract<ResultadoDeAccion<never>, { readonly ok: false }>;
 
@@ -84,7 +91,13 @@ export const cambiarEstadoDelPedido = definirAccion({
       return rechazado("no_encontrado");
     }
     await vencerPedidosSegunPlazoDelComercio(db, new Date());
-    const resultado = await cambiarEstadoDePedido(db, { id: entrada.pedidoId, a: entrada.a, usuarioId: usuario.id });
+    const origenes = estadosDeOrigenPermitidos(usuario.rol, entrada.a, reglasDeCambioDePedido);
+    const resultado = await cambiarEstadoDePedido(db, {
+      id: entrada.pedidoId,
+      a: entrada.a,
+      usuarioId: usuario.id,
+      ...(origenes === "cualquiera" ? {} : { soloDesde: origenes }),
+    });
     return resultado.ok ? { ok: true, datos: { estado: entrada.a } } : rechazado(resultado.motivo);
   },
 });

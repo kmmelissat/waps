@@ -8,7 +8,8 @@ export type MotivoDeRechazo =
   | "linea_invalida"
   | "identificador_invalido"
   | "rastreo_incorrecto"
-  | "mismo_origen_y_destino";
+  | "mismo_origen_y_destino"
+  | "sin_permiso";
 
 export type Rechazo = { readonly ok: false; readonly motivo: MotivoDeRechazo };
 

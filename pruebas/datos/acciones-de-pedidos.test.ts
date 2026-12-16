@@ -173,6 +173,61 @@ describe("acciones de pedidos y roles", () => {
     expect(stockCentro?.reservada).toBe(0);
   });
 
+  it("la sucursal avanza un pedido suyo hasta entregado", async () => {
+    comoSucursal(e.centroId);
+    const { pedidoId } = await crearComo(e.centroId);
+    for (const estado of ["pagado", "preparado", "entregado"]) {
+      expect(await cambiarEstadoDelPedido({ pedidoId, a: estado })).toEqual({ ok: true, datos: { estado } });
+    }
+    const [fila] = await db.select().from(pedido).where(eq(pedido.id, pedidoId));
+    expect(fila?.estado).toBe("entregado");
+  });
+
+  it("la sucursal cancela un pedido que todavía no se pagó y se libera su stock", async () => {
+    comoSucursal(e.centroId);
+    const { pedidoId } = await crearComo(e.centroId);
+    expect(await cambiarEstadoDelPedido({ pedidoId, a: "cancelado" })).toEqual({ ok: true, datos: { estado: "cancelado" } });
+    expect((await db.select().from(reserva)).map((r) => r.estado)).toEqual(["liberada"]);
+  });
+
+  it.each(["pagado", "preparado"])("la sucursal no cancela un pedido %s; solo el dueño", async (estado) => {
+    comoSucursal(e.centroId);
+    const { pedidoId } = await crearComo(e.centroId);
+    for (const paso of ["pagado", "preparado"]) {
+      await cambiarEstadoDelPedido({ pedidoId, a: paso });
+      if (paso === estado) break;
+    }
+
+    expect(await cambiarEstadoDelPedido({ pedidoId, a: "cancelado" })).toEqual({
+      ok: false,
+      error: "rechazado",
+      detalle: "sin_permiso",
+    });
+    const [fila] = await db.select().from(pedido).where(eq(pedido.id, pedidoId));
+    expect(fila?.estado).toBe(estado);
+    expect((await db.select().from(reserva)).map((r) => r.estado)).toEqual(["activa"]);
+
+    comoDueno();
+    expect(await cambiarEstadoDelPedido({ pedidoId, a: "cancelado" })).toEqual({ ok: true, datos: { estado: "cancelado" } });
+    expect((await db.select().from(reserva)).map((r) => r.estado)).toEqual(["liberada"]);
+  });
+
+  it("pagar y cancelar a la vez: la sucursal nunca cancela un pedido que ya quedó pagado", async () => {
+    comoSucursal(e.centroId);
+    for (let ronda = 0; ronda < 5; ronda += 1) {
+      const creado = await crearPedidoDeSucursal(entradaDePedido(e.centroId, 1));
+      if (!creado.ok) throw new Error(`no se creó: ${creado.error}`);
+      const { pedidoId } = creado.datos;
+      await Promise.all([
+        cambiarEstadoDelPedido({ pedidoId, a: "pagado" }),
+        cambiarEstadoDelPedido({ pedidoId, a: "cancelado" }),
+      ]);
+      const detalle = await verPedido({ pedidoId });
+      const pasos = detalle.ok ? detalle.datos.historial.map((cambio) => `${cambio.de}>${cambio.a}`) : [];
+      expect(pasos, `ronda ${ronda}`).not.toContain("pagado>cancelado");
+    }
+  });
+
   it("un pedido dentro del plazo sí se puede pagar", async () => {
     comoSucursal(e.centroId);
     const reciente = await crearComo(e.centroId);

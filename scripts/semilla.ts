@@ -1,8 +1,7 @@
 import bcrypt from "bcryptjs";
 import { configuracionTiendaCelulares as configuracion } from "@/config/tienda-celulares";
 import { leerEntorno } from "@/config/entorno";
-import { exigirBaseLocal } from "@/datos/base-local";
-import { crearConexion } from "@/datos/cliente";
+import { conectarBaseLocal } from "@/datos/base-local";
 import {
   campoDefinicion,
   categoria,
@@ -23,10 +22,8 @@ import { completarImei } from "@/dominio/imei";
 import { accesoriosDePrueba, contrasenaDePrueba, equiposDePrueba, usuariosDePrueba } from "./datos-de-prueba";
 
 const { DATABASE_URL: urlBase } = leerEntorno();
-exigirBaseLocal(urlBase);
-
-const { db, sql } = crearConexion(urlBase, 4);
-await reiniciarBase(db, urlBase);
+const { db, sql } = conectarBaseLocal(urlBase, 4);
+await reiniciarBase(db);
 
 await db.insert(comercio).values({
   nombre: configuracion.nombre,

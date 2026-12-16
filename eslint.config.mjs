@@ -40,6 +40,10 @@ export default defineConfig(
   },
   { files: ["**/*.mjs"], extends: [tseslint.configs.disableTypeChecked] },
   {
+    files: [".claude/hooks/*.mjs"],
+    languageOptions: { globals: { process: "readonly", Buffer: "readonly" } },
+  },
+  {
     files: ["src/dominio/**"],
     rules: {
       ...prohibirImportar([
@@ -106,7 +110,21 @@ export default defineConfig(
   },
   {
     files: ["scripts/**", "pruebas/**"],
-    rules: { "no-restricted-imports": "off" },
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/datos/cliente",
+              importNames: ["crearConexion", "baseDeDatos"],
+              message: "Conéctate con conectarBaseLocal (@/datos/base-local): rechaza bases que no sean locales _dev o _test.",
+            },
+            { name: "postgres", message: "Conéctate con conectarBaseLocal (@/datos/base-local): rechaza bases que no sean locales _dev o _test." },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ["src/**"],

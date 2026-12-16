@@ -1,11 +1,9 @@
 import { leerEntorno } from "@/config/entorno";
-import { exigirBaseLocal } from "@/datos/base-local";
-import { crearConexion } from "@/datos/cliente";
+import { conectarBaseLocal } from "@/datos/base-local";
 import { conciliar } from "@/datos/inventario/conciliar";
 
 const { DATABASE_URL: urlBase } = leerEntorno();
-exigirBaseLocal(urlBase);
-const { db, sql } = crearConexion(urlBase, 1);
+const { db, sql } = conectarBaseLocal(urlBase, 1);
 const discrepancias = await conciliar(db);
 await sql.end();
 

@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { leerEntorno } from "@/config/entorno";
-import { exigirBaseLocal } from "@/datos/base-local";
-import { crearConexion } from "@/datos/cliente";
+import { conectarBaseLocal } from "@/datos/base-local";
 import { conciliar } from "@/datos/inventario/conciliar";
 import { consultarExistencias } from "@/datos/inventario/consultas";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
@@ -13,8 +12,7 @@ const margenRelativo = 1.5;
 const margenAbsolutoMs = 100;
 
 const { DATABASE_URL: urlBase } = leerEntorno();
-exigirBaseLocal(urlBase);
-const { db, sql } = crearConexion(urlBase, 2);
+const { db, sql } = conectarBaseLocal(urlBase, 2);
 
 async function mediana(repeticiones: number, accion: () => Promise<unknown>): Promise<number> {
   await accion();

@@ -51,6 +51,45 @@ describe("acciones de servidor", () => {
       expect(conRolDeclarado, archivo).toBe(conRol);
     }
   });
+
+  function accionesConRol(): { readonly archivo: string; readonly nombre: string; readonly bloque: string }[] {
+    return archivos.flatMap((archivo) => {
+      const partes = leer(archivo).split(/export const (\w+) = definirAccion\(/);
+      const encontradas: { archivo: string; nombre: string; bloque: string }[] = [];
+      for (let i = 1; i < partes.length; i += 2) {
+        encontradas.push({ archivo, nombre: partes[i] ?? "", bloque: partes[i + 1] ?? "" });
+      }
+      return encontradas;
+    });
+  }
+
+  it("las acciones con rol declaran su alcance de sucursal", () => {
+    expect(accionesConRol().length).toBeGreaterThan(0);
+    for (const { archivo, nombre, bloque } of accionesConRol()) {
+      expect(bloque, `${archivo}: ${nombre} debe declarar sucursales: "no_aplica", "filtra_por_usuario" o una función`).toMatch(
+        /\n\s+sucursales: ("no_aplica"|"filtra_por_usuario"|\()/,
+      );
+    }
+  });
+
+  it("una acción cuya entrada nombra una sucursal valida con una función, no con una etiqueta", () => {
+    for (const { archivo, nombre, bloque } of accionesConRol()) {
+      const entrada = /entrada: (z\.object\([\s\S]*?\)),?\n/.exec(bloque)?.[1] ?? "";
+      if (/sucursal|origen|destino/i.test(entrada)) {
+        expect(bloque, `${archivo}: ${nombre} recibe sucursales y debe declarar sucursales: (entrada) => [...]`).toMatch(
+          /\n\s+sucursales: \(/,
+        );
+      }
+    }
+  });
+
+  it("una acción que declara filtra_por_usuario usa el alcance del usuario", () => {
+    for (const { archivo, nombre, bloque } of accionesConRol()) {
+      if (bloque.includes('sucursales: "filtra_por_usuario"')) {
+        expect(bloque, `${archivo}: ${nombre} debe usar usuario.sucursalesIds`).toMatch(/usuario\.sucursalesIds/);
+      }
+    }
+  });
 });
 
 describe("una sola puerta para lo delicado", () => {

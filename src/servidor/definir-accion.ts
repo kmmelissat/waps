@@ -1,6 +1,7 @@
 import "server-only";
 import type { z } from "zod";
 import { baseDeDatos, type BaseDeDatos } from "@/datos/cliente";
+import { puedeOperarEnSucursal } from "@/dominio/permisos";
 import { roles as todosLosRoles, type Rol } from "@/dominio/tipos";
 import type { SesionUsuario } from "./auth";
 import { sesionActual } from "./sesion";
@@ -24,8 +25,21 @@ function leerEntrada(cruda: unknown): unknown {
   return cruda instanceof FormData ? Object.fromEntries(cruda.entries()) : cruda;
 }
 
+export type AlcanceDeSucursal<Entrada> =
+  | "no_aplica"
+  | "filtra_por_usuario"
+  | ((entrada: Entrada) => readonly string[]);
+
+function sucursalesNoPermitidas<Entrada>(alcance: AlcanceDeSucursal<Entrada>, usuario: SesionUsuario, entrada: Entrada): boolean {
+  if (typeof alcance !== "function") {
+    return false;
+  }
+  return alcance(entrada).some((sucursalId) => !puedeOperarEnSucursal(usuario, sucursalId));
+}
+
 export function definirAccion<Esquema extends z.ZodType, Datos>(definicion: {
   readonly roles: readonly Rol[];
+  readonly sucursales: AlcanceDeSucursal<z.infer<Esquema>>;
   readonly entrada: Esquema;
   readonly ejecutar: (contexto: ContextoDeAccion<z.infer<Esquema>>) => Promise<ResultadoDeAccion<Datos>>;
 }) {
@@ -40,6 +54,9 @@ export function definirAccion<Esquema extends z.ZodType, Datos>(definicion: {
     const entrada = definicion.entrada.safeParse(leerEntrada(entradaCruda));
     if (!entrada.success) {
       return { ok: false, error: "entrada_invalida", detalle: entrada.error.issues.map((i) => i.message).join("; ") };
+    }
+    if (sucursalesNoPermitidas(definicion.sucursales, usuario, entrada.data)) {
+      return { ok: false, error: "no_autorizado" };
     }
     return definicion.ejecutar({ usuario, entrada: entrada.data, db: baseDeDatos() });
   };

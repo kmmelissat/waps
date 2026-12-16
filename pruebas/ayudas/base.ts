@@ -1,17 +1,15 @@
 import { leerEntorno } from "@/config/entorno";
-import { exigirBaseLocal } from "@/datos/base-local";
-import { crearConexion, type BaseDeDatos } from "@/datos/cliente";
+import { conectarBaseLocal, type BaseLocal } from "@/datos/base-local";
+import type { BaseDeDatos } from "@/datos/cliente";
 import { reiniciarBase } from "@/datos/reiniciar-base";
 import { categoria, producto, proveedor, sucursal, usuario } from "@/datos/esquema";
 
 export function conectarBasePrueba(maximoDeConexiones = 10) {
-  const { DATABASE_URL: urlBase } = leerEntorno();
-  exigirBaseLocal(urlBase);
-  return crearConexion(urlBase, maximoDeConexiones);
+  return conectarBaseLocal(leerEntorno().DATABASE_URL, maximoDeConexiones);
 }
 
-export async function limpiarBase(db: BaseDeDatos): Promise<void> {
-  await reiniciarBase(db, leerEntorno().DATABASE_URL);
+export async function limpiarBase(db: BaseLocal): Promise<void> {
+  await reiniciarBase(db);
 }
 
 export interface Escenario {

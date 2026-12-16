@@ -1,9 +1,7 @@
 import { sql } from "drizzle-orm";
-import { exigirBaseLocal } from "./base-local";
-import type { BaseDeDatos } from "./cliente";
+import type { BaseLocal } from "./base-local";
 
-export async function reiniciarBase(db: BaseDeDatos, urlBase: string): Promise<void> {
-  exigirBaseLocal(urlBase);
+export async function reiniciarBase(db: BaseLocal): Promise<void> {
   await db.execute(sql`
     do $$
     declare tablas text;

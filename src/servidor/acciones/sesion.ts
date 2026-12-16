@@ -23,6 +23,7 @@ export const iniciarSesion = definirAccionPublica({
 /** Acceso · Cerrar sesión */
 export const cerrarSesion = definirAccion({
   roles: todosLosRolesDelComercio,
+  sucursales: "no_aplica",
   entrada: z.object({}),
   async ejecutar() {
     await signOut({ redirect: false });

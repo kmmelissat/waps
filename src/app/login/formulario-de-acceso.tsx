@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type SyntheticEvent } from "react";
 import { iniciarSesion } from "@/servidor/acciones/sesion";
+import { Button } from "../_componentes/ui/button";
 
 export function FormularioDeAcceso() {
   const router = useRouter();
@@ -37,9 +38,9 @@ export function FormularioDeAcceso() {
           {mensaje}
         </p>
       )}
-      <button type="submit" disabled={enCurso} className="h-12 rounded-xl bg-slate-900 text-base font-semibold text-white disabled:opacity-60">
+      <Button type="submit" size="lg" disabled={enCurso}>
         {enCurso ? "Entrando…" : "Entrar"}
-      </button>
+      </Button>
     </form>
   );
 }

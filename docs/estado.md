@@ -48,6 +48,9 @@ Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 - No tocar archivos que otra sesión esté editando. No descargar logos: los entrega el dueño.
 - El demo no se publica sin aprobación del dueño.
 
+## Base de interfaz (16/12/2026, sin commit)
+Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app/_componentes/ui/`, `globals.css` con variables de shadcn, acceso y panel adaptados a 1280 px y prueba `pruebas/e2e/responsivo.spec.ts` (375 y 1280 px, sin scroll horizontal, 44 px a 375 px, capturas `evidencia/responsivo-*.png`). Detalles en `docs/diseno-tienda.md` ("Base instalada").
+
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.
 1. **Marca en la configuración**: campo `marca` en `esquema-comercio.ts` (nombre visible, colores, tipografía, tono, texto del logo). Configuración de demo en verde provisional y otra configuración ficticia con paleta distinta. Una acción pública expone la marca a las pantallas.

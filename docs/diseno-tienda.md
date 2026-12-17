@@ -27,6 +27,7 @@ Premium y minimalista, con diseño propio.
 | Movimiento | 250 a 350 ms; la hoja del carrito sube desde abajo; respeta "reducir movimiento" |
 | Tono | De "tú", cercano y directo: "Escríbenos", "Me interesa". Frases cortas |
 | Accesibilidad | Objetivos táctiles de 44 px, foco visible, texto alternativo en cada foto, precios legibles con lector de pantalla |
+| Celular y computadora | 375 px primero y también 1280 px, con composición propia en cada ancho: contenedor de ancho máximo, rejillas de más columnas, navegación superior en lugar de la barra inferior. No es la vista de celular estirada. Sin scroll horizontal en ninguno; los 44 px se exigen a 375 px. Capturas a ambos anchos en `evidencia/` |
 | Velocidad | Fotos en formato moderno, en el tamaño que se muestra, con carga diferida; el primer pantallazo sin saltos de diseño |
 
 Qué se evita a propósito: copiar composiciones, textos, fotografías o tipografías de Apple o de otras tiendas. Los nombres de productos son los del inventario del demo.
@@ -98,16 +99,26 @@ Las versiones se fijan al instalar. Nombres de paquetes según la documentación
 
 | Paquete | Para qué | Estado |
 |---|---|---|
-| `shadcn` (CLI, solo para generar) | Copiar componentes al repo | Pendiente; revisar licencia |
-| `@base-ui/react` | Primitivas de accesibilidad bajo los componentes (en lugar de `radix-ui`) | Pendiente; su guía de inicio no declara licencia, revisarla |
-| `class-variance-authority`, `clsx`, `tailwind-merge` | Variantes de componentes y unión de clases | Pendiente; revisar licencia |
-| `tw-animate-css` | Clases de animación en CSS | Pendiente; revisar licencia |
-| `lucide-react` | Íconos | ISC, verificada |
+| `shadcn` (CLI, solo para generar) | Copiar componentes al repo | Instalado como dependencia de desarrollo (4.24.1, MIT) |
+| `@base-ui/react` | Primitivas de accesibilidad bajo los componentes (en lugar de `radix-ui`) | Instalado (1.9.0, MIT) |
+| `class-variance-authority` | Variantes de componentes | Instalado (0.7.1). Licencia Apache-2.0: se conserva el aviso que trae el paquete en `node_modules/class-variance-authority/LICENSE` |
+| `cn` | Unión de clases (trae `clsx` por dentro; MIT) | Instalado (0.5.2) |
+| `tw-animate-css` | Clases de animación en CSS | Instalado (1.5.0, MIT) |
+| `lucide-react` | Íconos | Instalado (1.93.0, ISC) |
 | `sonner` | Avisos | Solo si se usa `Sonner`; revisar licencia |
 | `embla-carousel-react` | Lo usa `Carousel` | Solo si se usa; revisar licencia |
 | `react-hook-form` y `@hookform/resolvers` | Lo usa `Form` | Solo si se usa; alternativa: formularios simples con Zod |
 
 Antes de aprobar cada una, la sesión revisa la licencia (que permita uso comercial) y el código que se copiaría, y espera tu respuesta. Nada con licencia no declarada, de pago o "solo uso personal".
+
+### Base instalada (16/12/2026)
+
+- `shadcn init --base base` creó `components.json` y las variables en `src/app/globals.css`. Los alias apuntan a `src/app/_componentes/` y la utilidad `cn` sale del paquete `cn`, sin archivo propio. Primer componente: `Button`, con alturas de 44 px o más para celular.
+- `init` agregó Geist con `next/font/google`, que descarga la fuente al compilar. Se quitó: el build debe funcionar sin red. Mientras no se confirme la tipografía de la marca, se usa la fuente del sistema.
+- Las variables de shadcn valen para toda la app, panel incluido (`--background` es el gris claro que ya usaba el panel). La marca por comercio sobrescribe esas variables en el contenedor, como se describe arriba.
+- `globals.css` importa `shadcn/tailwind.css`, así que `shadcn` debe estar instalado al compilar (el servidor de compilación instala dependencias de desarrollo).
+- Licencia: `class-variance-authority` es Apache-2.0. Su aviso viaja con el paquete (`node_modules/class-variance-authority/LICENSE`); no se copia código suyo al repo.
+- Instalar `shadcn` falló un rato porque el registro de npm devolvía 404 para `electron-to-chromium@1.5.510`; se resolvió sin cambios al reintentar. No se usó `overrides`.
 
 ### Cosas que no pude confirmar
 

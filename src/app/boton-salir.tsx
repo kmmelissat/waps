@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { cerrarSesion } from "@/servidor/acciones/sesion";
+import { Button } from "./_componentes/ui/button";
 
 export function BotonSalir() {
   const router = useRouter();
@@ -10,8 +11,8 @@ export function BotonSalir() {
     router.refresh();
   }
   return (
-    <button type="button" onClick={() => void salir()} className="h-11 rounded-xl border border-slate-300 px-4 text-sm font-medium">
+    <Button type="button" variant="outline" onClick={() => void salir()}>
       Salir
-    </button>
+    </Button>
   );
 }

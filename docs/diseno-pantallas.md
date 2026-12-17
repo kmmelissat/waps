@@ -8,6 +8,7 @@ Pantallas del panel para el dueño y la sucursal: inventario por sucursal, lista
 - Contraste: el texto blanco sobre `#5CBA90` da cerca de 2.4 a 1 y no cumple AA. Todo botón o franja con fondo verde lleva texto oscuro (por ejemplo el casi negro `#1C1C1E`), nunca blanco. El color del texto sobre el color principal no es fijo: cada configuración de comercio define el suyo (`textoSobrePrimario`), porque otra paleta puede necesitar otro. La prueba de contraste de 4.5 a 1 aplica a todas las configuraciones, incluida la ficticia.
 - Pagos: simulados. No hay cobro real ni datos de tarjeta; "Marcar pagado" solo registra el cambio de estado y no pide ninguna referencia.
 - Inventario en el paso 4: solo lectura.
+- Celular y computadora: se diseña para 375 px primero y también para 1280 px, con composición propia en cada ancho y no la vista de celular estirada. En pantallas anchas el contenido va en un contenedor de ancho máximo; el inventario y los pedidos usan rejilla o tabla de varias columnas, y la barra inferior pasa a navegación lateral o superior. Sin scroll horizontal en ninguno de los dos. Los 44 px de objetivo táctil se exigen a 375 px. `npm run check` toma capturas a ambos anchos en `evidencia/`.
 - Idioma: español neutro, sin tono de marca por ahora.
 - Insignia "Demo" visible en la barra superior de todas las pantallas. Sin pagos reales.
 - Roles con acceso: `dueno` (todas las sucursales) y `sucursal` (solo las suyas). El `repartidor` no entra a estas pantallas; sus pantallas son de la etapa 5.

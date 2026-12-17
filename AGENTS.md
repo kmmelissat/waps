@@ -22,7 +22,7 @@ Reglas, módulos y etapas: `docs/reto-comercio-agente.md`. Verificación: `npm r
 - Solo una sesión cambia código a la vez. Si encuentras cambios que no son tuyos, detente y avisa.
 - Un arreglo empieza con una prueba que falla.
 - No digas "listo" sin haberlo comprobado. Separa lo comprobado de lo que supones.
-- Una pantalla está lista cuando la probaste tú misma en tamaño celular (375 px) y revisaste sus capturas. No se las muestres al dueño; avísale solo si algo no se ve bien o necesita su decisión.
+- La app funciona en celular y en computadora. Una pantalla está lista cuando la probaste tú misma a 375 px y a 1280 px, sin scroll horizontal, con diseño pensado para cada ancho (no la vista de celular estirada), y revisaste sus capturas. Los botones de 44 px como mínimo se exigen a 375 px. No se las muestres al dueño; avísale solo si algo no se ve bien o necesita su decisión.
 - Los reportes son cortos y empiezan por lo que el dueño debe decidir.
 
 ## Marca

@@ -14,7 +14,7 @@ Carga del inventario que la tienda ya tiene en un Excel desordenado. Es el módu
 ## Dónde vive en la app
 
 - Entrada: el aviso "Carga inicial pendiente" que ya existe en el inventario vacío del dueño (`docs/diseno-pantallas.md`), y una opción "Cargar desde Excel" en el menú del inventario mientras no exista una carga aplicada.
-- Rol: `dueno`. La sucursal no carga (ver duda 3).
+- Rol: `dueno`. La sucursal no carga: ni ve la opción ni el servidor acepta la acción de otro rol.
 - Capas (el lint las hace cumplir):
 
 | Capa | Qué hace | Ejemplos de funciones nuevas |
@@ -42,6 +42,7 @@ Un archivo `.xlsx` que se descarga desde la pantalla. **Se genera desde la confi
 | Color | Sí | Negro | Campo de la categoría |
 | IMEI | Sí | 350000000000113 | Formato texto; 15 dígitos |
 | Condición | Sí | nuevo | Lista: `nuevo`, `usado` |
+| Grado | Solo si es usado | Like New | Campo de la categoría; lista de la configuración (ejemplo inventado: Like New, Bueno, Aceptable) |
 | Sucursal | Sí | Centro | Lista de sucursales de la configuración |
 | Costo | Sí | 410.00 | Dólares, por equipo |
 | Precio | Solo si el producto es nuevo | 589.00 | Dólares |
@@ -80,7 +81,7 @@ La plantilla es lo ideal, pero el archivo real casi seguro no la sigue. Por eso 
 | Columnas que no reconoce | Se listan como "se ignorarán" para que el dueño decida si las empareja |
 | Fórmulas | Se usa el valor guardado; si una celda tiene error (`#REF!`), es error de la fila |
 
-Límites: solo `.xlsx` (no `.xls` ni `.xlsm`, que puede traer macros), máximo 10 MB y 5 000 filas de datos por carga (ver duda 7). Si pasa, se pide dividirlo. Se rechaza lo que no sea realmente un `.xlsx` aunque tenga la extensión.
+Límites: solo `.xlsx` (no `.xls` ni `.xlsm`, que puede traer macros), máximo 10 MB y 5 000 filas de datos por carga (supuesto sin confirmar: todavía no hay un archivo real). Si pasa, se pide dividirlo. Se rechaza lo que no sea realmente un `.xlsx` aunque tenga la extensión.
 
 ## Normalización antes de validar
 
@@ -90,7 +91,8 @@ Se aplica a una copia; el texto original se conserva para mostrarlo.
 - IMEI: quitar espacios y guiones; **no** quitar letras ni completar dígitos.
 - Costo y precio: convertir el texto a **centavos enteros sin pasar por decimales flotantes**. Acepta `$1,250.50`, `1250.5`, `1.250,50`. Si el formato es ambiguo (`1.250`), error: "No entiendo si es 1.25 o 1250. Escríbelo con dos decimales".
 - Cantidad: entero; `5` y `5.0` valen; `5.5`, `cinco` y vacío no.
-- Condición: `nuevo`/`usado` y sinónimos configurables; una palabra que no esté en la lista se pregunta (ver duda 5).
+- Condición: solo existen `nuevo` y `usado`. "Like New" y otros grados no son condiciones: si la columna Condición trae un grado conocido (por ejemplo `Like New`), se lee como `usado` con ese grado y se muestra como aviso informativo ("Se leyó como usado, grado Like New"). Los sinónimos y la correspondencia con los grados viven en la configuración. Una palabra desconocida se pregunta en "Textos por confirmar".
+- Grado: se compara con la lista de la configuración ignorando mayúsculas y tildes.
 
 ## Validaciones
 
@@ -118,7 +120,11 @@ En un repetido dentro del archivo se marcan **todas** las filas del grupo, sin e
 | `producto_sin_sku` | Aviso | Sin SKU: se propone uno a partir del nombre y se muestra; el dueño confirma |
 | `producto_duplicado_sku` | Error | El mismo SKU con nombre, marca u otros campos distintos entre filas: "El SKU `X` aparece como «Teléfono A15 128 GB» y como «Telefono A15 256 GB»" |
 | `producto_parecido` | Aviso | Dos SKU distintos con nombre y campos casi iguales tras normalizar (`Teléfono A15 128GB Negro` y `TELEFONO A15 128 GB negro`): se propone unirlos y se pregunta |
-| `producto_nuevo_sin_precio` | Error | El SKU no existe en el catálogo y la fila no trae precio |
+| `producto_nuevo` | Info | El SKU no existe en el catálogo: la carga lo crea. La revisión dice cuántos productos nuevos se crearán |
+| `producto_nuevo_sin_precio` | Error | El SKU no existe en el catálogo y la fila no trae precio. El precio es obligatorio para crear el producto |
+| `grado_faltante` | Error | Equipo usado sin grado |
+| `grado_invalido` | Error | Grado fuera de la lista de la configuración |
+| `grado_en_nuevo` | Aviso | Equipo nuevo con grado: se ignora el grado |
 | `producto_precio_distinto` | Aviso | El SKU existe con otro precio: se mantiene el del catálogo y se avisa |
 | `campo_obligatorio` | Error | Falta un campo obligatorio de la categoría (marca, color…) |
 | `campo_opcion_invalida` | Error | Valor fuera de la lista (`128GB` si la lista dice `128 GB`); si es solo de forma, se propone la opción exacta |
@@ -132,10 +138,16 @@ Las filas de equipos con el mismo SKU **no son duplicados**: son varias unidades
 |---|---|---|
 | `sucursal_vacia` | Error | Sin sucursal |
 | `sucursal_desconocida` | Error | No coincide con ninguna |
-| `sucursal_sugerida` | Aviso | Coincide casi (`Las Rambals`, `centro `, `CENTRO`): se propone la sucursal y el dueño confirma |
-| `sucursal_ambigua` | Error | Puede ser más de una (en `docs/supuestos.md` "Las Ramblas" existe en Santa Tecla y en Santa Ana) |
+| `sucursal_variante` | Info | El texto es una variante aceptada de una sucursal (`Ramblas Santa Tecla`, `las ramblas - santa tecla`, `LAS RAMBLAS SANTA TECLA`): se acepta sin preguntar |
+| `sucursal_sugerida` | Aviso | Coincide casi pero no es una variante conocida (`Las Rambals Santa Tecla`, `Centr0`): se propone la sucursal y el dueño confirma |
+| `sucursal_ambigua` | Error | Dice solo "Las Ramblas", que puede ser Santa Tecla o Santa Ana. Mensaje: "Escribe cuál: Las Ramblas Santa Tecla o Las Ramblas Santa Ana" |
 
-La corrección se pide **una vez por cada texto distinto**, no por fila: "`Las Rambals` aparece en 40 filas → ¿Las Ramblas (Santa Tecla)?". Nunca se asigna sin que el dueño lo acepte. No se crean sucursales desde el Excel: las sucursales viven en la configuración.
+Las sucursales de la configuración son "Las Ramblas Santa Tecla" y "Las Ramblas Santa Ana" (cada una con su código, por ejemplo `las_ramblas_santa_tecla` y `las_ramblas_santa_ana`). Siguen sin confirmar (`docs/supuestos.md`, supuesto 2).
+
+- **Variantes aceptadas:** cada sucursal lleva en la configuración una lista de variantes. Además se ignoran mayúsculas, tildes, espacios dobles, guiones y el artículo "Las". Las variantes se agregan en la configuración, no en el código.
+- **"Las Ramblas" a secas es error** y no se adivina: tampoco se propone una de las dos. Se corrige en el Excel, como el resto de errores, y la fila va al archivo de errores. Lo mismo si la ciudad aparece sola (`Santa Tecla`): se acepta si identifica una sola sucursal, y es ambigua si hay más de una.
+- **Sugerencias:** la corrección de `sucursal_sugerida` se pide **una vez por cada texto distinto**, no por fila: "`Las Rambals Santa Tecla` aparece en 40 filas → ¿Las Ramblas Santa Tecla?". Nunca se asigna sin que el dueño lo acepte.
+- No se crean sucursales desde el Excel: las sucursales viven en la configuración.
 
 ### Cantidades y costos
 
@@ -149,7 +161,7 @@ La corrección se pide **una vez por cada texto distinto**, no por fila: "`Las R
 | `costo_mayor_que_precio` | Aviso | Costo mayor que el precio: margen negativo |
 | `costo_atipico` | Aviso | Muy lejos de las otras filas del mismo producto (por ejemplo, 10 veces la mediana) |
 | `costo_mixto_por_unidad` | Info | Equipos del mismo SKU con costos distintos: normal; cada unidad guarda el suyo |
-| `ya_hay_existencias` | Error | Por cantidad, el producto ya tiene existencias en esa sucursal (ver duda 2) |
+| `ya_hay_existencias` | Error | Por cantidad, el producto ya tiene existencias en esa sucursal. La carga no suma: "Ya hay 12 en Centro. La carga inicial no suma; registra una entrada normal" |
 
 ### De la fila completa
 
@@ -188,7 +200,12 @@ Archivo inventario-viejo.xlsx · 3 hojas · 214 filas leídas
   ⚠ 9 con aviso (se guardan; conviene mirarlas)
   ✖ 14 con error (no se guardan)
   – 3 ignoradas (totales y filas en blanco)
+
+  Entran 197 filas · No entran 14 filas
+  Se crearán 12 productos nuevos
 ```
+
+El bloque "Entran / No entran" va siempre primero y con el mismo peso visual para las dos cifras; no es un detalle escondido. "Entran" suma listas y avisos; "No entran" suma errores. Las ignoradas no son filas de datos y se cuentan aparte. Las cifras salen del servidor.
 
 Debajo, en este orden:
 
@@ -202,7 +219,7 @@ Cada fila muestra el número **de la fila del Excel** (para encontrarla), los da
 - **Computadora:** a la izquierda el resumen y los "textos por confirmar" fijos mientras se desplaza; a la derecha una tabla con columnas fila, producto, IMEI/cantidad, sucursal, costo, estado y mensaje, y el mensaje del error en una sola línea con el detalle al pasar el cursor o enfocar. Sin desplazamiento horizontal: las columnas menos importantes pasan al detalle de la fila.
 - Un error nunca depende solo del color: lleva icono y texto ("Error", "Aviso").
 - Botón **"Descargar errores"**: un Excel con solo las filas con error, con la columna extra "Problema" y en el mismo orden de columnas de la plantilla, para corregir y volver a subir (ver "Filas con error").
-- Botón principal: **"Guardar 197 filas"** (listas + avisos). Si hay errores, el texto debajo dice "14 filas con error no se guardarán". Si no hay nada que guardar, el botón no existe y se explica por qué.
+- Botón principal: **"Guardar 197 filas"** (listas + avisos). Debajo, siempre que haya errores y a la vista sin desplazarse: "14 filas con error no se guardarán. Descárgalas para corregirlas". Si hay filas con error, confirmar muestra antes una pregunta con las dos cifras ("Se guardarán 197 filas y 14 se quedarán fuera. ¿Guardar?"). Si no hay nada que guardar, el botón no existe y se explica por qué.
 
 ### Paso 4 · Resultado
 
@@ -223,7 +240,8 @@ Cada fila muestra el número **de la fila del Excel** (para encontrarla), los da
 
 ## Filas con error
 
-- **No se guardan y no frenan el resto.** Es la regla por defecto (ver duda 1 si el dueño prefiere "todo o nada").
+- **No se guardan y no frenan el resto.** Decisión del dueño: se guardan las filas buenas y se entrega un Excel con las malas. No hay modo "todo o nada".
+- **Antes de confirmar el dueño ve cuántas filas entran y cuántas no**, en el resumen del paso 3 y en el botón.
 - Se conservan en la base junto con su problema, ligadas a la carga, para poder descargarlas aunque se cierre la pantalla.
 - Se corrigen **en el Excel**, no en la pantalla: es la herramienta que el dueño ya usa. Se descarga el archivo de errores, se corrige y se sube como una carga nueva.
 - Subir un archivo corregido no duplica nada porque lo que ya se guardó se reconoce (ver siguiente sección): un IMEI ya cargado desde **esta misma carga original** aparece como "ya cargado antes", no como error, y se omite.
@@ -237,7 +255,7 @@ Varias barreras, de la más visible a la última defensa:
 2. **Huella del contenido:** el mismo inventario guardado de nuevo desde Excel cambia los bytes. Por eso se calcula también una huella de las **filas normalizadas y ordenadas**; si coincide con una carga aplicada, mismo aviso. Mover filas de lugar o cambiar mayúsculas no la cambia.
 3. **Un solo confirmar por revisión:** al subir se crea una carga en estado `borrador`. Confirmar la pasa a `aplicada` con una actualización condicionada al estado actual; dos clics o dos pestañas: uno aplica y el otro recibe "Esta carga ya se aplicó".
 4. **Todo el lote en una transacción** junto con el cambio de estado de la carga. O todo, o nada.
-5. **Última defensa en la base:** el IMEI ya es único (`unidad.identificador`). La carga por cantidad no tiene una clave natural, por eso se apoya en las barreras 1 a 4 y en la regla de que `ya_hay_existencias` bloquea el sumado (ver duda 2).
+5. **Última defensa en la base:** el IMEI ya es único (`unidad.identificador`). La carga por cantidad no tiene una clave natural, por eso se apoya en las barreras 1 a 4 y en la regla de que `ya_hay_existencias` es error y nunca suma.
 6. La confirmación **vuelve a validar todo** en el servidor, porque entre la revisión y el clic alguien pudo registrar un IMEI. Si algo cambió, se vuelve a mostrar la revisión; no se guarda a ciegas.
 7. Cada movimiento de entrada de la carga lleva el identificador de la carga, para auditar y para saber qué se cargó desde Excel.
 
@@ -272,15 +290,15 @@ Siguiendo `AGENTS.md`: cada arreglo empieza con una prueba que falla.
 
 Hoja "Equipos" tal como la entregaría la tienda, y lo que dice la revisión:
 
-| Fila | SKU | Producto | IMEI | Condición | Sucursal | Costo | Resultado |
-|---|---|---|---|---|---|---|---|
-| 2 | TEL-A15-128-NEG | Teléfono A15 128 GB Negro | 350000000000113 | nuevo | Centro | $410.00 | Lista |
-| 3 | TEL-A15-128-NEG | Teléfono A15 128 GB Negro | 350000000000295 | nuevo | Centro | $410.00 | Lista |
-| 4 | TEL-A15-128-NEG | Teléfono A15 128 GB Negro | 350000000000295 | nuevo | Norte | $410.00 | Error: IMEI repetido en las filas 3 y 4 |
-| 5 | TEL-A15-128-NEG | Teléfono A15 128 GB Negro | 350000000000114 | nuevo | Centro | $410.00 | Error: dígito de control inválido |
-| 6 | TEL-A15-256-AZU | Teléfono A15 256 GB Azul | 350000000000378 | Like New | Nrte | $4,900 | Errores: condición por confirmar; sucursal sugerida «Norte»; costo "4,900" ambiguo |
-| 7 | TEL-A15-256-AZU | Telefono A15 256GB azul | 350000000000451 | usado | Norte | $480.00 | Aviso: nombre parecido al de la fila 6 |
-| 8 | TEL-A15-256-AZU | Teléfono A15 256 GB Azul | 3.5E+14 | nuevo | Norte | $480.00 | Error: IMEI con formato de número |
+| Fila | SKU | Producto | IMEI | Condición | Grado | Sucursal | Costo | Resultado |
+|---|---|---|---|---|---|---|---|---|
+| 2 | TEL-A15-128-NEG | Teléfono A15 128 GB Negro | 350000000000113 | nuevo | | Centro | $410.00 | Lista |
+| 3 | TEL-A15-128-NEG | Teléfono A15 128 GB Negro | 350000000000295 | nuevo | | Centro | $410.00 | Lista |
+| 4 | TEL-A15-128-NEG | Teléfono A15 128 GB Negro | 350000000000295 | nuevo | | Norte | $410.00 | Error: IMEI repetido en las filas 3 y 4 |
+| 5 | TEL-A15-128-NEG | Teléfono A15 128 GB Negro | 350000000000114 | nuevo | | Centro | $410.00 | Error: dígito de control inválido |
+| 6 | TEL-A15-256-AZU | Teléfono A15 256 GB Azul | 350000000000378 | Like New | | Nrte | $4,900 | Error: costo "4,900" ambiguo. Además, "Like New" se lee como usado con grado Like New (info) y "Nrte" queda por confirmar como «Norte» (aviso) |
+| 7 | TEL-A15-256-AZU | Telefono A15 256GB azul | 350000000000451 | usado | | Norte | $480.00 | Error: usado sin grado |
+| 8 | TEL-A15-256-AZU | Teléfono A15 256 GB Azul | 3.5E+14 | nuevo | | Norte | $480.00 | Error: IMEI con formato de número |
 
 Hoja "Accesorios":
 
@@ -290,6 +308,15 @@ Hoja "Accesorios":
 | 3 | ACC-CARG-20W | Cargador de 20 W | Norte | 12.5 | $4.50 | Error: la cantidad debe ser un entero |
 | 4 | ACC-FUNDA-A15 | Funda Teléfono A15 | Centro | 40 | $0.00 | Aviso: costo en cero |
 | 5 | TOTAL | | | 77 | | Ignorada: fila de total |
+
+Con las sucursales Las Ramblas Santa Tecla y Las Ramblas Santa Ana en la configuración (en vez de Centro y Norte):
+
+| Texto en la columna Sucursal | Resultado |
+|---|---|
+| `Las Ramblas Santa Tecla` | Lista |
+| `ramblas - santa tecla` | Variante aceptada (info) |
+| `Las Ramblas` | Error: "Escribe cuál: Las Ramblas Santa Tecla o Las Ramblas Santa Ana" |
+| `Las Rambals Santa Ana` | Aviso: por confirmar como «Las Ramblas Santa Ana» |
 
 (Los IMEI de este ejemplo son inventados; los de las filas 2, 3, 6 y 7 pasan la prueba de control.)
 
@@ -306,7 +333,9 @@ Lo que se necesitaría para construirlo. **Nada de esto está instalado ni se in
 | Estados de la carga en `src/config/estados.ts` | `borrador` → `aplicada` / `descartada` | Con diagrama y prueba de transiciones, como pedidos |
 | Subida de archivos en una acción del servidor | Recibir el `.xlsx` | Verificar en la documentación de Next.js instalada (`node_modules/next/dist/docs/`) cómo se reciben archivos y qué límite de tamaño trae; esta versión tiene cambios respecto a lo habitual |
 | Archivos de prueba inventados | Pruebas y demo | Se generan por código, no se descargan |
-| Un permiso nuevo en `src/dominio/permisos.ts` | Quién puede cargar | Hoy solo hay reglas de pedidos y de sucursal |
+| Un permiso nuevo en `src/dominio/permisos.ts` | Quién puede cargar | Solo `dueno`. Hoy solo hay reglas de pedidos y de sucursal |
+| Variantes de nombre en cada sucursal de la configuración | Aceptar "Ramblas Santa Tecla" y similares | Hoy `sucursales` en `src/config/esquema-comercio.ts` solo tiene código y nombre; se agrega una lista de variantes, con prueba de que ninguna variante apunte a dos sucursales |
+| Campo de grado en la categoría de equipos y regla "obligatorio solo si es usado" | Guardar "Like New" como grado de un usado | Hoy un campo es obligatorio siempre o nunca; hay que poder condicionarlo a la condición. Los sinónimos de condición a grado también van en la configuración |
 | Pantallas y componentes | El asistente | Dependen del paso 4 de pantallas y de la marca por configuración, que aún no existen |
 
 ## Decisiones tomadas

@@ -16,6 +16,7 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
   tienda: {
     titulo: "Tu próximo celular, sin vueltas.",
     subtitulo: "Mira lo que hay hoy en cada sucursal y compra sin crear una cuenta.",
+    whatsapp: "50377449291",
   },
   sucursales: [
     { codigo: "cascadas", nombre: "Las Cascadas", direccion: "Antiguo Cuscatlán · Casa matriz", horario: "Lun a sáb 10 a 7 · Dom 10 a 5" },

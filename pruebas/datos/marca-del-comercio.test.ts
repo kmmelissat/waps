@@ -57,7 +57,7 @@ describe("la tienda pública lee la marca de la configuración del comercio, sin
   ] as const)("la portada de %s sale de su configuración y son textos distintos", async (_nombre, configuracion) => {
     await guardar(configuracion);
     const portada = await portadaDeLaTienda({});
-    expect(portada.ok && portada.datos).toEqual(configuracion.tienda);
+    expect(portada.ok && portada.datos).toEqual({ titulo: configuracion.tienda.titulo, subtitulo: configuracion.tienda.subtitulo });
     expect(configuracionTiendaCelulares.tienda).not.toEqual(configuracionComercioFicticio.tienda);
   });
 

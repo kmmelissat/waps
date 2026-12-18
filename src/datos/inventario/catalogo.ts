@@ -136,6 +136,47 @@ export async function listarCatalogo(ejecutor: Ejecutor, filtro: FiltroDeCatalog
   };
 }
 
+export interface FichaDeProducto {
+  readonly id: string;
+  readonly sku: string;
+  readonly nombre: string;
+  readonly categoria: { readonly codigo: string; readonly nombre: string };
+  readonly precioCentavos: number;
+  readonly atributos: Readonly<Record<string, unknown>>;
+  readonly porSucursal: readonly { readonly id: string; readonly codigo: string; readonly nombre: string; readonly disponible: number }[];
+}
+
+/** Tienda · Ver un producto activo con lo disponible en cada sucursal, sin identificadores de equipo */
+export async function obtenerFichaDeProducto(ejecutor: Ejecutor, id: string, ahora: Date): Promise<FichaDeProducto | null> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const [producto] = [
+    ...(await ejecutor.execute<{ id: string; sku: string; nombre: string; precio: number; atributos: Record<string, unknown>; codigo: string; categoria: string }>(sql`
+      select p.id, p.sku, p.nombre, p.precio_centavos as precio, p.atributos, c.codigo, c.nombre as categoria
+      from producto p
+      join categoria c on c.id = p.categoria_id
+      where p.id = ${id}::uuid and p.activo
+    `)),
+  ];
+  if (producto === undefined) {
+    return null;
+  }
+  const sucursales = await ejecutor.execute<{ id: string; codigo: string; nombre: string; disponible: number }>(sql`
+    select s.id, s.codigo, s.nombre, coalesce(h.disponible, 0)::int as disponible
+    from sucursal s
+    left join (${existenciasDeHoy}) h on h.sucursal_id = s.id and h.producto_id = ${id}::uuid
+    order by s.nombre
+  `);
+  return {
+    id: producto.id,
+    sku: producto.sku,
+    nombre: producto.nombre,
+    categoria: { codigo: producto.codigo, nombre: producto.categoria },
+    precioCentavos: producto.precio,
+    atributos: producto.atributos,
+    porSucursal: [...sucursales].map((s) => ({ id: s.id, codigo: s.codigo, nombre: s.nombre, disponible: s.disponible })),
+  };
+}
+
 /** Tienda · Ver los productos con existencias hoy, los más caros primero */
 export async function listarDisponiblesHoy(ejecutor: Ejecutor, limite: number, ahora: Date): Promise<ProductoDeCatalogo[]> {
   await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);

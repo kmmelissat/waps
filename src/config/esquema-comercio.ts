@@ -92,7 +92,14 @@ export const textosNeutrosDeLaTienda = {
 } as const;
 
 export const esquemaTextosDeLaTienda = z
-  .object({ titulo: z.string().min(1), subtitulo: z.string().min(1) })
+  .object({
+    titulo: z.string().min(1),
+    subtitulo: z.string().min(1),
+    whatsapp: z
+      .string()
+      .regex(/^\d{8,15}$/, "Use solo dígitos con el código de país, por ejemplo 50377449291")
+      .optional(),
+  })
   .default({ ...textosNeutrosDeLaTienda });
 
 export const horasParaPagarPorDefecto = 48;

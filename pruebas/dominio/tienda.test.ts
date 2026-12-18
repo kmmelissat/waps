@@ -1,5 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { disponibilidadDeProducto, elegirDestacados } from "@/dominio/tienda";
+import { disponibilidadDeProducto, elegirDestacados, enlaceDeWhatsapp, filasDeDatos } from "@/dominio/tienda";
+
+describe("enlace de WhatsApp", () => {
+  it("arma el enlace con el número y el mensaje codificado", () => {
+    expect(enlaceDeWhatsapp("50377449291", "Hola, me interesa: iPhone 16 (79,00 $) & más")).toBe(
+      "https://wa.me/50377449291?text=Hola%2C%20me%20interesa%3A%20iPhone%2016%20(79%2C00%20%24)%20%26%20m%C3%A1s",
+    );
+  });
+
+  it("sin número no hay enlace", () => {
+    expect(enlaceDeWhatsapp(undefined, "Hola")).toBeNull();
+    expect(enlaceDeWhatsapp("", "Hola")).toBeNull();
+  });
+});
+
+describe("datos de un producto para la ficha", () => {
+  const campos = [
+    { clave: "marca", etiqueta: "Marca" },
+    { clave: "almacenamiento", etiqueta: "Almacenamiento" },
+    { clave: "color", etiqueta: "Color" },
+  ];
+
+  it("muestra solo los campos de la categoría que tienen valor, en el orden de la categoría", () => {
+    expect(filasDeDatos(campos, { color: "Negro", marca: "Apple", extra: "x", almacenamiento: "" })).toEqual([
+      { etiqueta: "Marca", valor: "Apple" },
+      { etiqueta: "Color", valor: "Negro" },
+    ]);
+  });
+
+  it("convierte números y descarta lo que no es texto ni número", () => {
+    expect(filasDeDatos([{ clave: "bateria", etiqueta: "Batería" }, { clave: "nota", etiqueta: "Nota" }], { bateria: 92, nota: { a: 1 } })).toEqual([
+      { etiqueta: "Batería", valor: "92" },
+    ]);
+  });
+
+  it("sin campos definidos no muestra nada", () => {
+    expect(filasDeDatos([], { marca: "Apple" })).toEqual([]);
+  });
+});
 
 describe("disponibilidad de un producto en la tienda", () => {
   it("sin sucursal elegida, hay o no hay en alguna", () => {

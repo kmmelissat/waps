@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { textosDeDisponibilidad } from "@/config/tienda";
 import type { Disponibilidad } from "@/dominio/tienda";
 import { IconoDeCategoria } from "../panel/piezas";
@@ -28,17 +29,27 @@ export function FotoDelProducto({ nombre, icono }: { readonly nombre: string; re
   );
 }
 
+export function EtiquetaDeDisponibilidad({ disponibilidad }: { readonly disponibilidad: Disponibilidad }) {
+  return (
+    <span className={`inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold ${estilosDeDisponibilidad[disponibilidad]}`}>
+      {textosDeDisponibilidad[disponibilidad]}
+    </span>
+  );
+}
+
 export function TarjetaDeProducto({ producto }: { readonly producto: ProductoParaTarjeta }) {
   return (
-    <article className="flex h-full flex-col gap-3">
-      <FotoDelProducto nombre={producto.nombre} icono={producto.icono} />
-      <div className="flex flex-1 flex-col gap-1.5">
-        <h3 className="text-base leading-5 font-semibold">{producto.nombre}</h3>
-        <p className="text-lg font-medium tabular-nums">{producto.precio}</p>
-        <p className={`mt-auto inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold ${estilosDeDisponibilidad[producto.disponibilidad]}`}>
-          {textosDeDisponibilidad[producto.disponibilidad]}
-        </p>
-      </div>
+    <article className="h-full">
+      <Link href={`/tienda/producto/${producto.id}`} className="flex h-full flex-col gap-3 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <FotoDelProducto nombre={producto.nombre} icono={producto.icono} />
+        <span className="flex flex-1 flex-col items-start gap-1.5">
+          <h3 className="text-base leading-5 font-semibold">{producto.nombre}</h3>
+          <span className="text-lg font-medium tabular-nums">{producto.precio}</span>
+          <span className="mt-auto">
+            <EtiquetaDeDisponibilidad disponibilidad={producto.disponibilidad} />
+          </span>
+        </span>
+      </Link>
     </article>
   );
 }

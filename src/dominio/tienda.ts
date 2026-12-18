@@ -11,6 +11,26 @@ export function disponibilidadDeProducto(datos: { readonly total: number; readon
   return datos.enSucursal > 0 ? "hoy_aqui" : "otra_sucursal";
 }
 
+/** Tienda · Armar el enlace de WhatsApp con un mensaje, si el comercio tiene número */
+export function enlaceDeWhatsapp(numero: string | undefined, mensaje: string): string | null {
+  if (numero === undefined || numero === "") {
+    return null;
+  }
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+}
+
+/** Tienda · Elegir qué datos del producto se muestran, con las etiquetas de su categoría */
+export function filasDeDatos(
+  campos: readonly { readonly clave: string; readonly etiqueta: string }[],
+  atributos: Readonly<Record<string, unknown>>,
+): { readonly etiqueta: string; readonly valor: string }[] {
+  return campos.flatMap((campo) => {
+    const valor = atributos[campo.clave];
+    const texto = typeof valor === "number" ? String(valor) : typeof valor === "string" ? valor.trim() : "";
+    return texto === "" ? [] : [{ etiqueta: campo.etiqueta, valor: texto }];
+  });
+}
+
 /** Tienda · Elegir los productos destacados del inicio, de categorías distintas primero */
 export function elegirDestacados<T extends { readonly categoria: string; readonly disponible: boolean }>(productos: readonly T[], maximo: number): T[] {
   const porCategoria = new Map<string, T[]>();

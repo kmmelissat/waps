@@ -2,10 +2,10 @@
 import { z } from "zod";
 import { destacadosEnElInicio, productosPorParteEnLaTienda } from "@/config/tienda";
 import { ajustesDelPanelDelComercio } from "@/datos/comercio";
-import { listarCatalogo, listarCategoriasDeCatalogo, listarDisponiblesHoy, type ProductoDeCatalogo } from "@/datos/inventario/catalogo";
+import { listarCatalogo, listarCategoriasDeCatalogo, listarDisponiblesHoy, obtenerFichaDeProducto, type ProductoDeCatalogo } from "@/datos/inventario/catalogo";
 import { listarSucursales } from "@/datos/sucursales";
 import { centavos, formatearUsd } from "@/dominio/dinero";
-import { disponibilidadDeProducto, elegirDestacados } from "@/dominio/tienda";
+import { disponibilidadDeProducto, elegirDestacados, enlaceDeWhatsapp, filasDeDatos } from "@/dominio/tienda";
 import { definirAccionPublica } from "../definir-accion";
 
 const codigoDeCategoria = z.string().regex(/^[a-z][a-z0-9_]*$/);
@@ -91,6 +91,42 @@ export const catalogoDeLaTienda = definirAccionPublica({
         total: parte.total,
         productos: parte.productos.map((producto) => aTarjeta(producto, icono)),
         siguiente: parte.hayMas && ultimo !== undefined ? { nombre: ultimo.nombre, id: ultimo.id } : null,
+      },
+    };
+  },
+});
+
+/** Tienda · Ver la ficha de un producto con su disponibilidad por sucursal, sin iniciar sesión */
+export const productoDeLaTienda = definirAccionPublica({
+  entrada: z.object({ id: z.uuid() }),
+  async ejecutar({ entrada, db }) {
+    const ficha = await obtenerFichaDeProducto(db, entrada.id, new Date());
+    if (ficha === null) {
+      return { ok: false, error: "rechazado", detalle: "no_encontrado" };
+    }
+    const ajustes = await ajustesDelPanelDelComercio(db);
+    const precio = formatearUsd(centavos(ficha.precioCentavos));
+    const total = ficha.porSucursal.reduce((suma, sucursal) => suma + sucursal.disponible, 0);
+    const fichas = new Map(ajustes.sucursales.map((s) => [s.codigo, s] as const));
+    return {
+      ok: true,
+      datos: {
+        id: ficha.id,
+        sku: ficha.sku,
+        nombre: ficha.nombre,
+        categoria: ficha.categoria,
+        icono: ajustes.iconosDeCategoria[ficha.categoria.nombre] ?? null,
+        precio,
+        disponibilidad: disponibilidadDeProducto({ total, enSucursal: null }),
+        sucursales: ficha.porSucursal.map((s) => ({
+          id: s.id,
+          nombre: s.nombre,
+          direccion: fichas.get(s.codigo)?.direccion ?? null,
+          horario: fichas.get(s.codigo)?.horario ?? null,
+          disponible: s.disponible,
+        })),
+        datos: filasDeDatos(ajustes.camposDeCategoria[ficha.categoria.codigo] ?? [], ficha.atributos),
+        whatsapp: enlaceDeWhatsapp(ajustes.tienda.whatsapp, `Hola, me interesa: ${ficha.nombre} (${precio})`),
       },
     };
   },

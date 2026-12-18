@@ -136,5 +136,39 @@ for (const ancho of anchos) {
       const respuesta = await page.goto("/tienda/categoria/no_existe");
       expect(respuesta?.status()).toBe(404);
     });
+
+    test("la ficha muestra precio, datos, disponibilidad por sucursal y WhatsApp, y no revela el IMEI", async ({ page }) => {
+      await page.goto("/tienda/categoria/equipos");
+      await page.getByRole("link", { name: /iPhone 16 128 GB/ }).click();
+      await expect(page).toHaveURL(/\/tienda\/producto\/[0-9a-f-]{36}$/);
+      await expect(page.getByRole("heading", { level: 1, name: "iPhone 16 128 GB" })).toBeVisible();
+      await expect(page.getByText("$799.00").first()).toBeVisible();
+      await expect(page.getByRole("img", { name: "Foto pendiente de iPhone 16 128 GB" })).toBeVisible();
+
+      const datos = page.getByRole("list", { name: "Datos del producto" });
+      await expect(datos).toContainText("Marca");
+      await expect(datos).toContainText("Apple");
+      await expect(datos).toContainText("128 GB");
+      await expect(datos).toContainText("Ultramarino");
+
+      const sucursales = page.getByRole("list", { name: "Dónde lo recoges" });
+      await expect(sucursales.getByRole("listitem")).toHaveCount(5);
+      await expect(sucursales.getByRole("listitem").filter({ hasText: "Santa Tecla" })).toContainText("Agotado");
+      await expect(sucursales.getByRole("listitem").filter({ hasText: "Las Cascadas" })).toContainText("Hoy");
+      await expect(page.locator("body")).not.toContainText(/IMEI/i);
+
+      const whatsapp = page.getByRole("link", { name: "Preguntar por WhatsApp" });
+      await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/50377449291\?text=.*iPhone%2016%20128%20GB/);
+      await expect(page.getByRole("link", { name: "Celulares" }).first()).toHaveAttribute("href", "/tienda/categoria/equipos");
+
+      await sinScrollHorizontal(page);
+      if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
+      await page.screenshot({ path: `evidencia/tienda-${ancho}-producto.png`, fullPage: true });
+    });
+
+    test("un producto que no existe o un id inválido responden 404", async ({ page }) => {
+      expect((await page.goto("/tienda/producto/6f1d3c1e-0000-4000-8000-000000000000"))?.status()).toBe(404);
+      expect((await page.goto("/tienda/producto/no-es-un-id"))?.status()).toBe(404);
+    });
   });
 }

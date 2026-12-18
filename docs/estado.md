@@ -104,6 +104,16 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - `npm run check` en verde (11/11), 409 pruebas y 27 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Diferencias con `docs/diseno-tienda.md`: los filtros son un formulario en la página y no una hoja desde abajo; no hay precio de oferta, cuotas, Like New ni variantes (el inventario no trae esos datos); las tarjetas aún no llevan a la ficha (sub-paso 3). El botón de la portada lleva a "Categorías" y no a una categoría fija, para no escribir una categoría de Waps en el código.
 - Sin comprobar: el límite de intentos de las acciones públicas; lo dejé para el sub-paso 5, donde hay escrituras.
+- Commit local: `32b2c67`.
+
+## Paso 5, sub-paso 3: ficha de producto (18/12/2026, sin commit)
+- `/tienda/producto/[id]`: foto (marcador "Foto pendiente"), nombre, precio ya formateado por el servidor, disponibilidad general, datos del producto, "Dónde lo recoges" (cada sucursal con su horario y "Hoy" o "Agotado") y botón "Preguntar por WhatsApp". Las tarjetas del inicio y de la categoría ya llevan a la ficha. 404 si el producto no existe, está inactivo o el id no es válido; "Agotado en todas las sucursales" si no hay en ninguna.
+- Acción pública `productoDeLaTienda` y consulta `obtenerFichaDeProducto`. No devuelve identificadores de unidad ni IMEI: el cliente no los elige y la prueba falla si aparecen (`/identificador|imei/` en la respuesta y "IMEI" en la página).
+- Datos del producto: salen de los campos de la categoría en la configuración (`camposDeCategoria`), en su orden y con sus etiquetas; solo se muestra lo que tiene valor.
+- WhatsApp: campo opcional `tienda.whatsapp` en la configuración (solo dígitos con código de país, de 8 a 15). Sin número no hay botón. La tienda de ejemplo usa `50377449291` (7744-9291 más el 503 de El Salvador); es un dato público de la web, **sin confirmar con la tienda**. El comercio ficticio no tiene número, y la prueba lo comprueba.
+- Pruebas: `ficha-de-producto.test.ts` (8), dominio (`enlaceDeWhatsapp` y `filasDeDatos`) y 4 flujos nuevos de Playwright (ficha a 375 y 1280 px, y 404). Capturas `evidencia/tienda-{375,1280}-producto.png`.
+- `npm run check` en verde (11/11), 422 pruebas y 31 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Diferencias con `docs/diseno-tienda.md`: sin galería (hay una sola foto pendiente), sin selector de capacidad y color, sin cuotas, sin "IVA y envío incluidos" (es un supuesto sin confirmar y no tiene lugar en la configuración todavía) y sin botón "Agregar al carrito", que llega con el carrito (sub-paso 4).
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

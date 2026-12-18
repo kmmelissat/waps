@@ -83,7 +83,16 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Pruebas: `pruebas/datos/productos-para-pedido.test.ts` (4: sin sesión y rol, sucursal ajena, productos con precio y disponible por sucursal, agotado o reservado no se ofrece) y 2 flujos de Playwright en `humo.spec.ts` (sucursal crea un pedido a 375 px con botones de 44 px; dueño con exceso de cantidad a 1280 px, con la hoja entera a la vista). Capturas: `evidencia/responsivo-375-hoja-nuevo-pedido.png` y `evidencia/responsivo-1280-hoja-nuevo-pedido.png`.
 - `npm run check` en verde (11/11), 382 pruebas y 19 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Sin comprobar: que dos sucursales a la vez no reserven la misma unidad desde esta pantalla (lo cubren las pruebas de concurrencia de `crearPedido`, no una prueba de la pantalla) y el caso de un equipo por IMEI en Playwright (la acción se prueba con IMEI; el flujo de la hoja solo con cantidad).
-- Con esto termina el Paso 4. Sigue el Paso 5 (tienda para clientes), que pide su plan aprobado.
+- Commit local: `df2567a`. Con esto termina el Paso 4.
+
+## Paso 5, sub-paso 1: marca y base pública de la tienda (18/12/2026, sin commit)
+- Plan del Paso 5 aprobado por la dueña (7 sub-pasos: base pública, catálogo, ficha, carrito, compra y pago simulado, seguimiento, recorrido completo). También aprobados: las dos columnas nuevas de `pedido` para el seguimiento (`token_de_seguimiento` y `clave_de_creacion`, que genera la dueña), marcadores "Foto pendiente", límite de intentos sencillo en memoria para las acciones públicas (el real queda en `docs/pendientes.md`) y dejar fuera filtros avanzados, variantes, cuotas y Like New si el inventario no trae esos datos.
+- Ruta: la tienda vive bajo `/tienda` (inicio, `/tienda/categorias`, `/tienda/carrito`, `/tienda/pedido`) porque `/` es el resumen del panel. Decisión mía, por no romper el panel ni sus pruebas; mover la tienda a `/` obliga a mover el panel. Falta que la dueña la confirme.
+- Layout público (`src/app/tienda/layout.tsx`, `TiendaShell`): sin sesión, logo y insignia "Demo" arriba, navegación superior a 1280 px y barra inferior de cuatro pestañas a 375 px, pie con "Esto es un demo. No se cobra nada." y los teléfonos de la configuración. Las páginas de las cuatro secciones son marcadores (`Pronto`) hasta sus sub-pasos.
+- Marca: la tienda lee `marcaDelComercio` de la configuración, igual que el panel. `esquemaMarca` ahora también exige 4.5 a 1 entre el color de acento y el texto oscuro (`colorDeTexto`); una configuración que no lo cumpla no carga. Pruebas: contraste de la tienda de ejemplo, el comercio ficticio y la marca neutra (`marca.test.ts`), y que las acciones públicas devuelvan la marca y los contactos de cada configuración sin sesión (`marca-del-comercio.test.ts`).
+- Pruebas de pantalla: `pruebas/e2e/tienda.spec.ts` a 375 y 1280 px (pública, "Demo", `--primary` de la marca, navegación correcta por ancho, sin scroll horizontal, 44 px a 375 px). Capturas `evidencia/tienda-375-inicio.png` y `evidencia/tienda-1280-inicio.png`.
+- `npm run check` en verde (11/11), 389 pruebas y 21 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Sin comprobar: que la tienda se vea bien con la marca del comercio ficticio en el navegador (solo se prueba su contraste y que la acción devuelva sus valores).
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

@@ -5,6 +5,9 @@
 - El vencimiento corre dentro de `crearPedido`, `listarPedidos`, `obtenerPedido` y `consultarExistencias`, no dentro de `reservarPorCantidad` ni `reservarUnidad`. Hoy solo `crearPedido` las llama desde la app; si otra función las usa, debe vencer primero.
 - Nada impide forjar un valor refinado con `as CantidadPositiva` fuera de `src/dominio/dinero.ts`. Valorar una regla de lint que lo prohíba.
 
+## Herramientas
+- `npm run check` puede fallar en "Tipos" con `Type 'Route' does not satisfy the constraint '"/"'` cuando se agrega un `layout.tsx` nuevo y `.next/types` (del último build) quedó viejo frente a `.next/dev/types`: Next declara `LayoutProps` global dos veces. Arreglado el 18/12/2026 con aprobación de la dueña: `npm run typecheck` corre `next typegen` antes de `tsc`, así que `check` regenera los tipos de rutas cada vez.
+
 ## Decisiones tomadas
 - Los estados de pedido y entrega son `string` configurables por comercio y no se fijan como tipos literales. Un estado desconocido devuelve `Rechazo("transicion_no_permitida")` desde `src/datos/pedidos/cambiar-estado.ts`, con prueba. Los estados de unidad y reserva, que no son configurables, sí están tipados (`EstadoDeUnidad`, `EstadoDeReserva`). Decidido por el dueño.
 

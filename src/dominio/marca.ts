@@ -22,6 +22,8 @@ export function contraste(a: string, b: string): number {
 }
 
 export const contrasteMinimo = 4.5;
+export const colorDeTexto = "#1C1C1E";
+export const colorDeFondoDeLaTienda = "#FFFFFF";
 
 /** Marca · Convertir la marca del comercio en las variables de estilo de la interfaz */
 export function variablesDeMarca(marca: Marca): Record<string, string> {

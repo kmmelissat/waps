@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { contraste, contrasteMinimo } from "@/dominio/marca";
+import { colorDeTexto, contraste, contrasteMinimo } from "@/dominio/marca";
 import { validarMaquina } from "@/dominio/maquina-estados";
 import { tiposDeRastreo } from "@/dominio/tipos";
 
@@ -72,6 +72,9 @@ export const esquemaMarca = z
   .superRefine((marca, contexto) => {
     if (contraste(marca.colorPrimario, marca.textoSobrePrimario) < contrasteMinimo) {
       contexto.addIssue({ code: "custom", message: "El texto sobre el color principal no llega a 4.5 de contraste" });
+    }
+    if (contraste(marca.colorAcento, colorDeTexto) < contrasteMinimo) {
+      contexto.addIssue({ code: "custom", message: "El texto oscuro sobre el color de acento no llega a 4.5 de contraste" });
     }
   });
 

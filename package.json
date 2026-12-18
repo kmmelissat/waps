@@ -57,7 +57,7 @@
     "diagramas:verificar": "tsx scripts/diagramas.ts --verificar",
     "tiempos": "tsx --conditions=react-server scripts/tiempos.ts",
     "tiempos:base": "tsx --conditions=react-server scripts/tiempos.ts --guardar-base",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "DATABASE_URL=postgres://comercio:comercio@localhost:5433/comercio_test vitest run",
     "e2e": "DATABASE_URL=postgres://comercio:comercio@localhost:5433/comercio_test PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright test",

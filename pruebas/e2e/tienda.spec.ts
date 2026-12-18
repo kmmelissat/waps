@@ -166,6 +166,93 @@ for (const ancho of anchos) {
       await page.screenshot({ path: `evidencia/tienda-${ancho}-producto.png`, fullPage: true });
     });
 
+    test("el carrito: agregar desde la ficha, cambiar cantidad, elegir cómo lo recibes, recordarlo y quitar", async ({ page }) => {
+      await page.goto("/tienda/categoria/accesorios");
+      await page.getByRole("link", { name: /Cargador USB-C 20 W/ }).click();
+      await page.getByRole("button", { name: "Agregar al carrito" }).click();
+      await expect(page.getByRole("status")).toContainText("Agregado al carrito");
+      const navegacion = page.getByRole("navigation", { name: ancho === 375 ? "Secciones de la tienda, abajo" : "Secciones de la tienda", exact: true });
+      await expect(navegacion.getByRole("link", { name: /Carrito/ })).toContainText("1");
+
+      await page.getByRole("link", { name: "Ver carrito" }).click();
+      await expect(page).toHaveURL(/\/tienda\/carrito$/);
+      const lineas = page.getByRole("list", { name: "Productos del carrito" }).getByRole("listitem");
+      await expect(lineas).toHaveCount(1);
+      await expect(lineas.first()).toContainText("Cargador USB-C 20 W");
+      await expect(lineas.first()).toContainText("$19.00");
+      await expect(page.getByText("Total", { exact: true })).toBeVisible();
+
+      await page.getByRole("button", { name: "Aumentar cantidad de Cargador USB-C 20 W" }).click();
+      await expect(lineas.first()).toContainText("$38.00");
+      await expect(page.getByTestId("total")).toHaveText("$38.00");
+      await sinScrollHorizontal(page);
+      if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
+      await page.screenshot({ path: `evidencia/tienda-${ancho}-carrito.png`, fullPage: true });
+
+      await expect(page.getByLabel("Recoger en sucursal")).toBeChecked();
+      await page.getByLabel("Entrega local").check();
+      await page.reload();
+      await expect(page.getByLabel("Entrega local")).toBeChecked();
+      await expect(lineas.first()).toContainText("$38.00");
+
+      await page.getByRole("link", { name: "Continuar" }).click();
+      await expect(page).toHaveURL(/\/tienda\/compra$/);
+      await page.goBack();
+      await page.getByRole("button", { name: /^Quitar/ }).click();
+      await expect(page.getByText("Tu carrito está vacío")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Ver categorías" })).toBeVisible();
+      await expect(navegacion.getByRole("link", { name: /Carrito/ })).not.toContainText("1");
+    });
+
+    test("un equipo se agrega de a uno y no se duplica", async ({ page }) => {
+      await page.goto("/tienda/categoria/equipos");
+      await page.getByRole("link", { name: /iPhone 16 128 GB/ }).click();
+      await page.getByRole("button", { name: "Agregar al carrito" }).click();
+      await expect(page.getByRole("button", { name: "Ya está en tu carrito" })).toBeDisabled();
+      await page.goto("/tienda/carrito");
+      const lineas = page.getByRole("list", { name: "Productos del carrito" }).getByRole("listitem");
+      await expect(lineas).toHaveCount(1);
+      await expect(lineas.first()).toContainText("$799.00");
+      await expect(lineas.first().getByRole("button", { name: /Aumentar cantidad/ })).toHaveCount(0);
+    });
+
+    test("avisa cuando ya no hay, cuando el precio cambió y cuando un producto ya no está a la venta", async ({ page }) => {
+      await page.goto("/tienda/categoria/accesorios");
+      await page.getByRole("link", { name: /Cargador USB-C 35 W/ }).click();
+      await expect(page).toHaveURL(/\/tienda\/producto\/[0-9a-f-]{36}$/);
+      const id = page.url().split("/").pop() ?? "";
+      await page.goto("/tienda");
+      await page.evaluate((idDelProducto) => {
+        localStorage.setItem(
+          "carrito-de-la-tienda",
+          JSON.stringify({
+            version: 1,
+            modalidad: "recoger",
+            lineas: [
+              { productoId: idDelProducto, nombre: "Cargador USB-C 35 W doble", cantidad: 50, precioVisto: 100 },
+              { productoId: "6f1d3c1e-0000-4000-8000-000000000000", nombre: "Producto retirado", cantidad: 1 },
+            ],
+          }),
+        );
+      }, id);
+      await page.goto("/tienda/carrito");
+      const lineas = page.getByRole("list", { name: "Productos del carrito" }).getByRole("listitem");
+      await expect(lineas).toHaveCount(2);
+      await expect(lineas.first()).toContainText("Ya no hay");
+      await expect(lineas.first()).toContainText("El precio cambió");
+      await expect(lineas.first()).toContainText("$1.00");
+      await expect(lineas.nth(1)).toContainText("Ya no está a la venta");
+      await expect(page.getByRole("button", { name: "Continuar" })).toBeDisabled();
+      await page.screenshot({ path: `evidencia/tienda-${ancho}-carrito-avisos.png`, fullPage: true });
+
+      await page.getByRole("button", { name: "Entendido" }).click();
+      await expect(lineas.first()).not.toContainText("El precio cambió");
+      await page.getByRole("button", { name: "Quitar Producto retirado" }).click();
+      await expect(lineas).toHaveCount(1);
+      await page.getByRole("button", { name: /^Disminuir cantidad de Cargador USB-C 35 W/ }).click();
+      await expect(lineas.first()).toContainText("Ya no hay");
+    });
+
     test("un producto que no existe o un id inválido responden 404", async ({ page }) => {
       expect((await page.goto("/tienda/producto/6f1d3c1e-0000-4000-8000-000000000000"))?.status()).toBe(404);
       expect((await page.goto("/tienda/producto/no-es-un-id"))?.status()).toBe(404);

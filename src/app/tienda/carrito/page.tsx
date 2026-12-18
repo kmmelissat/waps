@@ -1,5 +1,10 @@
-import { Pronto } from "../../_componentes/tienda/pronto";
+import { CarritoCliente } from "../../_componentes/tienda/carrito/carrito-cliente";
 
 export default function CarritoDeLaTienda() {
-  return <Pronto titulo="Carrito" texto="Tu carrito está vacío." />;
+  return (
+    <section>
+      <h1 className="text-4xl font-semibold tracking-tight">Carrito</h1>
+      <CarritoCliente />
+    </section>
+  );
 }

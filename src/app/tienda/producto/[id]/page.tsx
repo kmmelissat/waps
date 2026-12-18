@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { textoDeAgotadoEnTodas, textosDeDisponibilidadEnSucursal } from "@/config/tienda";
 import { productoDeLaTienda } from "@/servidor/acciones/tienda";
 import { buttonVariants } from "../../../_componentes/ui/button";
+import { BotonAgregarAlCarrito } from "../../../_componentes/tienda/carrito/boton-agregar";
 import { EtiquetaDeDisponibilidad, FotoDelProducto } from "../../../_componentes/tienda/tarjeta-de-producto";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +76,14 @@ export default async function FichaDeProducto({ params }: { readonly params: Pro
               ))}
             </ul>
           </div>
+
+          <BotonAgregarAlCarrito
+            productoId={producto.id}
+            nombre={producto.nombre}
+            precioCentavos={producto.precioCentavos}
+            porUnidad={producto.tipo === "unidad"}
+            agotado={producto.disponibilidad === "agotado"}
+          />
 
           {producto.whatsapp === null ? null : (
             <a href={producto.whatsapp} target="_blank" rel="noopener noreferrer" className={`${buttonVariants({ size: "lg", variant: "secondary" })} w-full lg:w-fit`}>

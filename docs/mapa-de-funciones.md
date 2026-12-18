@@ -20,6 +20,12 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Crear una cantidad entera mayor que cero | `cantidadPositiva` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
 | Crear una cantidad entera no negativa | `cantidad` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
 
+## Carrito
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Revisar cada línea contra el catálogo y decir qué sucursales tienen todo junto | `evaluarCarrito` | [src/dominio/carrito.ts](../src/dominio/carrito.ts) |
+
 ## Configuración
 
 | Lo que hace la persona | Función | Archivo |
@@ -145,6 +151,8 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Decir si un producto está disponible hoy, en la sucursal elegida o en otra | `disponibilidadDeProducto` | [src/dominio/tienda.ts](../src/dominio/tienda.ts) |
 | Elegir los productos destacados del inicio, de categorías distintas primero | `elegirDestacados` | [src/dominio/tienda.ts](../src/dominio/tienda.ts) |
 | Elegir qué datos del producto se muestran, con las etiquetas de su categoría | `filasDeDatos` | [src/dominio/tienda.ts](../src/dominio/tienda.ts) |
+| Leer los productos activos de un carrito con lo disponible en cada sucursal | `leerProductosDelCarrito` | [src/datos/inventario/catalogo.ts](../src/datos/inventario/catalogo.ts) |
+| Revisar el carrito: precios, existencias y total calculados por el servidor, sin iniciar sesión | `validarCarritoDeLaTienda` | [src/servidor/acciones/tienda.ts](../src/servidor/acciones/tienda.ts) |
 | Ver el título y el subtítulo de la portada, sin iniciar sesión | `portadaDeLaTienda` | [src/servidor/acciones/tienda.ts](../src/servidor/acciones/tienda.ts) |
 | Ver la ficha de un producto con su disponibilidad por sucursal, sin iniciar sesión | `productoDeLaTienda` | [src/servidor/acciones/tienda.ts](../src/servidor/acciones/tienda.ts) |
 | Ver las categorías con cuántos productos tienen y cuántos hay hoy | `listarCategoriasDeCatalogo` | [src/datos/inventario/catalogo.ts](../src/datos/inventario/catalogo.ts) |

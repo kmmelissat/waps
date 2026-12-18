@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Ejecutor } from "../cliente";
+import type { ProductoDelCarrito } from "@/dominio/carrito";
 import { vencerPedidosSegunPlazoDelComercio } from "../pedidos/vencer-sin-pagar";
 
 export interface CategoriaDeCatalogo {
@@ -136,12 +137,49 @@ export async function listarCatalogo(ejecutor: Ejecutor, filtro: FiltroDeCatalog
   };
 }
 
+/** Tienda · Leer los productos activos de un carrito con lo disponible en cada sucursal */
+export async function leerProductosDelCarrito(
+  ejecutor: Ejecutor,
+  ids: readonly string[],
+  ahora: Date,
+): Promise<{ readonly productos: Map<string, ProductoDelCarrito>; readonly sucursales: readonly { readonly id: string; readonly nombre: string }[] }> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const sucursales = [...(await ejecutor.execute<{ id: string; nombre: string }>(sql`select id, nombre from sucursal order by nombre`))];
+  if (ids.length === 0) {
+    return { productos: new Map(), sucursales };
+  }
+  const lista = sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
+  const filas = await ejecutor.execute<{ id: string; nombre: string; categoria: string; precio: number; por_unidad: boolean }>(sql`
+    select p.id, p.nombre, c.nombre as categoria, p.precio_centavos as precio, (c.rastreo = 'por_unidad') as por_unidad
+    from producto p
+    join categoria c on c.id = p.categoria_id
+    where p.activo and p.id in (${lista})
+  `);
+  const existencias = await ejecutor.execute<{ producto_id: string; sucursal_id: string; disponible: number }>(sql`
+    select h.producto_id, h.sucursal_id, h.disponible
+    from (${existenciasDeHoy}) h
+    where h.producto_id in (${lista})
+  `);
+  const productos = new Map<string, ProductoDelCarrito>();
+  for (const fila of filas) {
+    const porSucursal: Record<string, number> = {};
+    for (const existencia of existencias) {
+      if (existencia.producto_id === fila.id) {
+        porSucursal[existencia.sucursal_id] = existencia.disponible;
+      }
+    }
+    productos.set(fila.id, { id: fila.id, nombre: fila.nombre, categoria: fila.categoria, precioCentavos: fila.precio, porUnidad: fila.por_unidad, disponiblePorSucursal: porSucursal });
+  }
+  return { productos, sucursales };
+}
+
 export interface FichaDeProducto {
   readonly id: string;
   readonly sku: string;
   readonly nombre: string;
   readonly categoria: { readonly codigo: string; readonly nombre: string };
   readonly precioCentavos: number;
+  readonly porUnidad: boolean;
   readonly atributos: Readonly<Record<string, unknown>>;
   readonly porSucursal: readonly { readonly id: string; readonly codigo: string; readonly nombre: string; readonly disponible: number }[];
 }
@@ -150,8 +188,8 @@ export interface FichaDeProducto {
 export async function obtenerFichaDeProducto(ejecutor: Ejecutor, id: string, ahora: Date): Promise<FichaDeProducto | null> {
   await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
   const [producto] = [
-    ...(await ejecutor.execute<{ id: string; sku: string; nombre: string; precio: number; atributos: Record<string, unknown>; codigo: string; categoria: string }>(sql`
-      select p.id, p.sku, p.nombre, p.precio_centavos as precio, p.atributos, c.codigo, c.nombre as categoria
+    ...(await ejecutor.execute<{ id: string; sku: string; nombre: string; precio: number; atributos: Record<string, unknown>; codigo: string; categoria: string; por_unidad: boolean }>(sql`
+      select p.id, p.sku, p.nombre, p.precio_centavos as precio, p.atributos, c.codigo, c.nombre as categoria, (c.rastreo = 'por_unidad') as por_unidad
       from producto p
       join categoria c on c.id = p.categoria_id
       where p.id = ${id}::uuid and p.activo
@@ -172,6 +210,7 @@ export async function obtenerFichaDeProducto(ejecutor: Ejecutor, id: string, aho
     nombre: producto.nombre,
     categoria: { codigo: producto.codigo, nombre: producto.categoria },
     precioCentavos: producto.precio,
+    porUnidad: producto.por_unidad,
     atributos: producto.atributos,
     porSucursal: [...sucursales].map((s) => ({ id: s.id, codigo: s.codigo, nombre: s.nombre, disponible: s.disponible })),
   };

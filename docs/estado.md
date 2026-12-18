@@ -114,6 +114,18 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Pruebas: `ficha-de-producto.test.ts` (8), dominio (`enlaceDeWhatsapp` y `filasDeDatos`) y 4 flujos nuevos de Playwright (ficha a 375 y 1280 px, y 404). Capturas `evidencia/tienda-{375,1280}-producto.png`.
 - `npm run check` en verde (11/11), 422 pruebas y 31 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Diferencias con `docs/diseno-tienda.md`: sin galería (hay una sola foto pendiente), sin selector de capacidad y color, sin cuotas, sin "IVA y envío incluidos" (es un supuesto sin confirmar y no tiene lugar en la configuración todavía) y sin botón "Agregar al carrito", que llega con el carrito (sub-paso 4).
+- Commit local: `b5ff9ce`.
+
+## Paso 5, sub-paso 4: carrito (18/12/2026, sin commit)
+- El carrito vive en el navegador (`localStorage`, clave `carrito-de-la-tienda`, `src/app/_componentes/tienda/carrito/almacen.ts`): líneas con producto, cantidad y el precio que vio el cliente, y cómo lo recibe (recoger o entrega local). Se valida con zod al leerlo; un contenido dañado se ignora. Máximo 20 líneas y 50 por línea. La insignia de cantidad se ve en "Carrito" de la navegación.
+- "Agregar al carrito" en la ficha (`BotonAgregarAlCarrito`): los accesorios suman de a uno; un equipo (por unidad) va de a uno y el botón pasa a "Ya está en tu carrito"; sin existencias dice "Agotado".
+- `/tienda/carrito`: líneas con cantidad (− y +, tope por lo que hay en una sola sucursal), "Quitar", "Cómo lo recibes" (recoger en sucursal o entrega local, se recuerda), total y "Continuar". "Continuar" lleva a `/tienda/compra`, que por ahora es un marcador (sub-paso 5).
+- El servidor revisa todo (`validarCarritoDeLaTienda`, pública, y reglas puras en `src/dominio/carrito.ts`): precios, subtotales y total salen ya formateados del servidor. Una línea está "Ya no hay" si ninguna sucursal tiene la cantidad **sola**: 3 en una sucursal y 3 en otra no alcanzan para 5, porque un pedido no mezcla sucursales. Si ninguna sucursal tiene todo junto, avisa "Ninguna sucursal tiene todo esto junto" y no deja continuar. También avisa "El precio cambió" (con "Entendido") y "Ya no está a la venta".
+- Pruebas: `carrito.test.ts` del dominio (9, con una propiedad), `carrito-publico.test.ts` (8: sin sesión, sin sumar sucursales, equipo de a uno sin IMEI, reservado no cuenta, cambio de precio, inactivo, límites, vacío) y 3 flujos nuevos de Playwright a 375 y 1280 px. Capturas `evidencia/tienda-{375,1280}-carrito.png` y `-carrito-avisos.png`.
+- Revisión de capturas: los enlaces "Entendido" y "Ver carrito" salían en verde claro sobre blanco (contraste insuficiente); ahora van en texto oscuro subrayado.
+- `npm run check` en verde (11/11), 439 pruebas y 37 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Sin comprobar: "Ninguna sucursal tiene todo esto junto" en el navegador (solo está probado en el dominio y no hay forma sencilla de armarlo con la semilla), y que el carrito se comparta entre pestañas (hay un oyente de `storage`, sin prueba).
+- Nota de herramientas: `npm run e2e` usa el último build; tras cambiar código hay que correr `npm run build` o `npm run check`.
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

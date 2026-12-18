@@ -2,7 +2,8 @@
 import { z } from "zod";
 import { destacadosEnElInicio, productosPorParteEnLaTienda } from "@/config/tienda";
 import { ajustesDelPanelDelComercio } from "@/datos/comercio";
-import { listarCatalogo, listarCategoriasDeCatalogo, listarDisponiblesHoy, obtenerFichaDeProducto, type ProductoDeCatalogo } from "@/datos/inventario/catalogo";
+import { leerProductosDelCarrito, listarCatalogo, listarCategoriasDeCatalogo, listarDisponiblesHoy, obtenerFichaDeProducto, type ProductoDeCatalogo } from "@/datos/inventario/catalogo";
+import { evaluarCarrito } from "@/dominio/carrito";
 import { listarSucursales } from "@/datos/sucursales";
 import { centavos, formatearUsd } from "@/dominio/dinero";
 import { disponibilidadDeProducto, elegirDestacados, enlaceDeWhatsapp, filasDeDatos } from "@/dominio/tienda";
@@ -117,6 +118,8 @@ export const productoDeLaTienda = definirAccionPublica({
         categoria: ficha.categoria,
         icono: ajustes.iconosDeCategoria[ficha.categoria.nombre] ?? null,
         precio,
+        precioCentavos: ficha.precioCentavos,
+        tipo: ficha.porUnidad ? ("unidad" as const) : ("cantidad" as const),
         disponibilidad: disponibilidadDeProducto({ total, enSucursal: null }),
         sucursales: ficha.porSucursal.map((s) => ({
           id: s.id,
@@ -127,6 +130,57 @@ export const productoDeLaTienda = definirAccionPublica({
         })),
         datos: filasDeDatos(ajustes.camposDeCategoria[ficha.categoria.codigo] ?? [], ficha.atributos),
         whatsapp: enlaceDeWhatsapp(ajustes.tienda.whatsapp, `Hola, me interesa: ${ficha.nombre} (${precio})`),
+      },
+    };
+  },
+});
+
+const maximoDeLineasEnElCarrito = 20;
+const maximoPorLineaEnElCarrito = 50;
+
+/** Tienda · Revisar el carrito: precios, existencias y total calculados por el servidor, sin iniciar sesión */
+export const validarCarritoDeLaTienda = definirAccionPublica({
+  entrada: z.object({
+    lineas: z
+      .array(
+        z.object({
+          productoId: z.uuid(),
+          cantidad: z.number().int().min(1).max(maximoPorLineaEnElCarrito),
+          precioVisto: z.number().int().nonnegative().optional(),
+        }),
+      )
+      .max(maximoDeLineasEnElCarrito),
+  }),
+  async ejecutar({ entrada, db }) {
+    const ids = [...new Set(entrada.lineas.map((linea) => linea.productoId))];
+    const [{ productos, sucursales }, ajustes] = await Promise.all([leerProductosDelCarrito(db, ids, new Date()), ajustesDelPanelDelComercio(db)]);
+    const evaluado = evaluarCarrito(entrada.lineas, productos, sucursales.map((s) => s.id));
+    const dinero = (valor: number) => formatearUsd(centavos(valor));
+    return {
+      ok: true,
+      datos: {
+        lineas: evaluado.lineas.map((linea) => {
+          const producto = productos.get(linea.productoId);
+          return {
+            productoId: linea.productoId,
+            nombre: producto?.nombre ?? null,
+            icono: producto === undefined ? null : (ajustes.iconosDeCategoria[producto.categoria] ?? null),
+            tipo: producto?.porUnidad === true ? ("unidad" as const) : ("cantidad" as const),
+            cantidad: linea.cantidad,
+            estado: linea.estado,
+            maximo: linea.maximo,
+            precio: producto === undefined ? null : dinero(producto.precioCentavos),
+            precioCentavos: producto?.precioCentavos ?? null,
+            subtotal: linea.estado === "ok" ? dinero(linea.subtotalCentavos) : null,
+            precioCambio:
+              linea.precioCambio === null
+                ? null
+                : { antes: dinero(linea.precioCambio.antes), ahora: dinero(linea.precioCambio.ahora), ahoraCentavos: linea.precioCambio.ahora },
+          };
+        }),
+        total: dinero(evaluado.totalCentavos),
+        sucursalesConTodo: sucursales.filter((s) => evaluado.sucursalesConTodo.includes(s.id)).map((s) => ({ id: s.id, nombre: s.nombre })),
+        puedeContinuar: evaluado.puedeContinuar,
       },
     };
   },

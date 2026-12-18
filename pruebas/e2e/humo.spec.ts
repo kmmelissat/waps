@@ -184,6 +184,68 @@ test("cancelar un pedido sin pagar pide confirmación y el motivo es opcional", 
   await expect(page.getByLabel("Historial del pedido")).toContainText("Cancelado");
 });
 
+async function elegirProducto(page: Page, nombre: string) {
+  const hoja = page.getByRole("dialog");
+  const valor = await hoja.locator("option", { hasText: nombre }).first().getAttribute("value");
+  expect(valor).not.toBeNull();
+  await hoja.getByLabel("Producto").selectOption(valor ?? "");
+}
+
+test("la sucursal crea un pedido nuevo a 375 px y queda reservado en su detalle", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await entrar(page, "cascadas@ejemplo.test");
+  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  await page.goto("/pedidos");
+  await page.getByRole("button", { name: "Nuevo pedido" }).click();
+  const hoja = page.getByRole("dialog");
+  await expect(hoja.getByRole("heading", { name: "Nuevo pedido" })).toBeVisible();
+  await expect(hoja.getByLabel("Sucursal")).toHaveCount(0);
+  const reservar = hoja.getByRole("button", { name: "Reservar" });
+  await expect(reservar).toBeDisabled();
+
+  await hoja.getByLabel("Cliente").fill("Cliente de Playwright");
+  await elegirProducto(page, "Cargador USB-C 20 W");
+  await hoja.getByLabel("Cantidad").fill("2");
+  await hoja.getByRole("button", { name: "Agregar al pedido" }).click();
+  await expect(hoja.getByRole("list", { name: "Productos del pedido nuevo" })).toContainText("Cargador USB-C 20 W");
+  await expect(reservar).toBeEnabled();
+  for (const control of await hoja.getByRole("button").all()) {
+    expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await expect(reservar).toHaveCSS("opacity", "1");
+  await page.screenshot({ path: "evidencia/responsivo-375-hoja-nuevo-pedido.png" });
+
+  await reservar.click();
+  await expect(page).toHaveURL(/\/pedidos\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Cliente de Playwright").first()).toBeVisible();
+  await expect(page.getByLabel("Productos del pedido")).toContainText("Cargador USB-C 20 W");
+  await expect(page.getByRole("button", { name: "Marcar pagado" })).toBeVisible();
+});
+
+test("el dueño elige la sucursal y un exceso de cantidad se rechaza con el motivo sin perder lo escrito", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await entrar(page, "dueno@ejemplo.test");
+  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  await page.goto("/pedidos");
+  await page.getByRole("button", { name: "Nuevo pedido" }).click();
+  const hoja = page.getByRole("dialog");
+  await hoja.getByLabel("Sucursal").selectOption({ label: "Las Cascadas" });
+  await hoja.getByLabel("Cliente").fill("Cliente con exceso");
+  await elegirProducto(page, "Cargador USB-C 20 W");
+  await hoja.getByLabel("Cantidad").fill("99999");
+  await hoja.getByRole("button", { name: "Agregar al pedido" }).click();
+  await hoja.getByRole("button", { name: "Reservar" }).click();
+  await expect(hoja.getByRole("alert")).toContainText("No hay existencias suficientes");
+  await expect(hoja.getByLabel("Cliente")).toHaveValue("Cliente con exceso");
+  await expect(page).toHaveURL(/\/pedidos$/);
+  await expect(hoja.getByRole("button", { name: "Reservar" })).toHaveCSS("opacity", "1");
+  const caja = await hoja.boundingBox();
+  expect((caja?.y ?? 0) + (caja?.height ?? 0)).toBeLessThanOrEqual(800);
+  await expect(hoja.getByRole("button", { name: "Reservar" })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "evidencia/responsivo-1280-hoja-nuevo-pedido.png" });
+});
+
 test("una clave incorrecta muestra un aviso y no entra", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Correo").fill("dueno@ejemplo.test");

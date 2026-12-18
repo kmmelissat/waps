@@ -6,6 +6,7 @@ import { PanelShell } from "../_componentes/panel/panel-shell";
 import { TituloDePagina } from "../_componentes/panel/piezas";
 import { BuscadorDePedidos } from "./buscador-de-pedidos";
 import { ListaDePedidos } from "./lista-de-pedidos";
+import { NuevoPedido } from "./nuevo-pedido";
 import { SelectorDeSucursal } from "./selector-de-sucursal";
 
 export const dynamic = "force-dynamic";
@@ -43,9 +44,12 @@ export default async function PaginaDePedidos({ searchParams }: { readonly searc
   return (
     <PanelShell activo="pedidos">
       <TituloDePagina titulo="Pedidos" texto="Los más recientes primero. Pulsa un pedido para ver su detalle.">
-        {lista.length > 1 ? (
-          <SelectorDeSucursal sucursales={lista.map((s) => ({ id: s.id, nombre: s.nombre }))} elegida={sucursalElegida ?? ""} estado={filtro.clave} busqueda={busqueda} />
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {lista.length > 1 ? (
+            <SelectorDeSucursal sucursales={lista.map((s) => ({ id: s.id, nombre: s.nombre }))} elegida={sucursalElegida ?? ""} estado={filtro.clave} busqueda={busqueda} />
+          ) : null}
+          {lista.length > 0 ? <NuevoPedido sucursales={lista.map((s) => ({ id: s.id, nombre: s.nombre }))} /> : null}
+        </div>
       </TituloDePagina>
       {!sucursales.ok ? (
         <p className="mt-8 rounded-xl bg-white p-4 text-muted-foreground">Tu rol no tiene acceso a los pedidos.</p>

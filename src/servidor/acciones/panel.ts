@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { estadoDePedidoCancelado, estadoDePedidoSinPagar, estadosDePedido, etiquetaDePedidoVencido, etiquetasDeEstadoDePedido, estadosQueExigenMotivoAlCancelar, notaDeSucursalSinCancelar, reglasDeCambioDePedido, textosDeAccionDePedido } from "@/config/estados";
 import { ajustesDelPanelDelComercio, horasParaPagarDelComercio } from "@/datos/comercio";
-import { consultarExistencias, valorEnInventarioACosto } from "@/datos/inventario/consultas";
+import { consultarExistencias, productosVendibles, valorEnInventarioACosto } from "@/datos/inventario/consultas";
 import { listarPedidos, listarPedidosPorPartes, obtenerPedido } from "@/datos/pedidos/consultas";
 import { ventasPagadas } from "@/datos/pedidos/ventas";
 import { listarSucursales } from "@/datos/sucursales";
@@ -268,6 +268,29 @@ export const detalleDelPedido = definirAccion({
         acciones,
         notaDeCancelacion: estadosQueExigenMotivoAlCancelar.includes(detalle.estado) && !acciones.some((accion) => accion.a === estadoDePedidoCancelado) ? notaDeSucursalSinCancelar : null,
       },
+    };
+  },
+});
+
+/** Pedidos · Ver los productos que puedo ofrecer en un pedido nuevo de una sucursal mía */
+export const productosParaPedido = definirAccion({
+  roles: ["dueno", "sucursal"],
+  sucursales: (entrada) => [entrada.sucursalId],
+  entrada: z.object({ sucursalId: z.uuid() }),
+  async ejecutar({ entrada, db }) {
+    const productos = await productosVendibles(db, entrada.sucursalId, new Date());
+    return {
+      ok: true,
+      datos: productos.map((p) => ({
+        id: p.id,
+        sku: p.sku,
+        nombre: p.nombre,
+        categoria: p.categoria,
+        tipo: p.rastreo === "por_unidad" ? ("unidad" as const) : ("cantidad" as const),
+        precio: formatearUsd(centavos(p.precioCentavos)),
+        disponible: p.disponible,
+        unidades: p.rastreo === "por_unidad" ? p.unidades : [],
+      })),
     };
   },
 });

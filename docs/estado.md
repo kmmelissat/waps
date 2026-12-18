@@ -75,7 +75,15 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Detalle del pedido: Marcar pagado, Preparar, Entregar y Cancelar pedido según rol y estado (`acciones-del-pedido.tsx`, hoja nativa `<dialog>`: abajo en celular, centrada en computadora). Textos en `src/config/estados.ts`.
 - Cancelar sin pagar: confirmación con motivo opcional. Pagado o preparado (solo dueño): motivo obligatorio y aviso de que el demo no devuelve dinero. La sucursal ve la nota "Solo el dueño puede cancelar…".
 - Pruebas: 3 flujos de Playwright (sucursal hasta entregado, dueño cancela con motivo a 375 px, cancelar sin pagar) y 2 de stock en vitest (entregar descuenta, cancelar libera). Captura nueva: `evidencia/responsivo-375-hoja-cancelar.png`.
-- Sigue el sub-paso 7: Nuevo pedido.
+- Commit local: `0a9217f` (sub-pasos 5 y 6).
+
+## Paso 4, sub-paso 7: Nuevo pedido (18/12/2026, sin commit)
+- Botón "Nuevo pedido" en `/pedidos` (dueño y sucursal) que abre una hoja nativa `<dialog>` (`src/app/pedidos/nuevo-pedido.tsx`): sucursal (solo si el usuario tiene más de una), cliente, teléfono opcional, producto con cantidad o equipo por IMEI, lista de líneas con "Quitar" y botón Reservar. Al reservar abre el detalle del pedido. Un rechazo (por ejemplo sin existencias) se muestra con su texto y la hoja conserva lo escrito.
+- Acción nueva `productosParaPedido` (`src/servidor/acciones/panel.ts`) y consulta `productosVendibles` (`src/datos/inventario/consultas.ts`): solo productos con disponible en la sucursal elegida, con precio y IMEI disponibles; vence los pedidos atrasados antes de leer. El alcance de sucursal lo valida `definirAccion`.
+- Pruebas: `pruebas/datos/productos-para-pedido.test.ts` (4: sin sesión y rol, sucursal ajena, productos con precio y disponible por sucursal, agotado o reservado no se ofrece) y 2 flujos de Playwright en `humo.spec.ts` (sucursal crea un pedido a 375 px con botones de 44 px; dueño con exceso de cantidad a 1280 px, con la hoja entera a la vista). Capturas: `evidencia/responsivo-375-hoja-nuevo-pedido.png` y `evidencia/responsivo-1280-hoja-nuevo-pedido.png`.
+- `npm run check` en verde (11/11), 382 pruebas y 19 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Sin comprobar: que dos sucursales a la vez no reserven la misma unidad desde esta pantalla (lo cubren las pruebas de concurrencia de `crearPedido`, no una prueba de la pantalla) y el caso de un equipo por IMEI en Playwright (la acción se prueba con IMEI; el flujo de la hoja solo con cantidad).
+- Con esto termina el Paso 4. Sigue el Paso 5 (tienda para clientes), que pide su plan aprobado.
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

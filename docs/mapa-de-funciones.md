@@ -68,6 +68,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Validar los campos propios de un producto | `validarAtributos` | [src/dominio/atributos.ts](../src/dominio/atributos.ts) |
 | Ver las existencias de las sucursales a las que tengo acceso | `consultarExistenciasPermitidas` | [src/servidor/acciones/existencias.ts](../src/servidor/acciones/existencias.ts) |
 | Ver lo disponible y lo reservado por producto y sucursal | `consultarExistencias` | [src/datos/inventario/consultas.ts](../src/datos/inventario/consultas.ts) |
+| Ver los productos que una sucursal puede vender ahora, con precio y unidades | `productosVendibles` | [src/datos/inventario/consultas.ts](../src/datos/inventario/consultas.ts) |
 | Ver una fila por producto con lo disponible en cada una de mis sucursales | `inventarioPorProducto` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
 
 ## Marca
@@ -108,6 +109,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Ver los pedidos de las sucursales a las que tengo acceso | `listarPedidosPermitidos` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
 | Ver los pedidos de las sucursales a las que tengo acceso | `listarPedidos` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Ver los pedidos de mis sucursales por partes, del más reciente al más antiguo | `listarPedidosPorPartes` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
+| Ver los productos que puedo ofrecer en un pedido nuevo de una sucursal mía | `productosParaPedido` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
 | Ver un pedido de mis sucursales completo, con su historial, listo para mostrar | `detalleDelPedido` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
 | Ver una parte de los pedidos de mis sucursales, ya lista para mostrar | `pedidosDelPanel` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
 

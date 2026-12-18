@@ -66,6 +66,59 @@ export async function consultarExistencias(
   }));
 }
 
+export interface ProductoVendible {
+  readonly id: string;
+  readonly sku: string;
+  readonly nombre: string;
+  readonly categoria: string;
+  readonly rastreo: "por_cantidad" | "por_unidad";
+  readonly precioCentavos: number;
+  readonly disponible: number;
+  readonly unidades: readonly { readonly id: string; readonly identificador: string }[];
+}
+
+/** Inventario · Ver los productos que una sucursal puede vender ahora, con precio y unidades */
+export async function productosVendibles(ejecutor: Ejecutor, sucursalId: string, ahora: Date): Promise<ProductoVendible[]> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const productos = await ejecutor.execute<{
+    id: string;
+    sku: string;
+    nombre: string;
+    categoria: string;
+    rastreo: "por_cantidad" | "por_unidad";
+    precio: number;
+    disponibles: number;
+  }>(sql`
+    select p.id, p.sku, p.nombre, c.nombre as categoria, c.rastreo, p.precio_centavos as precio,
+           case when c.rastreo = 'por_cantidad'
+                then coalesce((select e.cantidad - e.reservada from existencia e where e.producto_id = p.id and e.sucursal_id = ${sucursalId}::uuid), 0)
+                else (select count(*) from unidad u where u.producto_id = p.id and u.sucursal_id = ${sucursalId}::uuid and u.estado = 'disponible')
+           end::int as disponibles
+    from producto p
+    join categoria c on c.id = p.categoria_id
+    where p.activo
+    order by p.nombre
+  `);
+  const unidades = await ejecutor.execute<{ id: string; producto_id: string; identificador: string }>(sql`
+    select u.id, u.producto_id, u.identificador
+    from unidad u
+    where u.sucursal_id = ${sucursalId}::uuid and u.estado = 'disponible'
+    order by u.identificador
+  `);
+  return [...productos]
+    .filter((fila) => fila.disponibles > 0)
+    .map((fila) => ({
+      id: fila.id,
+      sku: fila.sku,
+      nombre: fila.nombre,
+      categoria: fila.categoria,
+      rastreo: fila.rastreo,
+      precioCentavos: fila.precio,
+      disponible: fila.disponibles,
+      unidades: [...unidades].filter((u) => u.producto_id === fila.id).map((u) => ({ id: u.id, identificador: u.identificador })),
+    }));
+}
+
 /** Inventario · Sumar lo que cuesta lo que hay en las sucursales a las que tengo acceso */
 export async function valorEnInventarioACosto(ejecutor: Ejecutor, sucursalesIds: readonly string[] | "todas"): Promise<number> {
   if (sucursalesIds !== "todas" && sucursalesIds.length === 0) {

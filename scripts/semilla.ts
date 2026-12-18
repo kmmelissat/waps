@@ -24,7 +24,19 @@ import { crearPedido, type LineaSolicitada } from "@/datos/pedidos/crear";
 import { reiniciarBase } from "@/datos/reiniciar-base";
 import { validarAtributos } from "@/dominio/atributos";
 import { completarImei } from "@/dominio/imei";
-import { accesoriosDePrueba, clientesDePrueba, contrasenaDePrueba, equiposDePrueba, otrosEquiposDePrueba, usuariosDePrueba } from "./datos-de-prueba";
+import {
+  accesoriosDePrueba,
+  clientesDePrueba,
+  contrasenaDePrueba,
+  equiposDePrueba,
+  existenciasForzadas,
+  horasDeVentaDePrueba,
+  otrosEquiposDePrueba,
+  pesoDeSucursalesDePrueba,
+  skusMasVendidos,
+  telefonoDeClienteDePrueba,
+  usuariosDePrueba,
+} from "./datos-de-prueba";
 
 const { DATABASE_URL: urlBase } = leerEntorno();
 const { db, sql } = conectarBaseLocal(urlBase, 4);
@@ -38,7 +50,10 @@ await db.insert(comercio).values({
   configuracion,
 });
 
-const sucursales = await db.insert(sucursal).values(configuracion.sucursales).returning();
+const sucursales = await db
+  .insert(sucursal)
+  .values(configuracion.sucursales.map((s) => ({ codigo: s.codigo, nombre: s.nombre })))
+  .returning();
 const idDeSucursal = (codigo: string): string => {
   const encontrada = sucursales.find((s) => s.codigo === codigo);
   if (!encontrada) throw new Error(`Sucursal desconocida: ${codigo}`);
@@ -97,7 +112,7 @@ function siguienteImei() {
 let azar = 12345;
 function enteroDePrueba(maximo: number): number {
   azar = (azar * 1103515245 + 12345) % 2147483648;
-  return azar % (maximo + 1);
+  return Math.floor((azar / 2147483648) * (maximo + 1));
 }
 
 const productosDeEquipos = [];
@@ -130,11 +145,12 @@ for (const otro of otrosEquiposDePrueba) {
 const productosDeAccesorios = [];
 for (const accesorio of accesoriosDePrueba) {
   const atributos = { compatibilidad: accesorio.compatibilidad };
-  const problemas = validarAtributos(camposDe("accesorios"), atributos);
+  const codigoDeCategoria = accesorio.categoria ?? "accesorios";
+  const problemas = validarAtributos(camposDe(codigoDeCategoria), atributos);
   if (problemas.length > 0) throw new Error(`${accesorio.sku}: ${problemas.join(", ")}`);
   const [creado] = await db
     .insert(producto)
-    .values({ categoriaId: idAccesorios, proveedorId: proveedorAccesorios.id, sku: accesorio.sku, nombre: accesorio.nombre, atributos, precioCentavos: accesorio.precioCentavos })
+    .values({ categoriaId: idsDeCategoria.get(codigoDeCategoria) ?? idAccesorios, proveedorId: proveedorAccesorios.id, sku: accesorio.sku, nombre: accesorio.nombre, atributos, precioCentavos: accesorio.precioCentavos })
     .returning({ id: producto.id });
   if (!creado) throw new Error("No se creó el producto");
   productosDeAccesorios.push({ id: creado.id, modelo: accesorio });
@@ -151,13 +167,31 @@ await db.insert(reglaDeReorden).values([
   { categoriaId: idAccesorios, diasDeEntregaProveedor: proveedorAccesorios.diasDeEntrega, reserva: configuracion.reorden.reservaPorDefecto },
 ]);
 
+interface OpcionDeVenta {
+  readonly tipo: "unidad" | "cantidad";
+  readonly productoId: string;
+  readonly peso: number;
+  restante: number;
+  readonly unidades: string[];
+}
+
 const codigosDeSucursal = configuracion.sucursales.map((s) => s.codigo);
-const unidadesLibres = new Map<string, string[]>(codigosDeSucursal.map((codigo) => [codigo, []]));
+const opcionesDeVenta = new Map<string, OpcionDeVenta[]>(codigosDeSucursal.map((codigo) => [codigo, []]));
+const pesoDeProducto = (sku: string): number => {
+  const puesto = skusMasVendidos.indexOf(sku);
+  return puesto === -1 ? 0.25 : 10 / (puesto + 1) ** 1.1 + 1;
+};
+const cantidadDeEquipo = (modelo: { readonly sku: string; readonly precioCentavos: number }, codigo: string): number => {
+  const popular = skusMasVendidos.includes(modelo.sku);
+  const base = modelo.precioCentavos > 100000 ? 1 + enteroDePrueba(2) : popular ? 6 + enteroDePrueba(5) : 2 + enteroDePrueba(4);
+  return base + (codigo === "cascadas" ? 2 : 0);
+};
 let numeroDeSerie = 1000;
 for (const { id, modelo } of [...productosDeEquipos, ...productosDeOtrosEquipos]) {
   const conImei = "almacenamiento" in modelo;
   for (const codigo of codigosDeSucursal) {
-    const cantidad = enteroDePrueba(4) + (codigo === "cascadas" ? 2 : 0);
+    const cantidad = existenciasForzadas[`${modelo.sku}|${codigo}`] ?? cantidadDeEquipo(modelo, codigo);
+    const idsDeUnidades: string[] = [];
     for (let i = 0; i < cantidad; i += 1) {
       const usado = i % 4 === 3;
       numeroDeSerie += 1;
@@ -171,17 +205,21 @@ for (const { id, modelo } of [...productosDeEquipos, ...productosDeOtrosEquipos]
       if (!entrada.ok) {
         throw new Error(`La semilla no pudo registrar un equipo: ${entrada.motivo}`);
       }
-      unidadesLibres.get(codigo)?.push(entrada.unidadId);
+      idsDeUnidades.push(entrada.unidadId);
+    }
+    if (idsDeUnidades.length > 0) {
+      opcionesDeVenta.get(codigo)?.push({ tipo: "unidad", productoId: id, peso: pesoDeProducto(modelo.sku), restante: idsDeUnidades.length, unidades: idsDeUnidades });
     }
   }
 }
 
-const skuSinExistencias = "AC-FUN-A2";
-const accesoriosConExistencias: { id: string; sucursal: string }[] = [];
+const skuSinExistencias = "AC-FUN-17";
 for (const { id, modelo } of productosDeAccesorios) {
   if (modelo.sku === skuSinExistencias) continue;
   for (const codigo of codigosDeSucursal) {
-    const cantidad = enteroDePrueba(modelo.precioCentavos < 1500 ? 14 : 8);
+    const barato = modelo.precioCentavos < 3000;
+    const base = barato ? 30 + enteroDePrueba(30) : 12 + enteroDePrueba(14);
+    const cantidad = existenciasForzadas[`${modelo.sku}|${codigo}`] ?? (skusMasVendidos.includes(modelo.sku) ? Math.floor(base * 1.5) : base);
     if (cantidad === 0) continue;
     const entrada = await registrarEntradaPorCantidad(db, {
       productoId: id,
@@ -193,79 +231,139 @@ for (const { id, modelo } of productosDeAccesorios) {
     if (!entrada.ok) {
       throw new Error(`La semilla no pudo registrar un accesorio: ${entrada.motivo}`);
     }
-    accesoriosConExistencias.push({ id, sucursal: codigo });
+    opcionesDeVenta.get(codigo)?.push({ tipo: "cantidad", productoId: id, peso: pesoDeProducto(modelo.sku), restante: cantidad, unidades: [] });
   }
-}
-
-const milisegundosPorHora = 3_600_000;
-const ahoraDeLaSemilla = new Date();
-const hace = (horas: number) => new Date(ahoraDeLaSemilla.getTime() - horas * milisegundosPorHora);
-const rutaDeEstados = ["reservado", "pagado", "preparado", "entregado"] as const;
-let numeroDeCliente = 0;
-
-async function crearPedidoDePrueba(codigo: string, linea: LineaSolicitada, final: (typeof rutaDeEstados)[number] | "cancelado", horasAtras: number): Promise<boolean> {
-  numeroDeCliente += 1;
-  const creado = await crearPedido(db, {
-    sucursalId: idDeSucursal(codigo),
-    clienteNombre: clientesDePrueba[numeroDeCliente % clientesDePrueba.length] ?? "Cliente de ejemplo",
-    creadoPorId: null,
-    lineas: [linea],
-    ahora: ahoraDeLaSemilla,
-  });
-  if (!creado.ok) return false;
-  const pasos = final === "cancelado" ? ["pagado", "cancelado"] : rutaDeEstados.slice(1, rutaDeEstados.indexOf(final) + 1);
-  for (const paso of pasos) {
-    const cambio = await cambiarEstadoDePedido(db, { id: creado.pedidoId, a: paso, usuarioId: null, soloDesde: "cualquiera" });
-    if (!cambio.ok) throw new Error(`La semilla no pudo pasar un pedido a ${paso}: ${cambio.motivo}`);
-  }
-  const inicio = hace(horasAtras);
-  const transiciones = await db.select({ id: transicionDeEstado.id }).from(transicionDeEstado).where(eq(transicionDeEstado.entidadId, creado.pedidoId)).orderBy(asc(transicionDeEstado.creadoEn));
-  for (const [indice, transicion] of transiciones.entries()) {
-    const fecha = new Date(Math.min(inicio.getTime() + indice * 2 * milisegundosPorHora, ahoraDeLaSemilla.getTime()));
-    await db.update(transicionDeEstado).set({ creadoEn: fecha }).where(eq(transicionDeEstado.id, transicion.id));
-  }
-  await db.update(pedido).set({ creadoEn: inicio, actualizadoEn: inicio }).where(eq(pedido.id, creado.pedidoId));
-  return true;
-}
-
-function lineaParaUnPedido(indice: number): { codigo: string; linea: LineaSolicitada } | null {
-  if (indice % 3 !== 0) {
-    for (let intento = 0; intento < codigosDeSucursal.length; intento += 1) {
-      const codigo = codigosDeSucursal[(indice + intento) % codigosDeSucursal.length] ?? "";
-      const unidadId = unidadesLibres.get(codigo)?.pop();
-      if (unidadId !== undefined) return { codigo, linea: { tipo: "unidad", unidadId } };
-    }
-  }
-  const accesorio = accesoriosConExistencias[(indice * 7) % accesoriosConExistencias.length];
-  if (accesorio === undefined) return null;
-  return { codigo: accesorio.sucursal, linea: { tipo: "cantidad", productoId: accesorio.id, cantidad: cantidadPositiva(1 + (indice % 3)) } };
-}
-
-const finalesHistoricos = ["pagado", "pagado", "pagado", "pagado", "preparado", "preparado", "entregado", "entregado", "entregado", "cancelado"] as const;
-const totalDePedidosHistoricos = 64;
-for (let indice = 0; indice < totalDePedidosHistoricos; indice += 1) {
-  const propuesta = lineaParaUnPedido(indice);
-  if (propuesta === null) continue;
-  const dias = indice < 9 ? indice : 9 + Math.floor(((indice - 9) * 51) / (totalDePedidosHistoricos - 9));
-  const horasAtras = dias * 24 + (indice < 2 ? 1 + indice * 3 : 2 + enteroDePrueba(10));
-  await crearPedidoDePrueba(propuesta.codigo, propuesta.linea, finalesHistoricos[indice % finalesHistoricos.length] ?? "pagado", horasAtras);
-}
-
-for (const [indice, horas] of [1, 5, 22, 40, 46, 60].entries()) {
-  const propuesta = lineaParaUnPedido(100 + indice);
-  if (propuesta !== null) await crearPedidoDePrueba(propuesta.codigo, propuesta.linea, "reservado", horas);
 }
 
 const claveHash = await bcrypt.hash(contrasenaDePrueba, 10);
+const idsDeUsuarioPorRol = new Map<string, string>();
 for (const persona of usuariosDePrueba) {
   const [creado] = await db
     .insert(usuario)
     .values({ nombre: persona.nombre, correo: persona.correo, claveHash, rol: persona.rol })
     .returning({ id: usuario.id });
   if (!creado) throw new Error("No se creó el usuario");
+  idsDeUsuarioPorRol.set(persona.rol, creado.id);
   for (const codigo of persona.sucursales) {
     await db.insert(usuarioSucursal).values({ usuarioId: creado.id, sucursalId: idDeSucursal(codigo) });
   }
+}
+const autoraDePedidos = (codigo: string): string | null => idsDeUsuarioPorRol.get(codigo === "cascadas" ? "sucursal" : "dueno") ?? null;
+
+const milisegundosPorMinuto = 60_000;
+const milisegundosPorHora = 3_600_000;
+const ahoraDeLaSemilla = new Date();
+const hace = (horas: number) => new Date(ahoraDeLaSemilla.getTime() - horas * milisegundosPorHora);
+const desfaseDeLaZonaHoraria = "-06:00";
+const diaLocalDe = (fecha: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: configuracion.zonaHoraria }).format(fecha);
+
+type EstadoFinal = "reservado" | "pagado" | "preparado" | "entregado" | "cancelado" | "cancelado_sin_pagar";
+const pasosHasta: Readonly<Record<EstadoFinal, readonly string[]>> = {
+  reservado: [],
+  pagado: ["pagado"],
+  preparado: ["pagado", "preparado"],
+  entregado: ["pagado", "preparado", "entregado"],
+  cancelado: ["pagado", "cancelado"],
+  cancelado_sin_pagar: ["cancelado"],
+};
+
+function elegirDe<T>(valores: readonly T[]): T {
+  const elegido = valores[enteroDePrueba(valores.length - 1)];
+  if (elegido === undefined) throw new RangeError("No hay valores para elegir");
+  return elegido;
+}
+
+function sortearConPeso<T extends { readonly peso: number }>(candidatas: readonly T[]): T | undefined {
+  let punto = (enteroDePrueba(99999) / 100000) * candidatas.reduce((suma, candidata) => suma + candidata.peso, 0);
+  for (const candidata of candidatas) {
+    punto -= candidata.peso;
+    if (punto <= 0) return candidata;
+  }
+  return candidatas[candidatas.length - 1];
+}
+
+function armarLineas(codigo: string): LineaSolicitada[] {
+  const cuantas = elegirDe([1, 1, 1, 2, 2, 2, 3, 3, 4]);
+  const lineas: LineaSolicitada[] = [];
+  const usados = new Set<string>();
+  for (let i = 0; i < cuantas; i += 1) {
+    const candidatas = (opcionesDeVenta.get(codigo) ?? [])
+      .filter((opcion) => opcion.restante > 0 && !usados.has(opcion.productoId))
+      .map((opcion) => ({ opcion, peso: opcion.peso * (opcion.tipo === "cantidad" ? 2.4 : 1) }));
+    const elegida = sortearConPeso(candidatas)?.opcion;
+    if (elegida === undefined) break;
+    usados.add(elegida.productoId);
+    if (elegida.tipo === "unidad") {
+      const unidadId = elegida.unidades.pop();
+      if (unidadId === undefined) break;
+      elegida.restante -= 1;
+      lineas.push({ tipo: "unidad", unidadId });
+    } else {
+      const cantidad = Math.min(elegida.restante, enteroDePrueba(9) < 2 ? 2 : 1);
+      elegida.restante -= cantidad;
+      lineas.push({ tipo: "cantidad", productoId: elegida.productoId, cantidad: cantidadPositiva(cantidad) });
+    }
+  }
+  return lineas;
+}
+
+async function crearPedidoDePrueba(codigo: string, lineas: LineaSolicitada[], final: EstadoFinal, inicio: Date): Promise<boolean> {
+  const cliente = enteroDePrueba(clientesDePrueba.length - 1);
+  const creado = await crearPedido(db, {
+    sucursalId: idDeSucursal(codigo),
+    clienteNombre: clientesDePrueba[cliente] ?? "Cliente de ejemplo",
+    clienteTelefono: telefonoDeClienteDePrueba(cliente),
+    creadoPorId: autoraDePedidos(codigo),
+    lineas,
+    ahora: ahoraDeLaSemilla,
+  });
+  if (!creado.ok) return false;
+  for (const paso of pasosHasta[final]) {
+    const cambio = await cambiarEstadoDePedido(db, { id: creado.pedidoId, a: paso, usuarioId: autoraDePedidos(codigo), soloDesde: "cualquiera" });
+    if (!cambio.ok) throw new Error(`La semilla no pudo pasar un pedido a ${paso}: ${cambio.motivo}`);
+  }
+  const transiciones = await db.select({ id: transicionDeEstado.id }).from(transicionDeEstado).where(eq(transicionDeEstado.entidadId, creado.pedidoId)).orderBy(asc(transicionDeEstado.creadoEn));
+  let fecha = inicio;
+  for (const transicion of transiciones) {
+    await db.update(transicionDeEstado).set({ creadoEn: fecha }).where(eq(transicionDeEstado.id, transicion.id));
+    fecha = new Date(Math.min(fecha.getTime() + (20 + enteroDePrueba(130)) * milisegundosPorMinuto, ahoraDeLaSemilla.getTime()));
+  }
+  await db.update(pedido).set({ creadoEn: inicio, actualizadoEn: inicio }).where(eq(pedido.id, creado.pedidoId));
+  return true;
+}
+
+function estadoFinalSegunLaAntiguedad(dias: number): EstadoFinal {
+  const sorteo = enteroDePrueba(99);
+  if (dias < 6) {
+    return sorteo < 35 ? "pagado" : sorteo < 60 ? "preparado" : sorteo < 88 ? "entregado" : sorteo < 94 ? "cancelado" : "cancelado_sin_pagar";
+  }
+  return sorteo < 88 ? "entregado" : sorteo < 95 ? "cancelado" : "cancelado_sin_pagar";
+}
+
+function momentoDeVenta(dias: number): Date {
+  const dia = diaLocalDe(hace(dias * 24));
+  const hora = String(elegirDe(horasDeVentaDePrueba)).padStart(2, "0");
+  const minuto = String(enteroDePrueba(59)).padStart(2, "0");
+  const momento = new Date(`${dia}T${hora}:${minuto}:00${desfaseDeLaZonaHoraria}`);
+  const limite = ahoraDeLaSemilla.getTime() - 30 * milisegundosPorMinuto;
+  return momento.getTime() > limite ? new Date(limite - enteroDePrueba(150) * milisegundosPorMinuto) : momento;
+}
+
+const sucursalesPonderadas = codigosDeSucursal.flatMap((codigo) => Array.from({ length: pesoDeSucursalesDePrueba[codigo] ?? 10 }, () => codigo));
+const diasDeHistorialDePedidos = 70;
+for (let dias = 0; dias <= diasDeHistorialDePedidos; dias += 1) {
+  const pedidosDelDia = 1 + enteroDePrueba(dias % 7 === 0 ? 1 : 3);
+  for (let i = 0; i < pedidosDelDia; i += 1) {
+    const codigo = elegirDe(sucursalesPonderadas);
+    const lineas = armarLineas(codigo);
+    if (lineas.length > 0) await crearPedidoDePrueba(codigo, lineas, estadoFinalSegunLaAntiguedad(dias), momentoDeVenta(dias));
+  }
+}
+
+for (const horas of [3, 7, 13, 26, 38, 41, 44, 46, 52, 70]) {
+  const codigo = elegirDe(sucursalesPonderadas);
+  const lineas = armarLineas(codigo);
+  if (lineas.length > 0) await crearPedidoDePrueba(codigo, lineas, "reservado", hace(horas));
 }
 
 await sql.end();

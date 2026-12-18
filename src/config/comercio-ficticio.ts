@@ -11,6 +11,7 @@ export const configuracionComercioFicticio = esquemaConfiguracionComercio.parse(
     textoSobrePrimario: "#FFFFFF",
     colorAcento: "#DCE8FF",
   },
+  contactos: [],
   sucursales: [
     { codigo: "puerto", nombre: "Puerto" },
     { codigo: "lomas", nombre: "Lomas" },

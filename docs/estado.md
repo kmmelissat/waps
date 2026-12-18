@@ -51,6 +51,20 @@ Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 ## Base de interfaz (16/12/2026, sin commit)
 Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app/_componentes/ui/`, `globals.css` con variables de shadcn, acceso y panel adaptados a 1280 px y prueba `pruebas/e2e/responsivo.spec.ts` (375 y 1280 px, sin scroll horizontal, 44 px a 375 px, capturas `evidencia/responsivo-*.png`). Detalles en `docs/diseno-tienda.md` ("Base instalada").
 
+## Paso 4, sub-pasos 3 y 4 y look de Waps (17/12/2026, sin commit)
+- `/pedidos` (lista, 20 por parte con "Ver más", pestañas por estado, selector de sucursal solo si hay más de una) y `/pedidos/[id]` (detalle de solo lectura con historial y autor). La navegación ya tiene Pedidos. Acciones: `pedidosDelPanel`, `detalleDelPedido`, `sucursalesDelPanel`, `contactosDelComercio`; datos: `listarPedidosPorPartes` (cursor por fecha al milisegundo e id).
+- "Vencido" se deduce sin columna `motivo`: pedido cancelado cuyo cambio vino de `reservado` y sin usuario. Cuando llegue el sub-paso 5 (columna `motivo`, migración que genera la dueña) se cambia a leer el motivo.
+- Look tipo Apple con marca Waps: fondo gris suave, tarjetas, tarjeta oscura en el Resumen, íconos por categoría tomados de la configuración (`icono`), contactos y direcciones/horarios de sucursal en la configuración (`contactos`, `direccion`, `horario`).
+- Decisión de la dueña: se usan los datos públicos del negocio (WhatsApp 7744-9291, 6069-6140, 7956-1595, sucursales y horarios de `docs/referencia-marca-waps.md`). Clientes, teléfonos de clientes, existencias, precios y pedidos siguen inventados. Catálogo de la semilla: iPhone, Samsung, MacBook, iPad, Apple Watch, consolas, DJI, JBL y accesorios.
+- Pendiente: logo en archivo (lo entrega la dueña; hoy es el texto "waps" con marcador). Los datos públicos de sucursales y teléfonos siguen sin confirmar con la tienda.
+
+## Demo más real (18/12/2026, sin commit)
+- Resumen: comparación con el mismo tramo del mes pasado ("frente al 1–18 nov"), "Valor en inventario" a costo, bloque "Qué hacer hoy" (reservas por vencer en 12 h, pedidos por pagar, traslados sugeridos solo como texto) y "Por reponer" sin barras.
+- Pedidos: producto en cada fila ("+N más"), buscador por cliente o código combinable con estado y sucursal; sin "Solo lectura" en Pedidos ni Inventario.
+- Semilla: 180 pedidos, unos 46 clientes, 1 a 4 líneas, ventas concentradas en pocos productos, accesorios como mayoría de líneas, horas variadas. Solo `_dev` y `_test`; en `localhost:3000` se ve con `npm run demo`.
+- `docs/propuestas/**` queda fuera del lint (maquetas de otra sesión).
+- `npm run check` en verde (11/11). Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.
 1. **Marca en la configuración**: campo `marca` en `esquema-comercio.ts` (nombre visible, colores, tipografía, tono, texto del logo). Configuración de demo en verde provisional y otra configuración ficticia con paleta distinta. Una acción pública expone la marca a las pantallas.

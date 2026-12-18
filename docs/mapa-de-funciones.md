@@ -26,6 +26,12 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Dibujar un diagrama de estados | `aMermaid` | [src/dominio/maquina-estados.ts](../src/dominio/maquina-estados.ts) |
 | Revisar que un diagrama de estados esté bien armado | `validarMaquina` | [src/dominio/maquina-estados.ts](../src/dominio/maquina-estados.ts) |
 
+## Contacto
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Ver los teléfonos del comercio | `contactosDelComercio` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+
 ## Dinero
 
 | Lo que hace la persona | Función | Archivo |
@@ -54,6 +60,8 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Recibir mercadería por cantidad en una sucursal | `registrarEntradaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Recibir un equipo con su IMEI o serie | `registrarEntradaDeUnidad` | [src/datos/inventario/por-unidad.ts](../src/datos/inventario/por-unidad.ts) |
 | Resumir lo disponible, lo reservado y lo que se está agotando | `resumirExistencias` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
+| Sugerir mover producto de una sucursal que tiene de sobra a una que no tiene | `sugerirTraslados` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
+| Sumar lo que cuesta lo que hay en las sucursales a las que tengo acceso | `valorEnInventarioACosto` | [src/datos/inventario/consultas.ts](../src/datos/inventario/consultas.ts) |
 | Trasladar mercadería por cantidad entre sucursales | `trasladarPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Trasladar un equipo disponible a otra sucursal | `trasladarUnidad` | [src/datos/inventario/por-unidad.ts](../src/datos/inventario/por-unidad.ts) |
 | Validar los campos propios de un producto | `validarAtributos` | [src/dominio/atributos.ts](../src/dominio/atributos.ts) |
@@ -83,16 +91,24 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Crear un pedido y reservar lo que pide sin vender de más | `crearPedido` | [src/datos/pedidos/crear.ts](../src/datos/pedidos/crear.ts) |
 | Decir cuánto falta para que venza la reserva de un pedido | `plazoRestante` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Decir hace cuánto se creó un pedido | `antiguedad` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
+| Decir hace cuánto terminó el plazo para pagar un pedido | `plazoVencidoHace` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
+| Elegir las reservas cuyo plazo para pagar termina pronto, la más urgente primero | `reservasPorVencer` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Liberar una reserva y devolver lo apartado al inventario | `liberarReserva` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
+| Mostrar una fecha con día, mes y hora en la zona del comercio | `fechaCorta` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Pasar un pedido de mis sucursales a otro estado permitido | `cambiarEstadoDelPedido` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
 | Reservar mercadería por cantidad sin vender de más | `reservarPorCantidad` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
 | Reservar un equipo concreto sin venderlo dos veces | `reservarUnidad` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
+| Resumir los productos de un pedido con el principal y cuántos más lleva | `resumirProductos` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
+| Saber si un pedido cancelado lo canceló el sistema al vencer su plazo | `esPedidoVencido` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Saber si un pedido pertenece a una sucursal a la que tengo acceso | `pedidoEstaEnElAlcance` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Vencer los pedidos sin pagar con el plazo configurado del comercio | `vencerPedidosSegunPlazoDelComercio` | [src/datos/pedidos/vencer-sin-pagar.ts](../src/datos/pedidos/vencer-sin-pagar.ts) |
 | Ver el detalle de un pedido con sus líneas y su historial | `obtenerPedido` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Ver el detalle de un pedido de mis sucursales | `verPedido` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
 | Ver los pedidos de las sucursales a las que tengo acceso | `listarPedidosPermitidos` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
 | Ver los pedidos de las sucursales a las que tengo acceso | `listarPedidos` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
+| Ver los pedidos de mis sucursales por partes, del más reciente al más antiguo | `listarPedidosPorPartes` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
+| Ver un pedido de mis sucursales completo, con su historial, listo para mostrar | `detalleDelPedido` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+| Ver una parte de los pedidos de mis sucursales, ya lista para mostrar | `pedidosDelPanel` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
 
 ## Quiebres
 
@@ -105,6 +121,12 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
 | Ver las cifras del día de mis sucursales | `resumenDelPanel` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+
+## Sucursales
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Ver las sucursales a las que tengo acceso con su dirección y horario | `sucursalesDelPanel` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
 
 ## Tiempos
 

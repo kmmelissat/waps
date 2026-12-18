@@ -1,9 +1,11 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { estadoDePedidoCancelado, estadoDePedidoSinPagar } from "@/config/estados";
 import { cantidad, centavos } from "@/dominio/dinero";
+import { esPedidoVencido } from "@/dominio/panel";
 import { totalDeLinea, totalDelPedido } from "@/dominio/pedidos";
 import type { Centavos } from "@/dominio/tipos";
 import type { Ejecutor } from "../cliente";
-import { pedido, pedidoLinea, producto, sucursal, transicionDeEstado, unidad } from "../esquema";
+import { pedido, pedidoLinea, producto, sucursal, transicionDeEstado, unidad, usuario } from "../esquema";
 import { vencerPedidosSegunPlazoDelComercio } from "./vencer-sin-pagar";
 
 export type AlcanceDePedidos = readonly string[] | "todas";
@@ -34,10 +36,32 @@ export interface CambioDelHistorial {
   readonly de: string | null;
   readonly a: string;
   readonly usuarioId: string | null;
+  readonly autor: string | null;
   readonly creadoEn: Date;
 }
 
+export interface FilaDePedidoDelPanel extends FilaDePedido {
+  readonly vencido: boolean;
+  readonly productos: readonly { readonly nombre: string; readonly cantidad: number }[];
+}
+
+export interface FiltroPorPartes {
+  readonly alcance: AlcanceDePedidos;
+  readonly estado?: string;
+  readonly sucursalId?: string;
+  readonly busqueda?: string;
+  readonly limite: number;
+  readonly despuesDe: string | null;
+  readonly ahora: Date;
+}
+
+export interface ParteDePedidos {
+  readonly filas: readonly FilaDePedidoDelPanel[];
+  readonly siguiente: string | null;
+}
+
 export interface DetalleDePedido extends FilaDePedido {
+  readonly vencido: boolean;
   readonly clienteTelefono: string | null;
   readonly lineas: readonly LineaDeDetalle[];
   readonly historial: readonly CambioDelHistorial[];
@@ -99,6 +123,88 @@ export async function listarPedidos(ejecutor: Ejecutor, filtro: FiltroDePedidos)
   });
 }
 
+const creadoEnAlMilisegundo = sql`date_trunc('milliseconds', ${pedido.creadoEn})`;
+
+function productosDelPedido(lineas: readonly { readonly nombre: string; readonly precio: number; readonly cantidad: number }[]): { readonly nombre: string; readonly cantidad: number }[] {
+  const porNombre = new Map<string, { cantidad: number; importe: number }>();
+  for (const linea of lineas) {
+    const acumulado = porNombre.get(linea.nombre) ?? { cantidad: 0, importe: 0 };
+    porNombre.set(linea.nombre, { cantidad: acumulado.cantidad + linea.cantidad, importe: acumulado.importe + linea.precio * linea.cantidad });
+  }
+  return [...porNombre.entries()]
+    .sort(([nombreA, a], [nombreB, b]) => b.importe - a.importe || nombreA.localeCompare(nombreB, "es"))
+    .map(([nombre, { cantidad }]) => ({ nombre, cantidad }));
+}
+
+function leerCursor(cursor: string): { readonly fecha: string; readonly id: string } {
+  const [fecha, id] = cursor.split("|");
+  if (fecha === undefined || id === undefined || Number.isNaN(new Date(fecha).getTime())) {
+    throw new RangeError("Cursor de pedidos inválido");
+  }
+  return { fecha, id };
+}
+
+/** Pedidos · Ver los pedidos de mis sucursales por partes, del más reciente al más antiguo */
+export async function listarPedidosPorPartes(ejecutor: Ejecutor, filtro: FiltroPorPartes): Promise<ParteDePedidos> {
+  if (sinAcceso(filtro.alcance)) {
+    return { filas: [], siguiente: null };
+  }
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, filtro.ahora);
+  const cursor = filtro.despuesDe === null ? null : leerCursor(filtro.despuesDe);
+  const textoBuscado = filtro.busqueda?.trim() ?? "";
+  const patron = textoBuscado === "" ? null : `%${textoBuscado.replace(/[\\%_]/g, "\\$&")}%`;
+  const leidos = await ejecutor
+    .select({
+      id: pedido.id,
+      codigo: pedido.codigo,
+      sucursalId: pedido.sucursalId,
+      sucursal: sucursal.nombre,
+      clienteNombre: pedido.clienteNombre,
+      estado: pedido.estado,
+      creadoEn: pedido.creadoEn,
+    })
+    .from(pedido)
+    .innerJoin(sucursal, eq(sucursal.id, pedido.sucursalId))
+    .where(
+      and(
+        dentroDelAlcance(filtro.alcance),
+        filtro.estado === undefined ? undefined : eq(pedido.estado, filtro.estado),
+        filtro.sucursalId === undefined ? undefined : eq(pedido.sucursalId, filtro.sucursalId),
+        patron === null ? undefined : or(ilike(pedido.clienteNombre, patron), ilike(pedido.codigo, patron)),
+        cursor === null ? undefined : sql`(${creadoEnAlMilisegundo}, ${pedido.id}) < (${cursor.fecha}::timestamptz, ${cursor.id}::uuid)`,
+      ),
+    )
+    .orderBy(desc(creadoEnAlMilisegundo), desc(pedido.id))
+    .limit(filtro.limite + 1);
+  const hayMas = leidos.length > filtro.limite;
+  const pagina = hayMas ? leidos.slice(0, filtro.limite) : leidos;
+  if (pagina.length === 0) {
+    return { filas: [], siguiente: null };
+  }
+  const ids = pagina.map((fila) => fila.id);
+  const lineas = await ejecutor
+    .select({ pedidoId: pedidoLinea.pedidoId, precio: pedidoLinea.precioCentavos, cantidad: pedidoLinea.cantidad, nombre: producto.nombre })
+    .from(pedidoLinea)
+    .innerJoin(producto, eq(producto.id, pedidoLinea.productoId))
+    .where(inArray(pedidoLinea.pedidoId, ids));
+  const cancelaciones = await ejecutor
+    .select({ pedidoId: transicionDeEstado.entidadId, de: transicionDeEstado.de, usuarioId: transicionDeEstado.usuarioId })
+    .from(transicionDeEstado)
+    .where(and(eq(transicionDeEstado.entidad, "pedido"), eq(transicionDeEstado.a, estadoDePedidoCancelado), inArray(transicionDeEstado.entidadId, ids)));
+  const filas = pagina.map((fila) => {
+    const deEstePedido = lineas.filter((linea) => linea.pedidoId === fila.id);
+    return {
+      ...fila,
+      total: totalDelPedido(deEstePedido.map((linea) => ({ precioUnitario: centavos(linea.precio), cantidad: cantidad(linea.cantidad) }))),
+      cantidadDeLineas: deEstePedido.length,
+      productos: productosDelPedido(deEstePedido),
+      vencido: esPedidoVencido(fila.estado, cancelaciones.find((cambio) => cambio.pedidoId === fila.id), { sinPagar: estadoDePedidoSinPagar, cancelado: estadoDePedidoCancelado }),
+    };
+  });
+  const ultima = pagina[pagina.length - 1];
+  return { filas, siguiente: hayMas && ultima !== undefined ? `${ultima.creadoEn.toISOString()}|${ultima.id}` : null };
+}
+
 /** Pedidos · Ver el detalle de un pedido con sus líneas y su historial */
 export async function obtenerPedido(
   ejecutor: Ejecutor,
@@ -152,12 +258,14 @@ export async function obtenerPedido(
     };
   });
   const historial = await ejecutor
-    .select({ de: transicionDeEstado.de, a: transicionDeEstado.a, usuarioId: transicionDeEstado.usuarioId, creadoEn: transicionDeEstado.creadoEn })
+    .select({ de: transicionDeEstado.de, a: transicionDeEstado.a, usuarioId: transicionDeEstado.usuarioId, autor: usuario.nombre, creadoEn: transicionDeEstado.creadoEn })
     .from(transicionDeEstado)
+    .leftJoin(usuario, eq(usuario.id, transicionDeEstado.usuarioId))
     .where(and(eq(transicionDeEstado.entidad, "pedido"), eq(transicionDeEstado.entidadId, cabecera.id)))
     .orderBy(asc(transicionDeEstado.creadoEn));
   return {
     ...cabecera,
+    vencido: esPedidoVencido(cabecera.estado, historial.findLast((cambio) => cambio.a === estadoDePedidoCancelado), { sinPagar: estadoDePedidoSinPagar, cancelado: estadoDePedidoCancelado }),
     total: totalDelPedido(lineas.map((linea) => ({ precioUnitario: linea.precioUnitario, cantidad: cantidad(linea.cantidad) }))),
     cantidadDeLineas: lineas.length,
     lineas,

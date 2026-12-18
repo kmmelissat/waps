@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concepto B · El mapa de sucursales</title>
+<style>
+:root{--p:#5CBA90;--ptxt:#1C1C1E;--ink:#1C1C1E;--mut:#6E6E73;--bg:#F6F7F9;--card:#fff;--line:rgba(0,0,0,.09);--red:#B42318;--redbg:#FDE7E4;--amb:#FFF1CC;--grn:#DDF3E8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+#maq{background:#1C1C1E;color:#fff;font-size:12px;padding:6px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#maq a{color:#fff;opacity:.7;text-decoration:none;padding:2px 8px;border-radius:99px}
+#maq a.on{background:#fff;color:#1C1C1E;opacity:1}
+.limpio #maq{display:none}
+.app{padding-bottom:76px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;z-index:5}
+nav.tabs a{flex:1;min-height:60px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mut);text-decoration:none;font-weight:600}
+nav.tabs a.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--p)}
+.brand{display:none}
+.right{display:none}
+header.top{padding:18px 16px 10px}
+.fila1{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.demo{background:var(--ptxt);color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:99px;text-transform:uppercase}
+select.suc{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;max-width:60%}
+h1{font-size:30px;line-height:1.1;margin:0;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:14px;margin-top:2px}
+.wrap{padding:0 12px 24px;max-width:1280px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.05);padding:14px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 4px 8px;font-weight:600}
+.etapas{display:grid;grid-template-columns:1fr;gap:8px}
+.et{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border:0;background:var(--card);border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.05);padding:12px 14px;min-height:64px;width:100%;color:inherit}
+.et .n{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.et .l{font-weight:600}
+.et .s{font-size:13px;color:var(--mut)}
+.et .s b{color:var(--red)}
+.suc-card{margin-bottom:8px}
+.suc-card .nm{font-weight:700;margin-bottom:8px}
+.cel4{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.cel{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:64px;padding:8px 12px;text-align:left;color:inherit}
+.cel .v{font-size:22px;font-weight:700;line-height:1.1}
+.cel .k{font-size:12px;color:var(--mut)}
+.cel.hot{background:var(--redbg);border-color:transparent}
+.cel.hot .v{color:var(--red)}
+.cel.cero{background:#fff}
+.cel.cero .v{font-weight:500;color:var(--mut)}
+.et .n{min-width:44px}
+.tabla{display:none}
+.des{display:grid;gap:8px}
+.d{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:var(--card);border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.05);padding:12px 14px;min-height:64px;text-align:left;width:100%;color:inherit}
+.d .p{font-weight:600}
+.d .f{font-size:13px;color:var(--mut)}
+.d .f b{color:var(--red)}
+.flujo{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.pill{display:inline-block;min-width:28px;text-align:center;border-radius:8px;padding:2px 6px;font-weight:700}
+.seg{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
+.seg button{flex:none;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--mut);font-weight:600}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cols{display:grid;gap:10px;padding:0 12px}
+.col{display:none}
+.col.on{display:block}
+.col h3{display:none}
+.tj{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:12px 14px;margin-bottom:8px;border-left:4px solid var(--p)}
+.tj.urg{border-left-color:#D92D20}
+.tj .a{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.tj .b{color:var(--mut);font-size:13px;overflow-wrap:anywhere;margin-top:2px}
+.tj .c{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:13px}
+.tj .c .u{color:var(--red);font-weight:700}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--p);color:var(--ptxt);border-color:transparent}
+.sin{color:var(--red);font-weight:600}
+.vacio{padding:24px 16px;text-align:center;color:var(--mut)}
+.vacio b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.inv{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:12px 14px;margin-bottom:8px}
+.inv .nm{font-weight:600;overflow-wrap:anywhere}
+.inv .sk{font-size:12px;color:var(--mut)}
+.hm{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
+.hm span{border-radius:8px;text-align:center;padding:4px 0;font-weight:700;font-size:15px}
+.hm span small{display:block;font-size:10px;font-weight:500;color:var(--mut)}
+.h0{background:var(--redbg);color:var(--red)}
+.h1{background:var(--amb)}
+.h2{background:var(--grn)}
+.h3{background:#BDE8D2}
+.hn{background:#F3F4F6}
+.hz{background:#F3F4F6;color:var(--mut);font-weight:500}
+.inv.hd{display:none}
+.tg{font-size:11px;font-weight:700;margin-left:6px;padding:2px 7px;border-radius:99px;background:var(--redbg);color:var(--red);white-space:nowrap}
+.tg.g{background:#EEE;color:#444}
+.filtros{padding:0 12px 8px;display:flex;gap:8px;flex-wrap:wrap}
+.filtros input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:#fff}
+.filtros label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.on{opacity:1}
+@media(min-width:900px){
+.app{padding:0}
+nav.tabs{position:sticky;top:0;bottom:auto;height:60px;border-top:0;border-bottom:1px solid var(--line);padding:0 28px;background:#fff;justify-content:flex-start;gap:6px;align-items:center}
+.brand{display:block;font-weight:800;font-size:22px;letter-spacing:-.03em;margin-right:24px}
+nav.tabs a{flex:none;min-height:40px;padding:0 14px;border-radius:10px;box-shadow:none!important}
+nav.tabs a.on{background:var(--bg)}
+.right{display:flex;margin-left:auto;gap:10px;align-items:center}
+.fila1 .demo,.fila1 select.suc{display:none}
+header.top{padding:28px 28px 8px;max-width:1336px;margin:0 auto}
+.wrap{padding:0 28px 32px}
+.etapas{grid-template-columns:repeat(3,1fr);gap:14px}
+.et{flex-direction:column;align-items:flex-start;padding:18px 20px}
+.et .n{font-size:40px}
+.suc-card{display:none}
+.tabla{display:block;padding:0;overflow:hidden}
+.tabla table{width:100%;border-collapse:collapse}
+.tabla th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600;text-align:center;padding:12px 8px;border-bottom:1px solid var(--line)}
+.tabla th:first-child,.tabla td:first-child{text-align:left;padding-left:20px;font-weight:600}
+.tabla td{padding:6px;text-align:center;border-top:1px solid var(--line)}
+.tabla tr:first-child td{border-top:0}
+.cel{margin:0 auto;width:96px;min-height:48px;align-items:center;justify-content:center;border:0;background:#F6F7F9}
+.cel .k{display:none}
+.cel .v{font-size:20px}
+.dos{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.des{gap:10px}
+.cols{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0 28px;max-width:1336px;margin:0 auto}
+.filtros{padding:0 28px 8px;max-width:1336px;margin:0 auto}
+.filtros input[type=text],.filtros input:not([type]){max-width:420px}
+.pie{padding:12px 28px!important;max-width:1336px;margin:0 auto}
+.col{display:block}
+.col h3{display:flex;justify-content:space-between;margin:0 0 10px;font-size:14px;padding:0 4px}
+.seg{display:none}
+.col .lst{max-height:none}
+.inv{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(5,70px) 80px;gap:6px;align-items:center;padding:8px 16px;margin:0;border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+.inv.hd{display:grid;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600;text-align:center;border-top:0}
+.inv.hd div:first-child{text-align:left}
+.hm{display:contents}
+.hm span{margin:0}
+.hm span small{display:none}
+.invl{border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.05);background:#fff}
+.tot{text-align:right;font-weight:700}
+#toast{bottom:24px}
+}
+</style>
+</head>
+<body>
+<div id="maq"></div>
+<div class="app">
+<nav class="tabs" id="nav"></nav>
+<main id="main"></main>
+</div>
+<div id="toast"></div>
+<script src="datos-ejemplo.js"></script>
+<script>
+if(Q.has('limpio'))document.body.classList.add('limpio');
+const ruta=()=>(location.hash||'#hoy').slice(1);
+const qs=extra=>{const p=new URLSearchParams(location.search);for(const k in extra){extra[k]===null?p.delete(k):p.set(k,extra[k])}return '?'+p};
+let sucF='todas',etapa='reservado',señal=null,busca='',soloDes=false;
+const ABIERTOS=['reservado','pagado','preparado'];
+function toast(t){const e=document.getElementById('toast');e.textContent=t+' (demo)';e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
+function ir(h,f){if(f)f();location.hash=h;render()}
+function chrome(){
+ document.getElementById('maq').innerHTML=`<b>MAQUETA · Concepto B</b> Ver como: <a class="${ROL==='dueña'?'on':''}" href="${qs({rol:null})}${location.hash}">Dueña</a><a class="${ROL==='ana'?'on':''}" href="${qs({rol:'ana'})}${location.hash}">Encargada de Santa Ana</a><a href="${qs({vacio:Q.has('vacio')?null:'1'})}${location.hash}">${Q.has('vacio')?'Con datos':'Sin datos'}</a>`;
+ const r=ruta();
+ document.getElementById('nav').innerHTML='<div class="brand">waps</div>'+[['hoy','Hoy'],['pedidos','Pedidos'],['inventario','Inventario']].map(([k,n])=>`<a href="#${k}" class="${r===k?'on':''}">${n}</a>`).join('')+`<div class="right"><span class="demo">Demo</span><span class="sub">${ROL==='ana'?'Santa Ana':'Todas las sucursales'}</span></div>`;
+}
+function cab(t,s){return `<header class="top"><div class="fila1"><span class="demo">Demo</span>${ROL==='ana'?'<span class="sub">Santa Ana</span>':`<select class="suc" onchange="sucF=this.value;render()"><option value="todas">Todas las sucursales</option>${SK.map(k=>`<option value="${k}" ${sucF===k?'selected':''}>${SUC[k]}</option>`).join('')}</select>`}</div><h1>${t}</h1><div class="sub">${s}</div></header>`}
+const enS=l=>sucF==='todas'?l:l.filter(o=>o.suc===sucF);
+function cnt(k){return{v:PEDS.filter(o=>o.suc===k&&o.est==='reservado'&&o.vence<=UMBRAL.vence).length,p:PEDS.filter(o=>o.suc===k&&o.est==='pagado'&&o.c>=UMBRAL.pagado).length,e:PEDS.filter(o=>o.suc===k&&o.est==='preparado'&&o.c>=UMBRAL.listo).length,z:descuadres.filter(d=>d.falta.includes(k)).length}}
+const cell=(n,k,label,go)=>`<button class="cel ${n?'hot':'cero'}" ${n?`onclick="${go}"`:'disabled'}><span class="v num">${n||'—'}</span><span class="k">${label}</span></button>`;
+function hoy(){
+ const ab=s=>PEDS.filter(o=>o.est===s);
+ const et=(s,t,n,late,lbl)=>`<button class="et" onclick="ir('#pedidos',()=>{etapa='${s}';señal='${{reservado:'v',pagado:'p',preparado:'e'}[s]}';sucF=ROL==='ana'?'ana':'todas'})"><div class="n num" style="color:${late?'var(--red)':'var(--mut)'}">${late}</div><div style="flex:1"><div class="l">${t} · ${n}</div><div class="s">${late?lbl:'ninguno atrasado'}</div></div><div class="s">Ver →</div></button>`;
+ const etapas=`<div class="etapas">${et('reservado','Por pagar',ab('reservado').length,porVencer.length,'vencen en menos de 6 h')}${et('pagado','Pagados',ab('pagado').length,sinPreparar.length,'sin preparar hace más de 24 h')}${et('preparado','Preparados',ab('preparado').length,sinEntregar.length,'sin entregar hace más de 24 h')}</div>`;
+ const ks=alcance();
+ const go=(k,s,st)=>`ir('#pedidos',()=>{sucF='${k}';etapa='${st}';señal='${s}'})`;
+ const filas=ks.map(k=>({k,c:cnt(k)}));
+ const quietas=filas.filter(({c})=>!(c.v||c.p||c.e||c.z));
+ const quietaTxt=quietas.length?`<p class="sub suc-card" style="padding:0 4px">Sin pendientes: ${quietas.map(({k})=>SUC[k]).join(', ')}</p>`:'';
+ const cards=filas.filter(({c})=>c.v||c.p||c.e||c.z).map(({k,c})=>`<div class="card suc-card"><div class="nm">${SUC[k]}</div><div class="cel4">${cell(c.v,k,'Vencen pronto',go(k,'v','reservado'))}${cell(c.p,k,'Sin preparar',go(k,'p','pagado'))}${cell(c.e,k,'Sin entregar',go(k,'e','preparado'))}${cell(c.z,k,'Descuadres',`ir('#inventario',()=>{sucF='${k}';soloDes=true})`)}</div></div>`).join('');
+ const tabla=`<div class="card tabla"><table><thead><tr><th>Sucursal</th><th>Vencen pronto</th><th>Sin preparar</th><th>Sin entregar</th><th>Descuadres</th></tr></thead><tbody>${filas.map(({k,c})=>`<tr><td>${SUC[k]}</td><td>${cell(c.v,k,'Vencen pronto',go(k,'v','reservado'))}</td><td>${cell(c.p,k,'Sin preparar',go(k,'p','pagado'))}</td><td>${cell(c.e,k,'Sin entregar',go(k,'e','preparado'))}</td><td>${cell(c.z,k,'Descuadres',`ir('#inventario',()=>{sucF='${k}';soloDes=true})`)}</td></tr>`).join('')}</tbody></table></div>`;
+ const hc=v=>v===0?'h0':v<3?'h1':v<5?'h2':'h3';
+ const ds=descuadres.slice(0,5).map(d=>{const mx=d.sobra.reduce((a,k)=>d.p[5][SK.indexOf(k)]>d.p[5][SK.indexOf(a)]?k:a,d.sobra[0]);
+  return `<button class="d" onclick="ir('#inventario',()=>{busca='${d.p[0]}';soloDes=false})"><div><div class="p">${esc(d.p[1])}</div><div class="f"><b>0 en ${d.falta.map(k=>SUC[k]).join(', ')}</b>${ROL==='ana'?'':' · '+d.p[5][SK.indexOf(mx)]+' en '+SUC[mx]}</div></div></button>`}).join('');
+ const hay=PEDS.length||prods.length;
+ const vac=`<div class="card vacio"><b>Aún no hay datos</b>Cuando entren pedidos e inventario, aquí verás qué sucursal necesita atención.</div>`;
+ const sub=`jueves 17 de diciembre · ${porVencer.length+sinPreparar.length+sinEntregar.length} pedidos atrasados · ${descuadres.length} descuadres`;
+ return `${cab('Hoy',hay?sub:'sin datos')}<div class="wrap">${hay?`<h2>Pedidos por etapa</h2>${etapas}<div class="dos"><div><h2>${ROL==='ana'?'Tu sucursal':'Dónde hay que actuar'}</h2>${cards}${quietaTxt}${tabla}</div><div><h2>Descuadres entre sucursales</h2><div class="des">${ds||'<div class="card vacio">Sin descuadres</div>'}</div><p class="sub" style="padding:0 4px"><a href="#inventario" style="color:inherit"><b>Ver los ${descuadres.length} en Inventario</b></a></p></div></div>`:vac}</div>`}
+function tarjeta(o){
+ const b={reservado:'Marcar pagado',pagado:'Preparar',preparado:'Entregar'}[o.est];
+ const urg=(o.est==='reservado'&&o.vence<=UMBRAL.vence)||(o.est==='pagado'&&o.c>=UMBRAL.pagado)||(o.est==='preparado'&&o.c>=UMBRAL.listo);
+ const t=o.est==='reservado'?`vence en ${o.vence} h`:o.est==='entregado'?hace(o.c):`${o.est} ${hace(o.c)}`;
+ return `<div class="tj ${urg?'urg':''}"><div class="a"><span>${esc(o.cli[1])}</span><span class="num">${usd(o.total)}</span></div><div class="b">${o.cod} · ${ROL==='ana'?'':SUC[o.suc]+' · '}${o.n} ${o.n===1?'unidad':'unidades'}${o.cli[2]?'':' · <span class="sin">sin teléfono</span>'}</div><div class="c"><span class="${urg?'u':''}">${t}</span>${b?`<button class="btn ${urg?'pri':''}" onclick="toast('${b} ${o.cod}')">${b}</button>`:''}</div></div>`}
+function pedidos(){
+ const cols=[['reservado','Por pagar'],['pagado','Pagados'],['preparado','Preparados'],['entregado','Entregados']];
+ const l=enS(PEDS).slice().reverse();
+ const orden=(s,a)=>s==='reservado'?a.slice().sort((x,y)=>x.vence-y.vence):s==='entregado'?a:a.slice().sort((x,y)=>y.c-x.c);
+ const col=(s,t)=>{let a=orden(s,l.filter(o=>o.est===s));const n=a.length;if(señal){const f={v:o=>o.vence<=UMBRAL.vence,p:o=>o.c>=UMBRAL.pagado,e:o=>o.c>=UMBRAL.listo}[señal];if(s==={v:'reservado',p:'pagado',e:'preparado'}[señal])a=a.filter(f)}
+  const max=s==='entregado'?6:99;return `<div class="col ${etapa===s?'on':''}"><h3><b>${t}</b><span class="num sub">${n}</span></h3>${a.slice(0,max).map(tarjeta).join('')||'<div class="card vacio">Nada aquí</div>'}${s==='entregado'&&a.length>6?'<p class="sub" style="text-align:center"><b>Ver más</b></p>':''}</div>`};
+ const canc=l.filter(o=>o.est==='cancelado'||o.est==='vencido').length;
+ return `${cab('Pedidos',`${enS(PEDS).filter(o=>ABIERTOS.includes(o.est)).length} abiertos${señal?' · filtrado por atraso · <a href="#pedidos" onclick="señal=null;render()" style="color:inherit"><b>Quitar filtro</b></a>':''}`)}<div class="seg">${cols.map(([s,t])=>`<button class="${etapa===s?'on':''}" onclick="etapa='${s}';render()">${t} ${l.filter(o=>o.est===s).length}</button>`).join('')}</div><div class="wrap" style="padding:0"><div class="cols">${PEDS.length?cols.map(([s,t])=>col(s,t)).join(''):'<div class="card vacio"><b>Aún no hay pedidos</b>Cuando entre el primero aparecerá aquí.</div>'}</div>${PEDS.length?`<p class="sub pie" style="padding:12px 16px">${canc} cancelados o vencidos · <b>Ver</b></p>`:''}</div>`}
+function inventario(){
+ const ks=SK.filter(k=>alcance().includes(k));
+ const dsk=new Set(descuadres.map(d=>d.p[0]));
+ let l=prods.filter(p=>(!busca||(p[0]+p[1]).toLowerCase().includes(busca.toLowerCase()))&&(!soloDes||dsk.has(p[0])||(sucF!=='todas'&&p[5][SK.indexOf(sucF)]===0)));
+ l=l.slice().sort((a,b)=>(dsk.has(b[0])-dsk.has(a[0]))||((total5(a)===0)-(total5(b)===0)));
+ const f=p=>{const hc=v=>dsk.has(p[0])?(v===0?'h0':v>=UMBRAL.sobra?'h3':'hn'):(v===0?'hz':'hn');return fila(p,hc)};
+ const fila=(p,hc)=>`<div class="inv"><div><div class="nm">${esc(p[1])}${total5(p)===0?'<span class="tg g">Agotado</span>':dsk.has(p[0])?'<span class="tg">Descuadre</span>':''}</div><div class="sk">${p[0]} · ${p[3]}</div></div><div class="hm">${SK.map((k,i)=>`<span class="${hc(p[5][i])}" style="${ks.includes(k)?'':'opacity:.3'}">${p[5][i]}<small>${SUC[k].split(' ').pop()}</small></span>`).join('')}</div><div class="tot num">${ks.reduce((s,k)=>s+p[5][SK.indexOf(k)],0)}</div></div>`;
+ const hd=`<div class="inv hd"><div>Producto</div>${SK.map(k=>`<div>${SUC[k].split(' ').pop()}</div>`).join('')}<div style="text-align:right">Total</div></div>`;
+ return `${cab('Inventario',`${descuadres.length} descuadres · ${agotados.length} agotados en todas`)}<div class="filtros"><input placeholder="Buscar producto o SKU" value="${esc(busca)}" oninput="busca=this.value;render(true)"><label><input type="checkbox" ${soloDes?'checked':''} onchange="soloDes=this.checked;render()" style="min-height:0;width:20px;height:20px"> Solo descuadres</label></div><div class="wrap" style="padding-top:0"><div class="invl">${l.length?hd+l.map(f).join(''):'<div class="vacio"><b>No hay productos</b>Nada coincide, o la carga inicial está pendiente.</div>'}</div></div>`}
+function render(keep){
+ chrome();
+ const m=document.getElementById('main');
+ const pos=keep&&document.activeElement&&document.activeElement.tagName==='INPUT';
+ const r=ruta();
+ m.innerHTML=r==='pedidos'?pedidos():r==='inventario'?inventario():hoy();
+ if(pos){const i=m.querySelector('input[type=text],input:not([type])');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+}
+window.addEventListener('hashchange',()=>render());
+render();
+</script>
+</body>
+</html>

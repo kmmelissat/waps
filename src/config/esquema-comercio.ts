@@ -29,6 +29,7 @@ const esquemaCategoria = z
   .object({
     codigo,
     nombre: z.string().min(1),
+    icono: z.enum(["celular", "laptop", "tableta", "reloj", "consola", "camara", "bocina", "accesorio"]).optional(),
     rastreo: z.enum(tiposDeRastreo),
     identificador: z
       .object({ etiqueta: z.string().min(1), validacion: z.enum(["imei", "libre"]) })
@@ -99,7 +100,10 @@ export const esquemaConfiguracionComercio = z
     localidad: z.string().min(1),
     zonaHoraria: z.string().min(1),
     marca: esquemaMarca,
-    sucursales: z.array(z.object({ codigo, nombre: z.string().min(1) })).min(1),
+    sucursales: z
+      .array(z.object({ codigo, nombre: z.string().min(1), direccion: z.string().min(1).optional(), horario: z.string().min(1).optional() }))
+      .min(1),
+    contactos: z.array(z.object({ etiqueta: z.string().min(1), telefono: z.string().min(1) })).default([]),
     categorias: z.array(esquemaCategoria).min(1),
     estadosDePedido: esquemaMaquina,
     estadosDeEntrega: esquemaMaquina,

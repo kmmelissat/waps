@@ -13,11 +13,11 @@ export default async function PaginaDeAcceso() {
           <InsigniaDemo />
         </div>
         <div>
-          <h1 className="text-[clamp(38px,8vw,76px)] leading-[1.02] font-light tracking-tighter">Entra a tu panel</h1>
+          <h1 className="text-4xl font-semibold tracking-tight">Entra a tu panel</h1>
           <p className="mt-4 max-w-sm text-base text-muted-foreground lg:text-lg">Existencias por sucursal y pedidos en un solo lugar. Datos de prueba.</p>
         </div>
       </section>
-      <section className="lg:w-full lg:max-w-md lg:rounded-3xl lg:bg-muted lg:p-9">
+      <section className="lg:w-full lg:max-w-md lg:rounded-xl lg:bg-muted lg:p-9">
         <FormularioDeAcceso />
       </section>
     </main>

@@ -86,3 +86,105 @@ export function plazoRestante(creadoEn: Date, ahora: Date, horasParaPagar: numbe
   const restantes = Math.ceil((creadoEn.getTime() + horasParaPagar * 3_600_000 - ahora.getTime()) / 3_600_000);
   return restantes > 0 ? `Vence en ${restantes} h` : "Plazo vencido";
 }
+
+/** Pedidos · Saber si un pedido cancelado lo canceló el sistema al vencer su plazo */
+export function esPedidoVencido(
+  estado: string,
+  cambioACancelado: { readonly de: string | null; readonly usuarioId: string | null } | undefined,
+  reglas: { readonly sinPagar: string; readonly cancelado: string },
+): boolean {
+  return estado === reglas.cancelado && cambioACancelado !== undefined && cambioACancelado.de === reglas.sinPagar && cambioACancelado.usuarioId === null;
+}
+
+/** Pedidos · Decir hace cuánto terminó el plazo para pagar un pedido */
+export function plazoVencidoHace(creadoEn: Date, ahora: Date, horasParaPagar: number): string {
+  const minutos = Math.max(1, Math.floor((ahora.getTime() - creadoEn.getTime() - horasParaPagar * 3_600_000) / 60_000));
+  if (minutos < 60) {
+    return `Venció hace ${minutos} min`;
+  }
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) {
+    return `Venció hace ${horas} h`;
+  }
+  const dias = Math.floor(horas / 24);
+  return `Venció hace ${dias} ${dias === 1 ? "día" : "días"}`;
+}
+
+export interface ProductoDeUnPedido {
+  readonly nombre: string;
+  readonly cantidad: number;
+}
+
+/** Pedidos · Resumir los productos de un pedido con el principal y cuántos más lleva */
+export function resumirProductos(productos: readonly ProductoDeUnPedido[]): string {
+  const [principal, ...otros] = productos;
+  if (principal === undefined) {
+    return "Sin productos";
+  }
+  const nombre = principal.cantidad > 1 ? `${principal.cantidad} × ${principal.nombre}` : principal.nombre;
+  return otros.length === 0 ? nombre : `${nombre} +${otros.length} más`;
+}
+
+export interface ExistenciaPorSucursal {
+  readonly sku: string;
+  readonly producto: string;
+  readonly sucursalId: string;
+  readonly sucursal: string;
+  readonly disponible: number;
+}
+
+export interface SugerenciaDeTraslado {
+  readonly sku: string;
+  readonly producto: string;
+  readonly desde: string;
+  readonly hacia: string;
+  readonly disponibleDesde: number;
+  readonly cantidad: number;
+}
+
+/** Inventario · Sugerir mover producto de una sucursal que tiene de sobra a una que no tiene */
+export function sugerirTraslados(filas: readonly ExistenciaPorSucursal[], umbral: number, maximo: number): SugerenciaDeTraslado[] {
+  const porSku = new Map<string, ExistenciaPorSucursal[]>();
+  for (const fila of filas) {
+    porSku.set(fila.sku, [...(porSku.get(fila.sku) ?? []), fila]);
+  }
+  const sugerencias: SugerenciaDeTraslado[] = [];
+  const sobraMinimo = umbral * 2 + 1;
+  for (const deUnProducto of porSku.values()) {
+    const restante = new Map(deUnProducto.map((fila) => [fila.sucursalId, fila.disponible]));
+    for (const receptora of deUnProducto.filter((fila) => fila.disponible === 0)) {
+      const donante = deUnProducto.reduce<ExistenciaPorSucursal | undefined>(
+        (mejor, fila) => ((restante.get(fila.sucursalId) ?? 0) > (restante.get(mejor?.sucursalId ?? "") ?? -1) ? fila : mejor),
+        undefined,
+      );
+      const disponible = restante.get(donante?.sucursalId ?? "") ?? 0;
+      if (donante === undefined || disponible < sobraMinimo) {
+        continue;
+      }
+      const cantidad = Math.min(3, Math.max(1, Math.floor((disponible - umbral) / 2)));
+      restante.set(donante.sucursalId, disponible - cantidad);
+      sugerencias.push({ sku: receptora.sku, producto: receptora.producto, desde: donante.sucursal, hacia: receptora.sucursal, disponibleDesde: disponible, cantidad });
+    }
+  }
+  return sugerencias.sort((a, b) => b.disponibleDesde - a.disponibleDesde || a.producto.localeCompare(b.producto, "es")).slice(0, maximo);
+}
+
+/** Pedidos · Elegir las reservas cuyo plazo para pagar termina pronto, la más urgente primero */
+export function reservasPorVencer<T extends { readonly creadoEn: Date }>(
+  reservas: readonly T[],
+  ahora: Date,
+  horasParaPagar: number,
+  ventanaEnHoras: number,
+): (T & { readonly horasRestantes: number })[] {
+  return reservas
+    .map((reserva) => ({ ...reserva, horasRestantes: Math.ceil((reserva.creadoEn.getTime() + horasParaPagar * 3_600_000 - ahora.getTime()) / 3_600_000) }))
+    .filter((reserva) => reserva.horasRestantes > 0 && reserva.horasRestantes <= ventanaEnHoras)
+    .sort((a, b) => a.horasRestantes - b.horasRestantes);
+}
+
+/** Pedidos · Mostrar una fecha con día, mes y hora en la zona del comercio */
+export function fechaCorta(fecha: Date, zonaHoraria: string): string {
+  const partes = new Intl.DateTimeFormat("es-SV", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zonaHoraria }).formatToParts(fecha);
+  const valor = (tipo: string) => partes.find((parte) => parte.type === tipo)?.value ?? "";
+  return `${valor("day")} ${valor("month").replace(".", "")} ${valor("hour")}:${valor("minute")}`;
+}

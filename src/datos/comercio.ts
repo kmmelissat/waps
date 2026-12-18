@@ -11,16 +11,36 @@ const esquemaDeAjustes = z
     zonaHoraria: z.string().min(1),
     marca: esquemaMarca,
     reorden: z.object({ reservaPorDefecto: z.number().int().nonnegative() }).loose(),
+    contactos: z.array(z.object({ etiqueta: z.string(), telefono: z.string() })).default([]),
+    categorias: z.array(z.object({ nombre: z.string(), icono: z.string().optional() }).loose()).default([]),
+    sucursales: z
+      .array(z.object({ codigo: z.string(), nombre: z.string(), direccion: z.string().optional(), horario: z.string().optional() }).loose())
+      .default([]),
   })
   .loose();
+
+export interface ContactoDelComercio {
+  readonly etiqueta: string;
+  readonly telefono: string;
+}
+
+export interface DatosDeSucursal {
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly direccion?: string | undefined;
+  readonly horario?: string | undefined;
+}
 
 export interface AjustesDelPanel {
   readonly marca: Marca;
   readonly zonaHoraria: string;
   readonly umbralPorAgotarse: number;
+  readonly contactos: readonly ContactoDelComercio[];
+  readonly sucursales: readonly DatosDeSucursal[];
+  readonly iconosDeCategoria: Readonly<Record<string, string>>;
 }
 
-const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2 };
+const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {} };
 
 /** Configuración · Leer cuántas horas tiene un cliente para pagar antes de que venza su reserva */
 export async function horasParaPagarDelComercio(ejecutor: Ejecutor): Promise<number> {
@@ -41,5 +61,12 @@ export async function ajustesDelPanelDelComercio(ejecutor: Ejecutor): Promise<Aj
   if (!leido.success) {
     return ajustesPorDefecto;
   }
-  return { marca: leido.data.marca, zonaHoraria: leido.data.zonaHoraria, umbralPorAgotarse: leido.data.reorden.reservaPorDefecto };
+  return {
+    marca: leido.data.marca,
+    zonaHoraria: leido.data.zonaHoraria,
+    umbralPorAgotarse: leido.data.reorden.reservaPorDefecto,
+    contactos: leido.data.contactos,
+    sucursales: leido.data.sucursales,
+    iconosDeCategoria: Object.fromEntries(leido.data.categorias.flatMap((c) => (c.icono === undefined ? [] : [[c.nombre, c.icono] as const]))),
+  };
 }

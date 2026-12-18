@@ -65,3 +65,28 @@ export async function consultarExistencias(
     reservada: fila.reservada,
   }));
 }
+
+/** Inventario · Sumar lo que cuesta lo que hay en las sucursales a las que tengo acceso */
+export async function valorEnInventarioACosto(ejecutor: Ejecutor, sucursalesIds: readonly string[] | "todas"): Promise<number> {
+  if (sucursalesIds !== "todas" && sucursalesIds.length === 0) {
+    return 0;
+  }
+  const ids = sucursalesIds === "todas" ? [] : sucursalesIds.map((id) => sql`${id}::uuid`);
+  const deAccesorios = sucursalesIds === "todas" ? sql`true` : sql`e.sucursal_id in (${sql.join(ids, sql`, `)})`;
+  const deEquipos = sucursalesIds === "todas" ? sql`true` : sql`u.sucursal_id in (${sql.join(ids, sql`, `)})`;
+  const resultado = await ejecutor.execute<{ valor: string }>(sql`
+    select (
+      coalesce((select sum(e.cantidad::bigint * p.costo_promedio_centavos)
+                from existencia e
+                join producto p on p.id = e.producto_id
+                join categoria c on c.id = p.categoria_id
+                where c.rastreo = 'por_cantidad' and p.activo and ${deAccesorios}), 0)
+      +
+      coalesce((select sum(u.costo_centavos::bigint)
+                from unidad u
+                join producto p on p.id = u.producto_id
+                where u.estado in ('disponible', 'reservada') and p.activo and ${deEquipos}), 0)
+    )::text as valor
+  `);
+  return Number([...resultado][0]?.valor ?? 0);
+}

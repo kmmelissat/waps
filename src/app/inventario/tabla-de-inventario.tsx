@@ -1,6 +1,7 @@
 "use client";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
+import { IconoDeCategoria, Tarjeta } from "../_componentes/panel/piezas";
 
 interface Sucursal {
   readonly id: string;
@@ -8,42 +9,111 @@ interface Sucursal {
   readonly corto: string;
 }
 
+interface Existencia {
+  readonly disponible: number;
+  readonly reservada: number;
+}
+
 interface Producto {
   readonly sku: string;
   readonly nombre: string;
   readonly categoria: string;
-  readonly porSucursal: Readonly<Record<string, { readonly disponible: number; readonly reservada: number }>>;
+  readonly porSucursal: Readonly<Record<string, Existencia>>;
   readonly disponible: number;
   readonly reservada: number;
 }
 
 interface Datos {
   readonly umbral: number;
+  readonly iconos: Readonly<Record<string, string>>;
   readonly sucursales: readonly Sucursal[];
   readonly productos: readonly Producto[];
 }
 
-function nivel(disponible: number, umbral: number): "cero" | "poco" | "normal" {
+type Nivel = "cero" | "poco" | "normal";
+
+const filtrosDeNivel = [
+  { clave: "todo", etiqueta: "Todo" },
+  { clave: "poco", etiqueta: "Por agotarse" },
+  { clave: "cero", etiqueta: "Agotados" },
+] as const;
+
+function nivelDe(disponible: number, umbral: number): Nivel {
   return disponible === 0 ? "cero" : disponible <= umbral ? "poco" : "normal";
 }
 
-const colorDeNivel = { cero: "bg-muted text-muted-foreground", poco: "bg-[#fcefb6] text-foreground", normal: "text-foreground" } as const;
+const colorDeNivel: Readonly<Record<Nivel, string>> = { cero: "bg-muted text-muted-foreground", poco: "bg-[#fcefb6] text-[#4a3b00]", normal: "text-foreground" };
 
-function Agotado() {
-  return <span className="rounded-full bg-[#ecece9] px-2.5 py-0.5 text-xs font-semibold text-[#4c4d52]">Agotado</span>;
+function Aviso({ nivel }: { readonly nivel: Nivel }) {
+  if (nivel === "normal") {
+    return null;
+  }
+  return nivel === "cero" ? (
+    <span className="rounded-full bg-[#ecece9] px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-[#4c4d52]">Agotado</span>
+  ) : (
+    <span className="rounded-full bg-[#fcefb6] px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-[#4a3b00]">Por agotarse</span>
+  );
 }
 
 export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
+  const unaSola = datos.sucursales.length === 1 ? datos.sucursales[0] : undefined;
+  const [sucursalId, setSucursalId] = useState(unaSola?.id ?? "todas");
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("todas");
+  const [nivel, setNivel] = useState<(typeof filtrosDeNivel)[number]["clave"]>("todo");
+  const [abiertos, setAbiertos] = useState<readonly string[]>([]);
+
+  const sucursalElegida = datos.sucursales.find((s) => s.id === sucursalId);
+  const vista = (producto: Producto): Existencia => (sucursalElegida === undefined ? producto : (producto.porSucursal[sucursalElegida.id] ?? { disponible: 0, reservada: 0 }));
   const categorias = [...new Set(datos.productos.map((producto) => producto.categoria))];
   const texto = busqueda.trim().toLowerCase();
-  const visibles = datos.productos.filter(
-    (producto) => (categoria === "todas" || producto.categoria === categoria) && (texto === "" || `${producto.nombre} ${producto.sku}`.toLowerCase().includes(texto)),
-  );
+  const visibles = datos.productos
+    .filter((producto) => {
+      const { disponible } = vista(producto);
+      return (
+        (categoria === "todas" || producto.categoria === categoria) &&
+        (texto === "" || `${producto.nombre} ${producto.sku}`.toLowerCase().includes(texto)) &&
+        (nivel === "todo" || nivelDe(disponible, datos.umbral) === nivel)
+      );
+    })
+    .sort((a, b) => Number(vista(a).disponible === 0) - Number(vista(b).disponible === 0) || a.nombre.localeCompare(b.nombre, "es"));
+  const hayFiltros = busqueda !== "" || categoria !== "todas" || nivel !== "todo";
+  const quitarFiltros = () => {
+    setBusqueda("");
+    setCategoria("todas");
+    setNivel("todo");
+  };
+  const alternar = (sku: string) => {
+    setAbiertos((actuales) => (actuales.includes(sku) ? actuales.filter((s) => s !== sku) : [...actuales, sku]));
+  };
+  const chip = "min-h-11 rounded-xl border border-border bg-white px-4 text-sm font-semibold transition-colors aria-pressed:bg-foreground aria-pressed:text-background";
+
   return (
     <div>
-      <div className="mt-7 grid gap-3 lg:grid-cols-[340px_1fr] lg:items-center">
+      <div className="mt-7 grid gap-3 lg:grid-cols-[260px_340px] lg:items-center">
+        {unaSola === undefined ? (
+          <label className="relative block">
+            <span className="sr-only">Sucursal</span>
+            <select
+              value={sucursalId}
+              onChange={(evento) => {
+                setSucursalId(evento.target.value);
+                setAbiertos([]);
+              }}
+              className="h-12 w-full appearance-none rounded-xl border border-border bg-white pr-11 pl-5 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <option value="todas">Todas las sucursales</option>
+              {datos.sucursales.map((sucursal) => (
+                <option key={sucursal.id} value={sucursal.id}>
+                  {sucursal.nombre}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" />
+          </label>
+        ) : (
+          <p className="flex h-12 items-center rounded-xl border border-border bg-white px-5 text-sm font-semibold">{unaSola.nombre}</p>
+        )}
         <label className="relative block">
           <span className="sr-only">Buscar producto o SKU</span>
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -54,110 +124,180 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
               setBusqueda(evento.target.value);
             }}
             placeholder="Buscar producto o SKU"
-            className="h-12 w-full rounded-2xl border border-border bg-muted pr-4 pl-12 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-12 w-full rounded-xl border border-border bg-white pr-4 pl-12 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
         </label>
-        <div role="group" aria-label="Categoría" className="flex flex-wrap gap-2">
-          {["todas", ...categorias].map((clave) => (
-            <button
-              key={clave}
-              type="button"
-              aria-pressed={categoria === clave}
-              onClick={() => {
-                setCategoria(clave);
-              }}
-              className="min-h-11 rounded-full bg-muted px-[18px] text-[13.5px] font-semibold transition-colors aria-pressed:bg-foreground aria-pressed:text-background"
-            >
-              {clave === "todas" ? "Todas" : clave}
-            </button>
-          ))}
-        </div>
       </div>
-      <p className="mt-5 mb-1 text-[13px] text-muted-foreground" aria-live="polite">
+      <div role="group" aria-label="Estado de existencias" className="mt-3 flex flex-wrap gap-2">
+        {filtrosDeNivel.map((filtro) => (
+          <button
+            key={filtro.clave}
+            type="button"
+            aria-pressed={nivel === filtro.clave}
+            onClick={() => {
+              setNivel(filtro.clave);
+            }}
+            className={chip}
+          >
+            {filtro.etiqueta}
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label="Categoría" className="mt-2 flex flex-wrap gap-2">
+        {["todas", ...categorias].map((clave) => (
+          <button
+            key={clave}
+            type="button"
+            aria-pressed={categoria === clave}
+            onClick={() => {
+              setCategoria(clave);
+            }}
+            className={chip}
+          >
+            {clave === "todas" ? "Todas las categorías" : clave}
+          </button>
+        ))}
+      </div>
+      <p className="mt-5 mb-3 text-sm text-muted-foreground" aria-live="polite">
         {visibles.length} {visibles.length === 1 ? "producto" : "productos"}
+        {sucursalElegida === undefined ? "" : ` en ${sucursalElegida.nombre}`}
       </p>
       {visibles.length === 0 ? (
-        <div className="py-14 text-center text-muted-foreground">
-          <p className="font-semibold text-foreground">Nada coincide con tu búsqueda</p>
-          <button
-            type="button"
-            onClick={() => {
-              setBusqueda("");
-              setCategoria("todas");
-            }}
-            className="mt-4 inline-flex h-12 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground"
-          >
-            Quitar filtros
-          </button>
-        </div>
+        <Tarjeta className="py-14 text-center text-muted-foreground">
+          <p className="font-semibold text-foreground">{hayFiltros ? "Nada coincide con tu búsqueda" : "No hay productos en esta sucursal todavía."}</p>
+          {hayFiltros ? (
+            <button type="button" onClick={quitarFiltros} className="mt-4 inline-flex h-12 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground">
+              Quitar filtros
+            </button>
+          ) : null}
+        </Tarjeta>
       ) : (
         <>
-          <table className="mt-2 hidden w-full border-collapse lg:table" aria-label="Existencias por producto y sucursal">
-            <thead>
-              <tr className="border-b border-foreground text-[11.5px] tracking-[0.08em] text-muted-foreground uppercase">
-                <th scope="col" className="py-3 pr-2.5 text-left font-semibold">
-                  Producto
-                </th>
-                {datos.sucursales.map((sucursal) => (
-                  <th key={sucursal.id} scope="col" className="px-2.5 py-3 text-right font-semibold">
-                    {sucursal.nombre}
+          <Tarjeta className="hidden !p-2 lg:block">
+            <table className="w-full border-collapse" aria-label={sucursalElegida === undefined ? "Existencias por producto y sucursal" : `Existencias en ${sucursalElegida.nombre}`}>
+              <thead>
+                <tr className="text-xs text-muted-foreground">
+                  <th scope="col" className="px-4 py-3 text-left font-semibold">
+                    Producto
                   </th>
-                ))}
-                <th scope="col" className="px-2.5 py-3 text-right font-semibold">
-                  Total
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.map((producto) => (
-                <tr key={producto.sku} className={`border-b border-border ${producto.disponible === 0 ? "text-muted-foreground" : ""}`}>
-                  <td className="py-4 pr-2.5">
-                    <b className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
-                      {producto.nombre} {producto.disponible === 0 ? <Agotado /> : null}
-                    </b>
-                    <small className="text-[12.5px] text-muted-foreground">
-                      {producto.sku} · {producto.categoria}
-                    </small>
-                  </td>
-                  {datos.sucursales.map((sucursal) => {
-                    const celda = producto.porSucursal[sucursal.id] ?? { disponible: 0, reservada: 0 };
-                    return (
-                      <td key={sucursal.id} className="px-2.5 py-4 text-right text-base tabular-nums">
-                        <span className={`inline-block min-w-7 rounded-full px-2 text-center ${colorDeNivel[nivel(celda.disponible, datos.umbral)]}`}>{celda.disponible}</span>
-                        {celda.reservada > 0 ? <small className="block text-[11px] text-muted-foreground">R {celda.reservada}</small> : null}
-                      </td>
-                    );
-                  })}
-                  <td className="px-2.5 py-4 text-right text-base font-semibold tabular-nums">{producto.disponible}</td>
+                  {sucursalElegida === undefined ? (
+                    datos.sucursales.map((sucursal) => (
+                      <th key={sucursal.id} scope="col" className="px-2.5 py-3 text-right font-semibold">
+                        {sucursal.nombre}
+                      </th>
+                    ))
+                  ) : (
+                    <>
+                      <th scope="col" className="px-3 py-3 text-right font-semibold">
+                        Reservadas
+                      </th>
+                      <th scope="col" className="px-3 py-3 text-left font-semibold">
+                        Estado
+                      </th>
+                    </>
+                  )}
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">
+                    {sucursalElegida === undefined ? "Total" : "Disponible"}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <ul className="lg:hidden" aria-label="Existencias por producto">
-            {visibles.map((producto) => (
-              <li key={producto.sku} className={`border-t border-border py-4 ${producto.disponible === 0 ? "text-muted-foreground" : ""}`}>
-                <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold">
-                  {producto.nombre} {producto.disponible === 0 ? <Agotado /> : null}
-                </h3>
-                <p className="mt-0.5 flex justify-between text-[12.5px] text-muted-foreground">
-                  <span>{producto.sku}</span>
-                  <span>
-                    Total {producto.disponible} · Reserv. {producto.reservada}
-                  </span>
-                </p>
-                <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${datos.sucursales.length}, minmax(0, 1fr))` }}>
-                  {datos.sucursales.map((sucursal) => {
-                    const celda = producto.porSucursal[sucursal.id] ?? { disponible: 0, reservada: 0 };
-                    return (
-                      <span key={sucursal.id} aria-label={`${sucursal.nombre}: ${celda.disponible}`} className={`rounded-xl py-2 text-center text-[17px] leading-tight font-semibold ${nivel(celda.disponible, datos.umbral) === "poco" ? "bg-[#fcefb6] text-foreground" : "bg-muted"} ${celda.disponible === 0 ? "text-muted-foreground" : ""}`}>
-                        <small className="block text-[10px] font-semibold tracking-wide text-muted-foreground">{sucursal.corto}</small>
-                        {celda.disponible}
-                      </span>
-                    );
-                  })}
-                </div>
-              </li>
-            ))}
+              </thead>
+              <tbody>
+                {visibles.map((producto) => {
+                  const { disponible, reservada } = vista(producto);
+                  const nivelDelProducto = nivelDe(disponible, datos.umbral);
+                  return (
+                    <tr key={producto.sku} className={`border-t border-border ${disponible === 0 ? "text-muted-foreground" : ""}`}>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <IconoDeCategoria icono={datos.iconos[producto.categoria]} />
+                          <div>
+                            <b className="block text-sm font-semibold">{producto.nombre}</b>
+                            <small className="text-xs text-muted-foreground">
+                              {producto.sku} · {producto.categoria}
+                            </small>
+                          </div>
+                        </div>
+                      </td>
+                      {sucursalElegida === undefined ? (
+                        datos.sucursales.map((sucursal) => {
+                          const celda = producto.porSucursal[sucursal.id] ?? { disponible: 0, reservada: 0 };
+                          return (
+                            <td key={sucursal.id} className="px-2.5 py-3.5 text-right text-base tabular-nums">
+                              <span className={`inline-block min-w-7 rounded-full px-2 text-center ${colorDeNivel[nivelDe(celda.disponible, datos.umbral)]}`}>{celda.disponible}</span>
+                              {celda.reservada > 0 ? <small className="block text-xs text-muted-foreground">R {celda.reservada}</small> : null}
+                            </td>
+                          );
+                        })
+                      ) : (
+                        <>
+                          <td className="px-3 py-3.5 text-right tabular-nums">{reservada}</td>
+                          <td className="px-3 py-3.5">
+                            <Aviso nivel={nivelDelProducto} />
+                          </td>
+                        </>
+                      )}
+                      <td className="px-4 py-3.5 text-right text-lg font-bold tabular-nums">{disponible}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Tarjeta>
+
+          <ul className="grid gap-3 lg:hidden" aria-label="Existencias por producto">
+            {visibles.map((producto) => {
+              const { disponible, reservada } = vista(producto);
+              const nivelDelProducto = nivelDe(disponible, datos.umbral);
+              const abierto = abiertos.includes(producto.sku);
+              const cabecera = (
+                <>
+                  <IconoDeCategoria icono={datos.iconos[producto.categoria]} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm leading-snug font-semibold">{producto.nombre}</h3>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <span className="truncate">{producto.sku}</span>
+                      <Aviso nivel={nivelDelProducto} />
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <b className="block text-lg font-bold tabular-nums">{disponible}</b>
+                    <span className="text-xs text-muted-foreground">{reservada > 0 ? `${reservada} reserv.` : "disp."}</span>
+                  </div>
+                </>
+              );
+              return (
+                <li key={producto.sku}>
+                  <Tarjeta className={`!p-0 ${disponible === 0 ? "text-muted-foreground" : ""}`}>
+                    {sucursalElegida === undefined ? (
+                      <>
+                        <button type="button" aria-expanded={abierto} onClick={() => { alternar(producto.sku); }} className="flex min-h-16 w-full items-center gap-3 rounded-xl p-4 text-left">
+                          {cabecera}
+                          <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground transition-transform ${abierto ? "rotate-180" : ""}`} />
+                        </button>
+                        {abierto ? (
+                          <ul aria-label={`Desglose de ${producto.nombre}`} className="mx-4 mb-4 border-t border-border pt-2">
+                            {datos.sucursales.map((sucursal) => {
+                              const celda = producto.porSucursal[sucursal.id] ?? { disponible: 0, reservada: 0 };
+                              return (
+                                <li key={sucursal.id} className="flex min-h-9 items-center justify-between gap-3 text-sm">
+                                  <span>{sucursal.nombre}</span>
+                                  <span className="tabular-nums">
+                                    <b className={`inline-block min-w-7 rounded-full px-2 text-center ${colorDeNivel[nivelDe(celda.disponible, datos.umbral)]}`}>{celda.disponible}</b>
+                                    {celda.reservada > 0 ? <small className="ml-2 text-muted-foreground">R {celda.reservada}</small> : null}
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+                      </>
+                    ) : (
+                      <div className="flex min-h-16 items-center gap-3 p-4">{cabecera}</div>
+                    )}
+                  </Tarjeta>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

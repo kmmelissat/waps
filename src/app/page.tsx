@@ -1,6 +1,10 @@
+import { ArrowLeftRight, ChevronRight, Clock, MapPin, Wallet } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { resumenDelPanel } from "@/servidor/acciones/panel";
+import { quienSoy } from "@/servidor/acciones/sesion";
 import { PanelShell } from "./_componentes/panel/panel-shell";
+import { InsigniaDeEstado, Tarjeta, TituloDePagina } from "./_componentes/panel/piezas";
 
 export const dynamic = "force-dynamic";
 
@@ -11,136 +15,244 @@ const fechaDeHoy = () =>
 
 function Cifra({ etiqueta, valor, nota }: { readonly etiqueta: string; readonly valor: string | number; readonly nota: string }) {
   return (
-    <div className="border-b border-border py-5 pr-4 even:border-l even:pl-5 md:border-l md:px-6 md:first:border-l-0 md:first:pl-0">
-      <p className="text-xs font-semibold text-muted-foreground">{etiqueta}</p>
-      <p className="mt-1 text-[38px] leading-tight font-light tracking-tighter">{valor}</p>
-      <p className="text-xs text-muted-foreground">{nota}</p>
+    <Tarjeta className="flex flex-col justify-between gap-3 !p-4 md:!p-5">
+      <p className="text-sm font-semibold text-muted-foreground">{etiqueta}</p>
+      <div>
+        <p className="text-lg font-bold tracking-tight tabular-nums">{valor}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">{nota}</p>
+      </div>
+    </Tarjeta>
+  );
+}
+
+function Encabezado({
+  titulo,
+  subtitulo,
+  enlace,
+  idDelTitulo,
+}: {
+  readonly titulo: string;
+  readonly subtitulo: string;
+  readonly enlace?: { readonly texto: string; readonly ruta: string };
+  readonly idDelTitulo?: string;
+}) {
+  return (
+    <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h2 id={idDelTitulo} className="text-xl font-bold tracking-tight">
+          {titulo}
+        </h2>
+        <p className="text-sm text-muted-foreground">{subtitulo}</p>
+      </div>
+      {enlace === undefined ? null : (
+        <Link href={enlace.ruta} className="inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold text-[#1c68fc]">
+          {enlace.texto}
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </Link>
+      )}
     </div>
   );
 }
 
-function Seccion({ titulo, subtitulo, children }: { readonly titulo: string; readonly subtitulo: string; readonly children: React.ReactNode }) {
-  return (
-    <section className="mt-12">
-      <h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>
-      <p className="mb-5 text-[13px] text-muted-foreground">{subtitulo}</p>
-      {children}
-    </section>
-  );
-}
-
-const colorDeEstado: Readonly<Record<string, string>> = {
-  reservado: "bg-[#fcefb6]",
-  pagado: "bg-[#dce8ff]",
-  preparado: "bg-[#ddf2e8]",
-  entregado: "bg-[#bfe6d2]",
-  cancelado: "bg-[#ecece9] text-[#4c4d52]",
-};
-
 export default async function PaginaDeResumen() {
-  const resultado = await resumenDelPanel({});
+  const [resultado, yo] = await Promise.all([resumenDelPanel({}), quienSoy({})]);
   if (!resultado.ok && resultado.error === "sin_sesion") {
     redirect("/login");
   }
+  const nombre = yo.ok ? (yo.datos.nombre.split(" ")[0] ?? "") : "";
   if (!resultado.ok) {
     return (
       <PanelShell activo="resumen">
-        <h1 className="text-[clamp(34px,6vw,52px)] leading-none font-light tracking-tighter">Resumen</h1>
-        <p className="mt-6 rounded-2xl bg-muted p-4 text-muted-foreground">Tu rol no tiene acceso al inventario.</p>
+        <TituloDePagina sobre={fechaDeHoy()} titulo="Resumen" />
+        <p className="mt-6 rounded-xl bg-white p-4 text-muted-foreground">Tu rol no tiene acceso al panel.</p>
       </PanelShell>
     );
   }
   const r = resultado.datos;
   return (
     <PanelShell activo="resumen">
-      <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">{fechaDeHoy()}</p>
-      <h1 className="mt-1.5 text-[clamp(34px,6vw,52px)] leading-none font-light tracking-tighter">Resumen</h1>
-      <p className="mt-2 text-muted-foreground">Datos de prueba, inventados para el demo</p>
+      <TituloDePagina sobre={fechaDeHoy()} titulo="Resumen" texto={`${nombre === "" ? "Hola" : `Hola, ${nombre}`}. Así va tu tienda hoy. Datos de prueba, inventados para el demo.`} />
 
-      <div className="mt-8 grid grid-cols-2 border-t border-border md:grid-cols-4">
-        <Cifra
-          etiqueta="Ventas del mes"
-          valor={r.ventas.mes}
-          nota={r.ventas.variacion === null ? "Sin ventas comparables del mes pasado" : `${r.ventas.variacion >= 0 ? "+" : ""}${r.ventas.variacion} % frente al mes pasado`}
-        />
-        <Cifra etiqueta="Pedidos por pagar" valor={r.pedidosPorPagar} nota="Reservados sin pagar" />
-        <Cifra etiqueta="Unidades disponibles" valor={r.unidades.toLocaleString("en-US")} nota={`${r.reservadas} reservadas`} />
-        <Cifra etiqueta="Por agotarse" valor={r.porAgotarse} nota={`Quedan ${r.umbral} o menos · ${r.agotados} sin existencias`} />
-      </div>
-
-      <div className="lg:grid lg:grid-cols-[1.25fr_1fr] lg:gap-x-20">
-        <Seccion titulo="Ventas de la semana" subtitulo={`Total de los últimos 7 días: ${r.ventas.semana}`}>
-          <ol className="flex h-52 items-end gap-2.5 pt-6" aria-label="Ventas por día">
+      <div className="mt-7 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Tarjeta oscura className="flex flex-col">
+          <p className="text-sm font-semibold text-white/70">Ventas del mes</p>
+          <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{r.ventas.mes}</p>
+          <p className="mt-2 text-sm text-white/70">
+            {r.ventas.variacion === null
+              ? `Sin ventas del ${r.ventas.periodoComparado} para comparar`
+              : `${r.ventas.variacion >= 0 ? "+" : ""}${r.ventas.variacion} % frente al ${r.ventas.periodoComparado}`}
+          </p>
+          <div className="mt-6 flex items-baseline justify-between text-sm">
+            <b className="font-semibold">Últimos 7 días</b>
+            <span className="text-white/70">{r.ventas.semana}</span>
+          </div>
+          <ol className="mt-3 flex h-44 items-end gap-2" aria-label="Ventas por día">
             {r.ventas.dias.map((dia) => (
-              <li key={dia.dia} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2 text-xs text-muted-foreground" title={dia.total}>
-                <span className="text-[11px] font-semibold text-foreground">{dia.corto}</span>
-                <span className={`block w-full max-w-11 rounded-t-[10px] rounded-b-sm ${dia.esHoy ? "bg-primary" : "bg-[#e6e6e3]"}`} style={{ height: `${dia.altura}%` }} />
+              <li key={dia.dia} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 text-xs text-white/70" title={dia.total}>
+                <span className="text-xs font-semibold text-white">{dia.corto}</span>
+                <span className={`block w-full max-w-10 rounded-t-xl rounded-b-md ${dia.esHoy ? "bg-primary" : "bg-white/20"}`} style={{ height: `${dia.altura}%` }} />
                 {dia.etiqueta}
               </li>
             ))}
           </ol>
-        </Seccion>
+        </Tarjeta>
 
-        <Seccion titulo="Pedidos recientes" subtitulo="Los más nuevos primero">
+        <div className="grid grid-cols-2 gap-4">
+          <Cifra etiqueta="Pedidos por pagar" valor={r.pedidosPorPagar} nota="Reservados sin pagar" />
+          <Cifra etiqueta="Valor en inventario" valor={r.valorEnInventario} nota={`A costo · ${r.unidades.toLocaleString("en-US")} unidades`} />
+          <Cifra etiqueta="Por agotarse" valor={r.porAgotarse} nota={`Quedan ${r.umbral} o menos`} />
+          <Cifra etiqueta="Sin existencias" valor={r.agotados} nota="Productos agotados" />
+        </div>
+      </div>
+
+      <section className="mt-9" aria-labelledby="que-hacer-hoy">
+        <Encabezado titulo="Qué hacer hoy" subtitulo="Lo que conviene atender antes de cerrar el día" idDelTitulo="que-hacer-hoy" />
+        <Tarjeta>
+          {r.hoy.porVencer.length === 0 && r.hoy.porPagar === 0 && r.hoy.traslados.length === 0 ? (
+            <p className="py-4 text-center text-muted-foreground">Todo en orden por hoy.</p>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-bold">
+                  <Clock aria-hidden="true" className="size-4 text-[#b4472b]" />
+                  Reservas por vencer
+                </h3>
+                {r.hoy.porVencer.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted-foreground">Ninguna vence en las próximas {r.hoy.horasDeAviso} h.</p>
+                ) : (
+                  <ul className="mt-2" aria-label="Reservas por vencer">
+                    {r.hoy.porVencer.map((reserva) => (
+                      <li key={reserva.id} className="not-first:border-t not-first:border-border">
+                        <Link href={`/pedidos/${reserva.id}`} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                          <span className="min-w-0">
+                            <b className="block truncate text-sm font-semibold">{reserva.cliente}</b>
+                            <span className="text-xs text-muted-foreground">
+                              {reserva.codigo} · {reserva.plazo}
+                            </span>
+                          </span>
+                          <b className="shrink-0 text-sm tabular-nums">{reserva.total}</b>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-bold">
+                  <Wallet aria-hidden="true" className="size-4 text-[#1c68fc]" />
+                  Pedidos por pagar
+                </h3>
+                {r.hoy.porPagar === 0 ? (
+                  <p className="mt-2 text-sm text-muted-foreground">No hay pedidos esperando pago.</p>
+                ) : (
+                  <>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {r.hoy.porPagar} {r.hoy.porPagar === 1 ? "pedido espera" : "pedidos esperan"} el pago del cliente.
+                    </p>
+                    <Link href="/pedidos?estado=por-pagar" className="mt-2 inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold text-[#1c68fc]">
+                      Ver pedidos por pagar
+                      <ChevronRight aria-hidden="true" className="size-4" />
+                    </Link>
+                  </>
+                )}
+              </div>
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-bold">
+                  <ArrowLeftRight aria-hidden="true" className="size-4 text-[#2f9e6b]" />
+                  Traslados sugeridos
+                </h3>
+                {r.hoy.traslados.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted-foreground">Ninguna sucursal se quedó sin lo que otra tiene de sobra.</p>
+                ) : (
+                  <ul className="mt-2 grid gap-2.5" aria-label="Traslados sugeridos">
+                    {r.hoy.traslados.map((traslado) => (
+                      <li key={traslado.sku} className="text-sm leading-snug">
+                        {traslado.texto}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </Tarjeta>
+      </section>
+
+      <div className="mt-9 grid grid-cols-[minmax(0,1fr)] gap-9 lg:grid-cols-[1.25fr_1fr]">
+        <section>
+          <Encabezado titulo="Pedidos recientes" subtitulo="Los más nuevos primero" enlace={{ texto: "Ver todos", ruta: "/pedidos" }} />
           {r.recientes.length === 0 ? (
-            <p className="rounded-2xl bg-muted p-4 text-muted-foreground">Aún no hay pedidos.</p>
+            <p className="rounded-xl bg-white p-4 text-muted-foreground">Aún no hay pedidos.</p>
           ) : (
-            <ul aria-label="Pedidos recientes" className="border-b border-border">
-              {r.recientes.map((pedido) => (
-                <li key={pedido.codigo} className="flex min-h-14 items-center justify-between gap-3 border-t border-border py-3.5">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">
-                      {pedido.codigo} · {pedido.cliente}
-                    </p>
-                    <p className="text-[12.5px] text-muted-foreground">
-                      {pedido.sucursal} · {pedido.detalle}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <b>{pedido.total}</b>
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${colorDeEstado[pedido.estado] ?? "bg-muted"}`}>{pedido.etiqueta}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <Tarjeta className="!p-2">
+              <ul aria-label="Pedidos recientes">
+                {r.recientes.map((pedido) => (
+                  <li key={pedido.id} className="[&:not(:first-child)]:border-t [&:not(:first-child)]:border-border">
+                    <Link href={`/pedidos/${pedido.id}`} className="flex min-h-16 items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-muted">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{pedido.cliente}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {pedido.codigo} · {pedido.sucursal} · {pedido.detalle}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <b className="tabular-nums">{pedido.total}</b>
+                        <InsigniaDeEstado estado={pedido.estado} etiqueta={pedido.etiqueta} />
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Tarjeta>
           )}
-        </Seccion>
-      </div>
+        </section>
 
-      <div className="lg:grid lg:grid-cols-[1.25fr_1fr] lg:gap-x-20">
-        <Seccion titulo="Por reponer" subtitulo="Lo que menos queda entre todas las sucursales">
+        <section>
+          <Encabezado titulo="Por reponer" subtitulo="Lo que menos queda entre todas las sucursales" enlace={{ texto: "Inventario", ruta: "/inventario" }} />
           {r.porReponer.length === 0 ? (
-            <p className="rounded-2xl bg-muted p-4 text-muted-foreground">Nada se está agotando.</p>
+            <p className="rounded-xl bg-white p-4 text-muted-foreground">Nada se está agotando.</p>
           ) : (
-            <ul aria-label="Por reponer">
-              {r.porReponer.map((producto) => (
-                <li key={producto.sku} className="grid grid-cols-[1fr_auto] gap-x-3 border-t border-border py-3.5">
-                  <b className="font-semibold">{producto.nombre}</b>
-                  <b>{producto.disponible === 0 ? "Agotado" : `${producto.disponible} u.`}</b>
-                  <span className="text-[12.5px] text-muted-foreground">{producto.sku}</span>
-                  <span className="col-span-2 mt-1.5 h-1 overflow-hidden rounded-sm bg-muted" aria-hidden="true">
-                    <span className="block h-full rounded-sm bg-primary" style={{ width: `${producto.nivel}%` }} />
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <Tarjeta>
+              <ul aria-label="Por reponer">
+                {r.porReponer.map((producto) => (
+                  <li key={producto.sku} className="grid grid-cols-[1fr_auto] gap-x-3 py-3 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-border">
+                    <b className="font-semibold">{producto.nombre}</b>
+                    <b className="tabular-nums">{producto.disponible === 0 ? "Agotado" : `${producto.disponible} u.`}</b>
+                    <span className="text-xs text-muted-foreground">{producto.sku}</span>
+                  </li>
+                ))}
+              </ul>
+            </Tarjeta>
           )}
-        </Seccion>
-
-        <Seccion titulo="Unidades por sucursal" subtitulo="Disponibles hoy">
-          <ul aria-label="Unidades por sucursal">
-            {r.porSucursal.map((sucursal) => (
-              <li key={sucursal.id} className="grid min-h-11 grid-cols-[110px_1fr_44px] items-center gap-3 border-t border-border py-2.5 text-sm">
-                <span>{sucursal.nombre}</span>
-                <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-foreground" style={{ width: `${sucursal.nivel}%` }} />
-                </span>
-                <b className="text-right">{sucursal.unidades}</b>
-              </li>
-            ))}
-          </ul>
-        </Seccion>
+        </section>
       </div>
+
+      <section className="mt-9">
+        <Encabezado titulo="Sucursales" subtitulo="Unidades disponibles hoy" />
+        <ul aria-label="Unidades por sucursal" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {r.porSucursal.map((sucursal) => (
+            <li key={sucursal.id}>
+              <Tarjeta className="flex h-full flex-col gap-3 !p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{sucursal.nombre}</p>
+                    {sucursal.direccion === null ? null : (
+                      <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                        <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
+                        {sucursal.direccion}
+                      </p>
+                    )}
+                  </div>
+                  <b className="text-lg font-bold tabular-nums">{sucursal.unidades}</b>
+                </div>
+                <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <span className="block h-full rounded-full bg-primary" style={{ width: `${sucursal.nivel}%` }} />
+                </span>
+              </Tarjeta>
+            </li>
+          ))}
+        </ul>
+      </section>
     </PanelShell>
   );
 }

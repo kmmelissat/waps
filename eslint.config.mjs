@@ -24,7 +24,7 @@ const librerias = ["react", "react-dom", "react/*", "next", "next/*", "next-auth
 const entradaSalida = ["drizzle-orm", "drizzle-orm/*", "postgres", "node:*", "fs", "path", "child_process"];
 
 export default defineConfig(
-  { ignores: [".next/**", "node_modules/**", "drizzle/**", "evidencia/**", "next-env.d.ts", ".playwright-browsers/**", "test-results/**", "playwright-report/**"] },
+  { ignores: [".next/**", "node_modules/**", "drizzle/**", "evidencia/**", "docs/propuestas/**", "next-env.d.ts", ".playwright-browsers/**", "test-results/**", "playwright-report/**"] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

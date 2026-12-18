@@ -13,6 +13,7 @@ export interface VentaDelDia {
 export interface ResumenDeVentas {
   readonly mes: number;
   readonly mesAnteriorMismosDias: number | null;
+  readonly periodoComparado: { readonly mes: string; readonly hastaDia: number };
   readonly porDia: readonly VentaDelDia[];
 }
 
@@ -52,6 +53,7 @@ export function resumirVentas(ventas: readonly VentaPagada[], ahora: Date, zonaH
   return {
     mes: delMes,
     mesAnteriorMismosDias: delAnterior > 0 ? delAnterior : null,
+    periodoComparado: { mes: anterior, hastaDia: Number(numeroDeDia) },
     porDia: dias.map((dia) => ({ dia, total: diaDe.get(dia) ?? 0 })),
   };
 }

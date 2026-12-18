@@ -86,6 +86,15 @@ export const marcaNeutra = {
   colorAcento: "#F4F4F2",
 } as const;
 
+export const textosNeutrosDeLaTienda = {
+  titulo: "Encuentra lo que buscas",
+  subtitulo: "Productos con existencias reales por sucursal. Compra sin crear una cuenta.",
+} as const;
+
+export const esquemaTextosDeLaTienda = z
+  .object({ titulo: z.string().min(1), subtitulo: z.string().min(1) })
+  .default({ ...textosNeutrosDeLaTienda });
+
 export const horasParaPagarPorDefecto = 48;
 
 export const esquemaReservas = z
@@ -103,6 +112,7 @@ export const esquemaConfiguracionComercio = z
     localidad: z.string().min(1),
     zonaHoraria: z.string().min(1),
     marca: esquemaMarca,
+    tienda: esquemaTextosDeLaTienda,
     sucursales: z
       .array(z.object({ codigo, nombre: z.string().min(1), direccion: z.string().min(1).optional(), horario: z.string().min(1).optional() }))
       .min(1),

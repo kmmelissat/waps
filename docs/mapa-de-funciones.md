@@ -137,6 +137,21 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 |---|---|---|
 | Decidir si una acción empeoró respecto a su línea base | `empeoroElTiempo` | [src/dominio/tiempos.ts](../src/dominio/tiempos.ts) |
 
+## Tienda
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Decir si un producto está disponible hoy, en la sucursal elegida o en otra | `disponibilidadDeProducto` | [src/dominio/tienda.ts](../src/dominio/tienda.ts) |
+| Elegir los productos destacados del inicio, de categorías distintas primero | `elegirDestacados` | [src/dominio/tienda.ts](../src/dominio/tienda.ts) |
+| Ver el título y el subtítulo de la portada, sin iniciar sesión | `portadaDeLaTienda` | [src/servidor/acciones/tienda.ts](../src/servidor/acciones/tienda.ts) |
+| Ver las categorías con cuántos productos tienen y cuántos hay hoy | `listarCategoriasDeCatalogo` | [src/datos/inventario/catalogo.ts](../src/datos/inventario/catalogo.ts) |
+| Ver las categorías con sus productos, sin iniciar sesión | `categoriasDeLaTienda` | [src/servidor/acciones/tienda.ts](../src/servidor/acciones/tienda.ts) |
+| Ver las sucursales con su dirección y horario, sin iniciar sesión | `sucursalesDeLaTienda` | [src/servidor/acciones/tienda.ts](../src/servidor/acciones/tienda.ts) |
+| Ver los productos con existencias hoy, los más caros primero | `listarDisponiblesHoy` | [src/datos/inventario/catalogo.ts](../src/datos/inventario/catalogo.ts) |
+| Ver los productos destacados del inicio, sin iniciar sesión | `destacadosDeLaTienda` | [src/servidor/acciones/tienda.ts](../src/servidor/acciones/tienda.ts) |
+| Ver una parte de los productos de una categoría, con su disponibilidad | `listarCatalogo` | [src/datos/inventario/catalogo.ts](../src/datos/inventario/catalogo.ts) |
+| Ver una parte de los productos de una categoría, sin iniciar sesión | `catalogoDeLaTienda` | [src/servidor/acciones/tienda.ts](../src/servidor/acciones/tienda.ts) |
+
 ## Ventas
 
 | Lo que hace la persona | Función | Archivo |

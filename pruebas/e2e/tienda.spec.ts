@@ -71,5 +71,70 @@ for (const ancho of anchos) {
         if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
       }
     });
+
+    test("el inicio muestra la portada de la configuración, las categorías y cuatro productos de hoy", async ({ page }) => {
+      await page.goto("/tienda");
+      await expect(page.getByRole("heading", { level: 1, name: "Tu próximo celular, sin vueltas." })).toBeVisible();
+      const categorias = page.getByRole("list", { name: "Categorías" });
+      await expect(categorias.getByRole("link", { name: /Celulares/ })).toBeVisible();
+      expect(await categorias.getByRole("link").count()).toBeGreaterThanOrEqual(6);
+      const destacados = page.getByRole("list", { name: "Disponible hoy" }).getByRole("listitem");
+      await expect(destacados).toHaveCount(4);
+      for (const tarjeta of await destacados.all()) {
+        await expect(tarjeta).toContainText(/\$\d/);
+        await expect(tarjeta).toContainText("Disponible hoy");
+      }
+      await sinScrollHorizontal(page);
+      if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
+      await page.screenshot({ path: `evidencia/tienda-${ancho}-inicio-catalogo.png`, fullPage: true });
+      await page.getByRole("link", { name: "Ver categorías" }).click();
+      await expect(page).toHaveURL(/\/tienda\/categorias$/);
+    });
+
+    test("una categoría solo muestra lo suyo, filtra de verdad por sucursal y carga de 12 en 12", async ({ page }) => {
+      await page.goto("/tienda/categorias");
+      await page.getByRole("link", { name: /Celulares/ }).click();
+      await expect(page).toHaveURL(/\/tienda\/categoria\/equipos$/);
+      await expect(page.getByRole("heading", { level: 1, name: "Celulares" })).toBeVisible();
+      await expect(page.getByText("10 productos")).toBeVisible();
+      const productos = page.getByRole("list", { name: "Productos" }).getByRole("listitem");
+      await expect(productos).toHaveCount(10);
+      await expect(productos.filter({ hasText: "iPhone 16 128 GB" })).toHaveCount(1);
+      await expect(productos.filter({ hasText: "AirPods" })).toHaveCount(0);
+      for (const tarjeta of await productos.all()) {
+        await expect(tarjeta.getByRole("img", { name: /^Foto pendiente de / })).toBeVisible();
+      }
+      await sinScrollHorizontal(page);
+      if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
+      await page.screenshot({ path: `evidencia/tienda-${ancho}-categoria.png`, fullPage: true });
+
+      await page.getByLabel("Sucursal").selectOption({ label: "Santa Tecla" });
+      await page.getByRole("button", { name: "Aplicar" }).click();
+      await expect(page).toHaveURL(/sucursal=/);
+      await expect(productos.filter({ hasText: "iPhone 16 128 GB" })).toContainText("En otra sucursal");
+      await expect(productos.filter({ hasText: "Hoy en tu sucursal" }).first()).toBeVisible();
+
+      await page.getByLabel("Solo disponible hoy").check();
+      await page.getByRole("button", { name: "Aplicar" }).click();
+      await expect(page).toHaveURL(/hoy=1/);
+      await expect(productos.filter({ hasText: "iPhone 16 128 GB" })).toHaveCount(0);
+      expect(await productos.count()).toBeGreaterThan(0);
+      expect(await productos.count()).toBeLessThan(10);
+      await expect(page.getByText("En otra sucursal")).toHaveCount(0);
+      await page.screenshot({ path: `evidencia/tienda-${ancho}-categoria-filtrada.png`, fullPage: true });
+
+      await page.goto("/tienda/categoria/accesorios");
+      await expect(productos).toHaveCount(12);
+      await page.getByRole("button", { name: "Ver más" }).click();
+      await expect(productos).toHaveCount(19);
+      await expect(page.getByRole("button", { name: "Ver más" })).toHaveCount(0);
+      await sinScrollHorizontal(page);
+      if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
+    });
+
+    test("una categoría que no existe responde 404", async ({ page }) => {
+      const respuesta = await page.goto("/tienda/categoria/no_existe");
+      expect(respuesta?.status()).toBe(404);
+    });
   });
 }

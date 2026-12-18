@@ -11,6 +11,10 @@ export const configuracionComercioFicticio = esquemaConfiguracionComercio.parse(
     textoSobrePrimario: "#FFFFFF",
     colorAcento: "#DCE8FF",
   },
+  tienda: {
+    titulo: "Casa para toda la temporada.",
+    subtitulo: "Existencias del día en cada local, y tu pedido reservado al instante.",
+  },
   contactos: [],
   sucursales: [
     { codigo: "puerto", nombre: "Puerto" },

@@ -93,6 +93,17 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Pruebas de pantalla: `pruebas/e2e/tienda.spec.ts` a 375 y 1280 px (pública, "Demo", `--primary` de la marca, navegación correcta por ancho, sin scroll horizontal, 44 px a 375 px). Capturas `evidencia/tienda-375-inicio.png` y `evidencia/tienda-1280-inicio.png`.
 - `npm run check` en verde (11/11), 389 pruebas y 21 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Sin comprobar: que la tienda se vea bien con la marca del comercio ficticio en el navegador (solo se prueba su contraste y que la acción devuelva sus valores).
+- Commit local: `0b3c603`. `npm run typecheck` ahora corre `next typegen` antes de `tsc`.
+
+## Paso 5, sub-paso 2: catálogo (18/12/2026, sin commit)
+- Acciones públicas, sin sesión (`src/servidor/acciones/tienda.ts`): `portadaDeLaTienda`, `categoriasDeLaTienda`, `sucursalesDeLaTienda`, `catalogoDeLaTienda` y `destacadosDeLaTienda`. Consultas en `src/datos/inventario/catalogo.ts`; reglas puras en `src/dominio/tienda.ts` (disponibilidad y destacados); textos y tamaños en `src/config/tienda.ts` (12 productos por parte, 4 destacados).
+- Disponibilidad: "Disponible hoy" sin sucursal elegida; con sucursal, "Hoy en tu sucursal", "En otra sucursal" o "Agotado". Lo reservado no cuenta como disponible y el vencimiento corre antes de leer. "Solo disponible hoy" filtra de verdad (por sucursal si hay una elegida). El servidor entrega el precio ya formateado.
+- Pantallas: Inicio (`/tienda`: portada, categorías, 4 productos de hoy y franja de confianza), Categorías (`/tienda/categorias`) y Categoría (`/tienda/categoria/[codigo]`, filtros por sucursal y "Solo disponible hoy" con un formulario simple, "Ver más" de 12 en 12, estados vacío y de falla, 404 si no existe). Foto: marcador rotulado "Foto pendiente" con el ícono de la categoría.
+- La portada sale de la configuración: bloque nuevo `tienda` (`titulo`, `subtitulo`) en `esquemaConfiguracionComercio`, con valores neutros por defecto; la tienda de ejemplo y el comercio ficticio tienen textos distintos. No hace falta migración (es JSON de la configuración que se guarda al sembrar).
+- Pruebas: `catalogo-publico.test.ts` (12: categorías, una categoría solo muestra lo suyo, inactivos, filtro por sucursal, otra sucursal y agotado, reservado y vencimiento, paginación de 31 productos sin repetir ni saltar, destacados, sucursales), `tienda.test.ts` del dominio (5), portada en `marca-del-comercio.test.ts` y 6 flujos nuevos de Playwright (inicio, categoría con filtro y "Ver más", 404) a 375 y 1280 px. Capturas `evidencia/tienda-{375,1280}-inicio-catalogo.png`, `-categoria.png` y `-categoria-filtrada.png`.
+- `npm run check` en verde (11/11), 409 pruebas y 27 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Diferencias con `docs/diseno-tienda.md`: los filtros son un formulario en la página y no una hoja desde abajo; no hay precio de oferta, cuotas, Like New ni variantes (el inventario no trae esos datos); las tarjetas aún no llevan a la ficha (sub-paso 3). El botón de la portada lleva a "Categorías" y no a una categoría fija, para no escribir una categoría de Waps en el código.
+- Sin comprobar: el límite de intentos de las acciones públicas; lo dejé para el sub-paso 5, donde hay escrituras.
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { esquemaMarca, esquemaReservas, horasParaPagarPorDefecto, marcaNeutra } from "@/config/esquema-comercio";
+import { esquemaMarca, esquemaReservas, esquemaTextosDeLaTienda, horasParaPagarPorDefecto, marcaNeutra, textosNeutrosDeLaTienda } from "@/config/esquema-comercio";
 import type { Marca } from "@/dominio/marca";
 import type { Ejecutor } from "./cliente";
 import { comercio } from "./esquema";
@@ -10,6 +10,7 @@ const esquemaDeAjustes = z
   .object({
     zonaHoraria: z.string().min(1),
     marca: esquemaMarca,
+    tienda: esquemaTextosDeLaTienda,
     reorden: z.object({ reservaPorDefecto: z.number().int().nonnegative() }).loose(),
     contactos: z.array(z.object({ etiqueta: z.string(), telefono: z.string() })).default([]),
     categorias: z.array(z.object({ nombre: z.string(), icono: z.string().optional() }).loose()).default([]),
@@ -33,6 +34,7 @@ export interface DatosDeSucursal {
 
 export interface AjustesDelPanel {
   readonly marca: Marca;
+  readonly tienda: { readonly titulo: string; readonly subtitulo: string };
   readonly zonaHoraria: string;
   readonly umbralPorAgotarse: number;
   readonly contactos: readonly ContactoDelComercio[];
@@ -40,7 +42,7 @@ export interface AjustesDelPanel {
   readonly iconosDeCategoria: Readonly<Record<string, string>>;
 }
 
-const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {} };
+const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, tienda: textosNeutrosDeLaTienda, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {} };
 
 /** Configuración · Leer cuántas horas tiene un cliente para pagar antes de que venza su reserva */
 export async function horasParaPagarDelComercio(ejecutor: Ejecutor): Promise<number> {
@@ -63,6 +65,7 @@ export async function ajustesDelPanelDelComercio(ejecutor: Ejecutor): Promise<Aj
   }
   return {
     marca: leido.data.marca,
+    tienda: leido.data.tienda,
     zonaHoraria: leido.data.zonaHoraria,
     umbralPorAgotarse: leido.data.reorden.reservaPorDefecto,
     contactos: leido.data.contactos,

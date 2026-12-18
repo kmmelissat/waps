@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { configuracionComercioFicticio } from "@/config/comercio-ficticio";
-import type { ConfiguracionComercio } from "@/config/esquema-comercio";
+import { textosNeutrosDeLaTienda, type ConfiguracionComercio } from "@/config/esquema-comercio";
 import { configuracionTiendaCelulares } from "@/config/tienda-celulares";
 import { comercio } from "@/datos/esquema";
 import { conectarBasePrueba, limpiarBase } from "../ayudas/base";
@@ -9,6 +9,7 @@ vi.mock("@/servidor/sesion", () => ({ sesionActual: () => Promise.resolve(null) 
 vi.mock("@/servidor/auth", () => ({ signIn: vi.fn(), signOut: vi.fn(), auth: vi.fn(), handlers: {} }));
 
 const { marcaDelComercio, contactosDelComercio } = await import("@/servidor/acciones/panel");
+const { portadaDeLaTienda } = await import("@/servidor/acciones/tienda");
 const { db, sql: conexion } = conectarBasePrueba();
 
 beforeEach(async () => {
@@ -48,5 +49,20 @@ describe("la tienda pública lee la marca de la configuración del comercio, sin
   it("sin configuración guardada usa la marca neutra y no la de ningún comercio", async () => {
     const marca = await marcaDelComercio({});
     expect(marca.ok && marca.datos.nombreVisible).toBe("Comercio");
+  });
+
+  it.each([
+    ["la tienda de ejemplo", configuracionTiendaCelulares],
+    ["el comercio ficticio", configuracionComercioFicticio],
+  ] as const)("la portada de %s sale de su configuración y son textos distintos", async (_nombre, configuracion) => {
+    await guardar(configuracion);
+    const portada = await portadaDeLaTienda({});
+    expect(portada.ok && portada.datos).toEqual(configuracion.tienda);
+    expect(configuracionTiendaCelulares.tienda).not.toEqual(configuracionComercioFicticio.tienda);
+  });
+
+  it("sin configuración guardada la portada es neutra", async () => {
+    const portada = await portadaDeLaTienda({});
+    expect(portada.ok && portada.datos).toEqual(textosNeutrosDeLaTienda);
   });
 });

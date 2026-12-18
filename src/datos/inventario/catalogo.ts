@@ -1,0 +1,152 @@
+import { sql } from "drizzle-orm";
+import type { Ejecutor } from "../cliente";
+import { vencerPedidosSegunPlazoDelComercio } from "../pedidos/vencer-sin-pagar";
+
+export interface CategoriaDeCatalogo {
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly productos: number;
+  readonly disponibles: number;
+}
+
+export interface ProductoDeCatalogo {
+  readonly id: string;
+  readonly sku: string;
+  readonly nombre: string;
+  readonly categoria: string;
+  readonly precioCentavos: number;
+  readonly total: number;
+  readonly enSucursal: number | null;
+}
+
+export interface FiltroDeCatalogo {
+  readonly categoria: string;
+  readonly sucursalId?: string | undefined;
+  readonly soloDisponibleHoy: boolean;
+  readonly despuesDe?: { readonly nombre: string; readonly id: string } | undefined;
+  readonly limite: number;
+}
+
+export interface ParteDeCatalogo {
+  readonly categoria: { readonly codigo: string; readonly nombre: string };
+  readonly total: number;
+  readonly productos: readonly ProductoDeCatalogo[];
+  readonly hayMas: boolean;
+}
+
+const existenciasDeHoy = sql`
+  select e.producto_id, e.sucursal_id, (e.cantidad - e.reservada)::int as disponible
+  from existencia e
+  join producto pe on pe.id = e.producto_id
+  join categoria ce on ce.id = pe.categoria_id and ce.rastreo = 'por_cantidad'
+  where e.cantidad - e.reservada > 0
+  union all
+  select u.producto_id, u.sucursal_id, count(*)::int as disponible
+  from unidad u
+  where u.estado = 'disponible'
+  group by u.producto_id, u.sucursal_id
+`;
+
+function porProducto(sucursalId: string | undefined) {
+  const sucursal = sucursalId === undefined ? sql`null::uuid` : sql`${sucursalId}::uuid`;
+  return sql`
+    select producto_id,
+           sum(disponible)::int as total,
+           coalesce(sum(disponible) filter (where sucursal_id = ${sucursal}), 0)::int as en_sucursal
+    from (${existenciasDeHoy}) existencias_de_hoy
+    group by producto_id
+  `;
+}
+
+/** Tienda · Ver las categorías con cuántos productos tienen y cuántos hay hoy */
+export async function listarCategoriasDeCatalogo(ejecutor: Ejecutor, ahora: Date): Promise<CategoriaDeCatalogo[]> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const filas = await ejecutor.execute<{ codigo: string; nombre: string; productos: number; disponibles: number }>(sql`
+    select c.codigo, c.nombre,
+           count(p.id)::int as productos,
+           count(pp.producto_id)::int as disponibles
+    from categoria c
+    left join producto p on p.categoria_id = c.id and p.activo
+    left join (${porProducto(undefined)}) pp on pp.producto_id = p.id
+    group by c.id
+    order by c.nombre
+  `);
+  return [...filas].map((fila) => ({ codigo: fila.codigo, nombre: fila.nombre, productos: fila.productos, disponibles: fila.disponibles }));
+}
+
+type FilaDeProducto = {
+  id: string;
+  sku: string;
+  nombre: string;
+  categoria: string;
+  precio: number;
+  total: number;
+  en_sucursal: number;
+};
+
+function aProducto(fila: FilaDeProducto, conSucursal: boolean): ProductoDeCatalogo {
+  return {
+    id: fila.id,
+    sku: fila.sku,
+    nombre: fila.nombre,
+    categoria: fila.categoria,
+    precioCentavos: fila.precio,
+    total: fila.total,
+    enSucursal: conSucursal ? fila.en_sucursal : null,
+  };
+}
+
+/** Tienda · Ver una parte de los productos de una categoría, con su disponibilidad */
+export async function listarCatalogo(ejecutor: Ejecutor, filtro: FiltroDeCatalogo, ahora: Date): Promise<ParteDeCatalogo | null> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const [categoria] = [
+    ...(await ejecutor.execute<{ codigo: string; nombre: string }>(sql`select codigo, nombre from categoria where codigo = ${filtro.categoria}`)),
+  ];
+  if (categoria === undefined) {
+    return null;
+  }
+  const conSucursal = filtro.sucursalId !== undefined;
+  const soloHoy = !filtro.soloDisponibleHoy
+    ? sql`true`
+    : conSucursal
+      ? sql`coalesce(pp.en_sucursal, 0) > 0`
+      : sql`coalesce(pp.total, 0) > 0`;
+  const desde = sql`
+    from producto p
+    join categoria c on c.id = p.categoria_id
+    left join (${porProducto(filtro.sucursalId)}) pp on pp.producto_id = p.id
+    where c.codigo = ${filtro.categoria} and p.activo and ${soloHoy}
+  `;
+  const [conteo] = [...(await ejecutor.execute<{ total: number }>(sql`select count(*)::int as total ${desde}`))];
+  const despues =
+    filtro.despuesDe === undefined ? sql`true` : sql`(p.nombre, p.id) > (${filtro.despuesDe.nombre}, ${filtro.despuesDe.id}::uuid)`;
+  const filas = await ejecutor.execute<FilaDeProducto>(sql`
+    select p.id, p.sku, p.nombre, c.codigo as categoria, p.precio_centavos as precio,
+           coalesce(pp.total, 0)::int as total, coalesce(pp.en_sucursal, 0)::int as en_sucursal
+    ${desde} and ${despues}
+    order by p.nombre, p.id
+    limit ${filtro.limite + 1}
+  `);
+  const todas = [...filas];
+  return {
+    categoria: { codigo: categoria.codigo, nombre: categoria.nombre },
+    total: conteo?.total ?? 0,
+    productos: todas.slice(0, filtro.limite).map((fila) => aProducto(fila, conSucursal)),
+    hayMas: todas.length > filtro.limite,
+  };
+}
+
+/** Tienda · Ver los productos con existencias hoy, los más caros primero */
+export async function listarDisponiblesHoy(ejecutor: Ejecutor, limite: number, ahora: Date): Promise<ProductoDeCatalogo[]> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const filas = await ejecutor.execute<FilaDeProducto>(sql`
+    select p.id, p.sku, p.nombre, c.codigo as categoria, p.precio_centavos as precio, pp.total::int as total, 0 as en_sucursal
+    from producto p
+    join categoria c on c.id = p.categoria_id
+    join (${porProducto(undefined)}) pp on pp.producto_id = p.id
+    where p.activo and pp.total > 0
+    order by p.precio_centavos desc, p.nombre, p.id
+    limit ${limite}
+  `);
+  return [...filas].map((fila) => aProducto(fila, false));
+}

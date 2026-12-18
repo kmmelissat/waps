@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { asc, eq } from "drizzle-orm";
 import { configuracionTiendaCelulares as configuracion } from "@/config/tienda-celulares";
 import { leerEntorno } from "@/config/entorno";
 import { conectarBaseLocal } from "@/datos/base-local";
@@ -6,6 +7,8 @@ import {
   campoDefinicion,
   categoria,
   comercio,
+  pedido,
+  transicionDeEstado,
   proveedor,
   producto,
   reglaDeReorden,
@@ -21,7 +24,7 @@ import { crearPedido, type LineaSolicitada } from "@/datos/pedidos/crear";
 import { reiniciarBase } from "@/datos/reiniciar-base";
 import { validarAtributos } from "@/dominio/atributos";
 import { completarImei } from "@/dominio/imei";
-import { accesoriosDePrueba, contrasenaDePrueba, equiposDePrueba, usuariosDePrueba } from "./datos-de-prueba";
+import { accesoriosDePrueba, clientesDePrueba, contrasenaDePrueba, equiposDePrueba, otrosEquiposDePrueba, usuariosDePrueba } from "./datos-de-prueba";
 
 const { DATABASE_URL: urlBase } = leerEntorno();
 const { db, sql } = conectarBaseLocal(urlBase, 4);
@@ -110,6 +113,20 @@ for (const equipo of equiposDePrueba) {
   productosDeEquipos.push({ id: creado.id, modelo: equipo });
 }
 
+const productosDeOtrosEquipos = [];
+for (const otro of otrosEquiposDePrueba) {
+  const idDeLaCategoria = idsDeCategoria.get(otro.categoria) ?? "";
+  const atributos = { marca: otro.marca };
+  const problemas = validarAtributos(camposDe(otro.categoria), atributos);
+  if (problemas.length > 0) throw new Error(`${otro.sku}: ${problemas.join(", ")}`);
+  const [creado] = await db
+    .insert(producto)
+    .values({ categoriaId: idDeLaCategoria, proveedorId: proveedorEquipos.id, sku: otro.sku, nombre: otro.nombre, atributos, precioCentavos: otro.precioCentavos })
+    .returning({ id: producto.id });
+  if (!creado) throw new Error("No se creó el producto");
+  productosDeOtrosEquipos.push({ id: creado.id, modelo: otro });
+}
+
 const productosDeAccesorios = [];
 for (const accesorio of accesoriosDePrueba) {
   const atributos = { compatibilidad: accesorio.compatibilidad };
@@ -124,34 +141,47 @@ for (const accesorio of accesoriosDePrueba) {
 }
 
 await db.insert(reglaDeReorden).values([
-  { categoriaId: idEquipos, diasDeEntregaProveedor: proveedorEquipos.diasDeEntrega, reserva: configuracion.reorden.reservaPorDefecto },
+  ...configuracion.categorias
+    .filter((definicion) => definicion.codigo !== "accesorios")
+    .map((definicion) => ({
+      categoriaId: idsDeCategoria.get(definicion.codigo) ?? "",
+      diasDeEntregaProveedor: proveedorEquipos.diasDeEntrega,
+      reserva: configuracion.reorden.reservaPorDefecto,
+    })),
   { categoriaId: idAccesorios, diasDeEntregaProveedor: proveedorAccesorios.diasDeEntrega, reserva: configuracion.reorden.reservaPorDefecto },
 ]);
 
-const equiposReservables: { unidadId: string; sucursal: string }[] = [];
-for (const { id, modelo } of productosDeEquipos) {
-  for (const codigo of ["centro", "norte"]) {
-    const cantidad = 2 + enteroDePrueba(3);
+const codigosDeSucursal = configuracion.sucursales.map((s) => s.codigo);
+const unidadesLibres = new Map<string, string[]>(codigosDeSucursal.map((codigo) => [codigo, []]));
+let numeroDeSerie = 1000;
+for (const { id, modelo } of [...productosDeEquipos, ...productosDeOtrosEquipos]) {
+  const conImei = "almacenamiento" in modelo;
+  for (const codigo of codigosDeSucursal) {
+    const cantidad = enteroDePrueba(4) + (codigo === "cascadas" ? 2 : 0);
     for (let i = 0; i < cantidad; i += 1) {
+      const usado = i % 4 === 3;
+      numeroDeSerie += 1;
       const entrada = await registrarEntradaDeUnidad(db, {
         productoId: id,
         sucursalId: idDeSucursal(codigo),
-        identificador: siguienteImei(),
-        condicion: i % 4 === 3 ? "usado" : "nuevo",
-        costoCentavos: centavosNoNegativos(i % 4 === 3 ? Math.round(modelo.costoCentavos * 0.7) : modelo.costoCentavos),
+        identificador: conImei ? siguienteImei() : `SER-${modelo.sku}-${numeroDeSerie}`,
+        condicion: usado ? "usado" : "nuevo",
+        costoCentavos: centavosNoNegativos(usado ? Math.round(modelo.costoCentavos * 0.7) : modelo.costoCentavos),
       });
       if (!entrada.ok) {
         throw new Error(`La semilla no pudo registrar un equipo: ${entrada.motivo}`);
       }
-      equiposReservables.push({ unidadId: entrada.unidadId, sucursal: codigo });
+      unidadesLibres.get(codigo)?.push(entrada.unidadId);
     }
   }
 }
 
-const accesoriosReservables: { id: string; sucursal: string }[] = [];
+const skuSinExistencias = "AC-FUN-A2";
+const accesoriosConExistencias: { id: string; sucursal: string }[] = [];
 for (const { id, modelo } of productosDeAccesorios) {
-  for (const codigo of ["centro", "norte"]) {
-    const cantidad = enteroDePrueba(40);
+  if (modelo.sku === skuSinExistencias) continue;
+  for (const codigo of codigosDeSucursal) {
+    const cantidad = enteroDePrueba(modelo.precioCentavos < 1500 ? 14 : 8);
     if (cantidad === 0) continue;
     const entrada = await registrarEntradaPorCantidad(db, {
       productoId: id,
@@ -163,35 +193,67 @@ for (const { id, modelo } of productosDeAccesorios) {
     if (!entrada.ok) {
       throw new Error(`La semilla no pudo registrar un accesorio: ${entrada.motivo}`);
     }
-    accesoriosReservables.push({ id, sucursal: codigo });
+    accesoriosConExistencias.push({ id, sucursal: codigo });
   }
 }
 
-const pedidosDeEjemplo: { sucursal: string; linea: LineaSolicitada }[] = [
-  ...equiposReservables.slice(0, 3).map(({ unidadId, sucursal: codigo }) => ({
-    sucursal: codigo,
-    linea: { tipo: "unidad", unidadId } as const,
-  })),
-  ...accesoriosReservables.slice(0, 4).map(({ id, sucursal: codigo }) => ({
-    sucursal: codigo,
-    linea: { tipo: "cantidad", productoId: id, cantidad: cantidadPositiva(1) } as const,
-  })),
-];
-for (const [indice, { sucursal: codigo, linea }] of pedidosDeEjemplo.entries()) {
+const milisegundosPorHora = 3_600_000;
+const ahoraDeLaSemilla = new Date();
+const hace = (horas: number) => new Date(ahoraDeLaSemilla.getTime() - horas * milisegundosPorHora);
+const rutaDeEstados = ["reservado", "pagado", "preparado", "entregado"] as const;
+let numeroDeCliente = 0;
+
+async function crearPedidoDePrueba(codigo: string, linea: LineaSolicitada, final: (typeof rutaDeEstados)[number] | "cancelado", horasAtras: number): Promise<boolean> {
+  numeroDeCliente += 1;
   const creado = await crearPedido(db, {
     sucursalId: idDeSucursal(codigo),
-    clienteNombre: `Cliente de ejemplo ${indice + 1}`,
+    clienteNombre: clientesDePrueba[numeroDeCliente % clientesDePrueba.length] ?? "Cliente de ejemplo",
     creadoPorId: null,
     lineas: [linea],
-    ahora: new Date(),
+    ahora: ahoraDeLaSemilla,
   });
-  if (!creado.ok) {
-    throw new Error(`La semilla no pudo crear un pedido de ejemplo: ${creado.motivo}`);
+  if (!creado.ok) return false;
+  const pasos = final === "cancelado" ? ["pagado", "cancelado"] : rutaDeEstados.slice(1, rutaDeEstados.indexOf(final) + 1);
+  for (const paso of pasos) {
+    const cambio = await cambiarEstadoDePedido(db, { id: creado.pedidoId, a: paso, usuarioId: null, soloDesde: "cualquiera" });
+    if (!cambio.ok) throw new Error(`La semilla no pudo pasar un pedido a ${paso}: ${cambio.motivo}`);
   }
-  const pagado = await cambiarEstadoDePedido(db, { id: creado.pedidoId, a: "pagado", usuarioId: null, soloDesde: "cualquiera" });
-  if (!pagado.ok) {
-    throw new Error(`La semilla no pudo pagar un pedido de ejemplo: ${pagado.motivo}`);
+  const inicio = hace(horasAtras);
+  const transiciones = await db.select({ id: transicionDeEstado.id }).from(transicionDeEstado).where(eq(transicionDeEstado.entidadId, creado.pedidoId)).orderBy(asc(transicionDeEstado.creadoEn));
+  for (const [indice, transicion] of transiciones.entries()) {
+    const fecha = new Date(Math.min(inicio.getTime() + indice * 2 * milisegundosPorHora, ahoraDeLaSemilla.getTime()));
+    await db.update(transicionDeEstado).set({ creadoEn: fecha }).where(eq(transicionDeEstado.id, transicion.id));
   }
+  await db.update(pedido).set({ creadoEn: inicio, actualizadoEn: inicio }).where(eq(pedido.id, creado.pedidoId));
+  return true;
+}
+
+function lineaParaUnPedido(indice: number): { codigo: string; linea: LineaSolicitada } | null {
+  if (indice % 3 !== 0) {
+    for (let intento = 0; intento < codigosDeSucursal.length; intento += 1) {
+      const codigo = codigosDeSucursal[(indice + intento) % codigosDeSucursal.length] ?? "";
+      const unidadId = unidadesLibres.get(codigo)?.pop();
+      if (unidadId !== undefined) return { codigo, linea: { tipo: "unidad", unidadId } };
+    }
+  }
+  const accesorio = accesoriosConExistencias[(indice * 7) % accesoriosConExistencias.length];
+  if (accesorio === undefined) return null;
+  return { codigo: accesorio.sucursal, linea: { tipo: "cantidad", productoId: accesorio.id, cantidad: cantidadPositiva(1 + (indice % 3)) } };
+}
+
+const finalesHistoricos = ["pagado", "pagado", "pagado", "pagado", "preparado", "preparado", "entregado", "entregado", "entregado", "cancelado"] as const;
+const totalDePedidosHistoricos = 64;
+for (let indice = 0; indice < totalDePedidosHistoricos; indice += 1) {
+  const propuesta = lineaParaUnPedido(indice);
+  if (propuesta === null) continue;
+  const dias = indice < 9 ? indice : 9 + Math.floor(((indice - 9) * 51) / (totalDePedidosHistoricos - 9));
+  const horasAtras = dias * 24 + (indice < 2 ? 1 + indice * 3 : 2 + enteroDePrueba(10));
+  await crearPedidoDePrueba(propuesta.codigo, propuesta.linea, finalesHistoricos[indice % finalesHistoricos.length] ?? "pagado", horasAtras);
+}
+
+for (const [indice, horas] of [1, 5, 22, 40, 46, 60].entries()) {
+  const propuesta = lineaParaUnPedido(100 + indice);
+  if (propuesta !== null) await crearPedidoDePrueba(propuesta.codigo, propuesta.linea, "reservado", horas);
 }
 
 const claveHash = await bcrypt.hash(contrasenaDePrueba, 10);
@@ -207,7 +269,7 @@ for (const persona of usuariosDePrueba) {
 }
 
 await sql.end();
-console.log(`Semilla cargada en ${new URL(urlBase).pathname.slice(1)}: ${equiposDePrueba.length + accesoriosDePrueba.length} productos.`);
+console.log(`Semilla cargada en ${new URL(urlBase).pathname.slice(1)}: ${equiposDePrueba.length + otrosEquiposDePrueba.length + accesoriosDePrueba.length} productos.`);
 for (const persona of usuariosDePrueba) {
   console.log(`  ${persona.rol.padEnd(10)} ${persona.correo}  clave: ${contrasenaDePrueba}`);
 }

@@ -9,6 +9,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Cerrar sesión | `cerrarSesion` | [src/servidor/acciones/sesion.ts](../src/servidor/acciones/sesion.ts) |
 | Iniciar sesión con correo y clave | `iniciarSesion` | [src/servidor/acciones/sesion.ts](../src/servidor/acciones/sesion.ts) |
 | Saber desde qué estados puede una persona llevar un pedido a otro estado | `estadosDeOrigenPermitidos` | [src/dominio/permisos.ts](../src/dominio/permisos.ts) |
+| Saber quién soy y qué rol tengo | `quienSoy` | [src/servidor/acciones/sesion.ts](../src/servidor/acciones/sesion.ts) |
 | Saber si una persona puede operar en una sucursal | `puedeOperarEnSucursal` | [src/dominio/permisos.ts](../src/dominio/permisos.ts) |
 
 ## Cantidad
@@ -43,6 +44,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
+| Agrupar las existencias en una fila por producto con sus sucursales | `agruparExistencias` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Calcular el costo promedio al recibir mercadería | `costoPromedioPonderado` | [src/dominio/costo-promedio.ts](../src/dominio/costo-promedio.ts) |
 | Completar un IMEI de 14 dígitos con su dígito de control | `completarImei` | [src/dominio/imei.ts](../src/dominio/imei.ts) |
 | Comprobar que el identificador de un equipo cumple la validación de su categoría | `identificadorCumpleValidacion` | [src/dominio/identificador.ts](../src/dominio/identificador.ts) |
@@ -51,11 +53,21 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Dar salida a mercadería por cantidad sin tocar lo reservado | `registrarSalidaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Recibir mercadería por cantidad en una sucursal | `registrarEntradaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Recibir un equipo con su IMEI o serie | `registrarEntradaDeUnidad` | [src/datos/inventario/por-unidad.ts](../src/datos/inventario/por-unidad.ts) |
+| Resumir lo disponible, lo reservado y lo que se está agotando | `resumirExistencias` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Trasladar mercadería por cantidad entre sucursales | `trasladarPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Trasladar un equipo disponible a otra sucursal | `trasladarUnidad` | [src/datos/inventario/por-unidad.ts](../src/datos/inventario/por-unidad.ts) |
 | Validar los campos propios de un producto | `validarAtributos` | [src/dominio/atributos.ts](../src/dominio/atributos.ts) |
 | Ver las existencias de las sucursales a las que tengo acceso | `consultarExistenciasPermitidas` | [src/servidor/acciones/existencias.ts](../src/servidor/acciones/existencias.ts) |
 | Ver lo disponible y lo reservado por producto y sucursal | `consultarExistencias` | [src/datos/inventario/consultas.ts](../src/datos/inventario/consultas.ts) |
+| Ver una fila por producto con lo disponible en cada una de mis sucursales | `inventarioPorProducto` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+
+## Marca
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Convertir la marca del comercio en las variables de estilo de la interfaz | `variablesDeMarca` | [src/dominio/marca.ts](../src/dominio/marca.ts) |
+| Leer el nombre, el logo y los colores del comercio | `marcaDelComercio` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+| Medir el contraste entre dos colores hexadecimales | `contraste` | [src/dominio/marca.ts](../src/dominio/marca.ts) |
 
 ## Pedidos
 
@@ -69,6 +81,8 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Crear el código legible con el que se reconoce un pedido | `codigoDePedido` | [src/dominio/pedidos.ts](../src/dominio/pedidos.ts) |
 | Crear un pedido de una sucursal y reservar lo que pide | `crearPedidoDeSucursal` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
 | Crear un pedido y reservar lo que pide sin vender de más | `crearPedido` | [src/datos/pedidos/crear.ts](../src/datos/pedidos/crear.ts) |
+| Decir cuánto falta para que venza la reserva de un pedido | `plazoRestante` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
+| Decir hace cuánto se creó un pedido | `antiguedad` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Liberar una reserva y devolver lo apartado al inventario | `liberarReserva` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
 | Pasar un pedido de mis sucursales a otro estado permitido | `cambiarEstadoDelPedido` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
 | Reservar mercadería por cantidad sin vender de más | `reservarPorCantidad` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
@@ -86,9 +100,22 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 |---|---|---|
 | Saber a qué día local pertenece un instante | `diaLocal` | [src/dominio/zona-horaria.ts](../src/dominio/zona-horaria.ts) |
 
+## Resumen
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Ver las cifras del día de mis sucursales | `resumenDelPanel` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+
 ## Tiempos
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
 | Decidir si una acción empeoró respecto a su línea base | `empeoroElTiempo` | [src/dominio/tiempos.ts](../src/dominio/tiempos.ts) |
+
+## Ventas
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Resumir lo vendido en el mes, frente al mes pasado, y en los últimos 7 días | `resumirVentas` | [src/dominio/ventas.ts](../src/dominio/ventas.ts) |
+| Ver los pedidos pagados, y no cancelados, de mis sucursales en un rango de fechas | `ventasPagadas` | [src/datos/pedidos/ventas.ts](../src/datos/pedidos/ventas.ts) |
 

@@ -30,3 +30,13 @@ export const cerrarSesion = definirAccion({
     return { ok: true, datos: null };
   },
 });
+
+/** Acceso · Saber quién soy y qué rol tengo */
+export const quienSoy = definirAccion({
+  roles: todosLosRolesDelComercio,
+  sucursales: "no_aplica",
+  entrada: z.object({}),
+  ejecutar({ usuario }) {
+    return Promise.resolve({ ok: true, datos: { nombre: usuario.nombre, rol: usuario.rol } });
+  },
+});

@@ -18,7 +18,7 @@ Sin Docker: instala Postgres 16 en el puerto 5433 con usuario y clave `comercio`
 ```
 npm run demo
 ```
-Carga la semilla en `comercio_dev` (reemplaza lo que haya), levanta la app en http://localhost:3000 y guarda capturas en `evidencia/demo/`. Usuarios: `dueno@ejemplo.test`, `centro@ejemplo.test`, `reparto@ejemplo.test`; clave `demo-1234`.
+Carga la semilla en `comercio_dev` (reemplaza lo que haya), levanta la app en http://localhost:3000 y guarda capturas en `evidencia/demo/`. Usuarios: `dueno@ejemplo.test`, `cascadas@ejemplo.test`, `reparto@ejemplo.test`; clave `demo-1234`.
 
 ## Protección de bases
 Migraciones, semilla, demo y limpieza de pruebas se niegan a correr si el host no es `localhost` o si la base no termina en `_dev` o `_test`.

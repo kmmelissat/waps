@@ -34,3 +34,11 @@ export const estadosDeEntrega: MaquinaEstados = {
     cancelada: [],
   },
 };
+
+export const etiquetasDeEstadoDePedido: Readonly<Record<string, string>> = {
+  reservado: "Reservado",
+  pagado: "Pagado",
+  preparado: "Preparado",
+  entregado: "Entregado",
+  cancelado: "Cancelado",
+};

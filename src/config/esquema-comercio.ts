@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { contraste, contrasteMinimo } from "@/dominio/marca";
 import { validarMaquina } from "@/dominio/maquina-estados";
 import { tiposDeRastreo } from "@/dominio/tipos";
 
@@ -57,6 +58,30 @@ const esquemaCategoria = z
     }
   });
 
+const colorHexadecimal = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use un color como #5CBA90");
+
+export const esquemaMarca = z
+  .object({
+    nombreVisible: z.string().min(1),
+    logoTexto: z.string().min(1),
+    colorPrimario: colorHexadecimal,
+    textoSobrePrimario: colorHexadecimal,
+    colorAcento: colorHexadecimal,
+  })
+  .superRefine((marca, contexto) => {
+    if (contraste(marca.colorPrimario, marca.textoSobrePrimario) < contrasteMinimo) {
+      contexto.addIssue({ code: "custom", message: "El texto sobre el color principal no llega a 4.5 de contraste" });
+    }
+  });
+
+export const marcaNeutra = {
+  nombreVisible: "Comercio",
+  logoTexto: "comercio",
+  colorPrimario: "#1C1C1E",
+  textoSobrePrimario: "#FFFFFF",
+  colorAcento: "#F4F4F2",
+} as const;
+
 export const horasParaPagarPorDefecto = 48;
 
 export const esquemaReservas = z
@@ -73,6 +98,7 @@ export const esquemaConfiguracionComercio = z
     moneda: z.literal("USD"),
     localidad: z.string().min(1),
     zonaHoraria: z.string().min(1),
+    marca: esquemaMarca,
     sucursales: z.array(z.object({ codigo, nombre: z.string().min(1) })).min(1),
     categorias: z.array(esquemaCategoria).min(1),
     estadosDePedido: esquemaMaquina,

@@ -29,6 +29,32 @@ export const equiposDePrueba: readonly ModeloDeEquipo[] = [
   { sku: "EQ-G2-256", nombre: "Teléfono Gama G2 256 GB", marca: "Marca Gama", almacenamiento: "256 GB", color: "Plata", precioCentavos: 38900, costoCentavos: 30500 },
 ];
 
+export interface ModeloDeOtroEquipo {
+  readonly sku: string;
+  readonly nombre: string;
+  readonly categoria: "computadoras" | "tabletas" | "relojes" | "consolas";
+  readonly marca: string;
+  readonly precioCentavos: number;
+  readonly costoCentavos: number;
+}
+
+export const otrosEquiposDePrueba: readonly ModeloDeOtroEquipo[] = [
+  { sku: "PC-D13", nombre: "Portátil Delta D13 256 GB", categoria: "computadoras", marca: "Marca Delta", precioCentavos: 109900, costoCentavos: 86000 },
+  { sku: "PC-D15", nombre: "Portátil Delta D15 512 GB", categoria: "computadoras", marca: "Marca Delta", precioCentavos: 139900, costoCentavos: 110000 },
+  { sku: "PC-S14", nombre: "Portátil Sigma S14 256 GB", categoria: "computadoras", marca: "Marca Sigma", precioCentavos: 79900, costoCentavos: 62000 },
+  { sku: "TB-E10", nombre: "Tableta Épsilon E10 64 GB", categoria: "tabletas", marca: "Marca Épsilon", precioCentavos: 39900, costoCentavos: 30000 },
+  { sku: "TB-E11", nombre: "Tableta Épsilon E11 128 GB", categoria: "tabletas", marca: "Marca Épsilon", precioCentavos: 54900, costoCentavos: 42000 },
+  { sku: "RL-Z1", nombre: "Reloj Zeta Z1 40 mm", categoria: "relojes", marca: "Marca Zeta", precioCentavos: 24900, costoCentavos: 18000 },
+  { sku: "RL-Z2", nombre: "Reloj Zeta Z2 44 mm", categoria: "relojes", marca: "Marca Zeta", precioCentavos: 32900, costoCentavos: 24500 },
+  { sku: "CO-P1", nombre: "Consola portátil Eta P1", categoria: "consolas", marca: "Marca Eta", precioCentavos: 34900, costoCentavos: 27000 },
+  { sku: "CO-S1", nombre: "Consola de sala Theta S1", categoria: "consolas", marca: "Marca Theta", precioCentavos: 49900, costoCentavos: 39000 },
+];
+
+export const clientesDePrueba: readonly string[] = [
+  "Ana López", "Luis Pérez", "Carla Mena", "Mario Alas", "Marta Ruiz", "José Rivas", "Sofía Castillo", "Diego Herrera", "Valeria Cruz", "Ricardo Flores",
+  "Daniela Mejía", "Andrés Quintanilla", "Lucía Barrera", "Fernando Ortiz", "Paola Guerrero", "Jorge Salazar", "Karla Menjívar", "Óscar Villalta", "Elena Rosales", "Tomás Aguilar",
+];
+
 export const accesoriosDePrueba: readonly ModeloDeAccesorio[] = [
   { sku: "AC-FUN-A1", nombre: "Funda transparente Alfa A1", compatibilidad: "Alfa A1", precioCentavos: 800, costoCentavos: 300 },
   { sku: "AC-FUN-A2", nombre: "Funda transparente Alfa A2", compatibilidad: "Alfa A2", precioCentavos: 900, costoCentavos: 350 },
@@ -56,6 +82,6 @@ export const contrasenaDePrueba = "demo-1234";
 
 export const usuariosDePrueba = [
   { nombre: "Dueña Ejemplo", correo: "dueno@ejemplo.test", rol: "dueno", sucursales: [] },
-  { nombre: "Encargado Centro", correo: "centro@ejemplo.test", rol: "sucursal", sucursales: ["centro"] },
+  { nombre: "Encargado Las Cascadas", correo: "cascadas@ejemplo.test", rol: "sucursal", sucursales: ["cascadas"] },
   { nombre: "Repartidor Ejemplo", correo: "reparto@ejemplo.test", rol: "repartidor", sucursales: [] },
 ] as const;

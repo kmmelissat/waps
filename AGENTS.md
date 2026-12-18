@@ -16,7 +16,7 @@ Reglas, módulos y etapas: `docs/reto-comercio-agente.md`. Verificación: `npm r
 - Existencias, movimientos y reservas: solo con las funciones de `src/datos/inventario/`.
 - Migraciones, semilla y demo solo corren en bases locales `_dev` o `_test`.
 - No actualices `tiempos/linea-base.json` sin aprobación.
-- Edita con las herramientas de edición, no con `sed -i`.
+- Edita archivos solo con las herramientas Edit o Write. Nunca con python, sed, redirecciones (`>`, `>>`, `<<EOF`) ni otro script.
 - Antes de un comando que borre, copie o mueva: muéstralo y espera aprobación. Nunca con variables que puedan quedar vacías.
 - Ninguna sesión hace `git push`.
 - Solo una sesión cambia código a la vez. Si encuentras cambios que no son tuyos, detente y avisa.

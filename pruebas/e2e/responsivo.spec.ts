@@ -31,7 +31,7 @@ for (const ancho of anchos) {
 
     test("el acceso no tiene scroll horizontal", async ({ page }) => {
       await page.goto("/login");
-      await expect(page.getByRole("heading", { name: "Comercio" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Entra a tu panel" })).toBeVisible();
       await sinScrollHorizontal(page);
       if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
       await page.screenshot({ path: `evidencia/responsivo-${ancho}-acceso.png`, fullPage: true });
@@ -42,11 +42,17 @@ for (const ancho of anchos) {
       await page.getByLabel("Correo").fill("dueno@ejemplo.test");
       await page.getByLabel("Clave").fill("demo-1234");
       await page.getByRole("button", { name: "Entrar" }).click();
-      await expect(page.getByRole("heading", { name: "Existencias" })).toBeVisible();
-      await expect(page.getByRole("list", { name: "Existencias por sucursal" }).getByRole("listitem").first()).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+      await expect(page.getByRole("list", { name: "Unidades por sucursal" }).getByRole("listitem").first()).toBeVisible();
       await sinScrollHorizontal(page);
       if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
-      await page.screenshot({ path: `evidencia/responsivo-${ancho}-panel.png`, fullPage: true });
+      await page.screenshot({ path: `evidencia/responsivo-${ancho}-resumen.png`, fullPage: true });
+      await page.goto("/inventario");
+      await expect(page.getByRole("heading", { name: "Inventario" })).toBeVisible();
+      await expect(page.getByText(/\d+ productos/)).toBeVisible();
+      await sinScrollHorizontal(page);
+      if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
+      await page.screenshot({ path: `evidencia/responsivo-${ancho}-inventario.png`, fullPage: true });
     });
   });
 }

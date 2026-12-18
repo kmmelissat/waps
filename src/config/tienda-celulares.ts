@@ -6,14 +6,24 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
   moneda: "USD",
   localidad: "es-SV",
   zonaHoraria: "America/El_Salvador",
+  marca: {
+    nombreVisible: "waps",
+    logoTexto: "waps",
+    colorPrimario: "#5CBA90",
+    textoSobrePrimario: "#1C1C1E",
+    colorAcento: "#FCEFB6",
+  },
   sucursales: [
-    { codigo: "centro", nombre: "Sucursal Centro" },
-    { codigo: "norte", nombre: "Sucursal Norte" },
+    { codigo: "cascadas", nombre: "Las Cascadas" },
+    { codigo: "tecla", nombre: "Santa Tecla" },
+    { codigo: "ana", nombre: "Santa Ana" },
+    { codigo: "miguel", nombre: "San Miguel" },
+    { codigo: "ahuachapan", nombre: "Ahuachapán" },
   ],
   categorias: [
     {
       codigo: "equipos",
-      nombre: "Equipos",
+      nombre: "Celulares",
       rastreo: "por_unidad",
       identificador: { etiqueta: "IMEI", validacion: "imei" },
       campos: [
@@ -29,6 +39,18 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
         { clave: "color", etiqueta: "Color", tipo: "texto", obligatorio: true, unico: false },
       ],
     },
+    ...[
+      ["computadoras", "Computadoras"],
+      ["tabletas", "Tabletas"],
+      ["relojes", "Relojes"],
+      ["consolas", "Consolas"],
+    ].map(([codigo, nombre]) => ({
+      codigo,
+      nombre,
+      rastreo: "por_unidad",
+      identificador: { etiqueta: "Serie", validacion: "libre" },
+      campos: [{ clave: "marca", etiqueta: "Marca", tipo: "texto", obligatorio: true, unico: false }],
+    })),
     {
       codigo: "accesorios",
       nombre: "Accesorios",

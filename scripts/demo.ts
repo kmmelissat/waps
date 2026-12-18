@@ -58,7 +58,7 @@ if (conCapturas) {
     await pagina.getByLabel("Correo").fill(persona.correo);
     await pagina.getByLabel("Clave").fill(contrasenaDePrueba);
     await pagina.getByRole("button", { name: "Entrar" }).click();
-    await pagina.getByRole("heading", { name: "Existencias" }).waitFor();
+    await pagina.getByRole("heading", { name: "Resumen" }).waitFor();
     await pagina.screenshot({ path: `evidencia/demo/${persona.rol}.png`, fullPage: true });
     await contexto.close();
   }

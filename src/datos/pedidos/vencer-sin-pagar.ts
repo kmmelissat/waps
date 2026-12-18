@@ -1,5 +1,5 @@
 import { and, eq, lt } from "drizzle-orm";
-import { estadoDePedidoSinPagar, estadoDePedidoVencido } from "@/config/estados";
+import { estadoDePedidoSinPagar, estadoDePedidoVencido, motivoDeVencimiento } from "@/config/estados";
 import type { Ejecutor } from "../cliente";
 import { horasParaPagarDelComercio } from "../comercio";
 import { pedido } from "../esquema";
@@ -25,6 +25,7 @@ export async function vencerPedidosSinPagar(ejecutor: Ejecutor, datos: DatosDeVe
       id: atrasado.id,
       a: estadoDePedidoVencido,
       usuarioId: null,
+      motivo: motivoDeVencimiento,
       soloSiEstaEn: estadoDePedidoSinPagar,
       soloDesde: [estadoDePedidoSinPagar],
     });

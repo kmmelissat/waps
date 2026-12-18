@@ -181,6 +181,18 @@ describe("acciones de pedidos y roles", () => {
     }
     const [fila] = await db.select().from(pedido).where(eq(pedido.id, pedidoId));
     expect(fila?.estado).toBe("entregado");
+    const [stock] = await db.select().from(existencia).where(eq(existencia.sucursalId, e.centroId));
+    expect([stock?.cantidad, stock?.reservada]).toEqual([3, 0]);
+  });
+
+  it("cancelar libera el stock reservado sin bajar lo que hay en la sucursal", async () => {
+    comoDueno();
+    const { pedidoId } = await crearComo(e.centroId);
+    const [reservado] = await db.select().from(existencia).where(eq(existencia.sucursalId, e.centroId));
+    expect([reservado?.cantidad, reservado?.reservada]).toEqual([5, 2]);
+    await cambiarEstadoDelPedido({ pedidoId, a: "cancelado" });
+    const [liberado] = await db.select().from(existencia).where(eq(existencia.sucursalId, e.centroId));
+    expect([liberado?.cantidad, liberado?.reservada]).toEqual([5, 0]);
   });
 
   it("la sucursal cancela un pedido que todavía no se pagó y se libera su stock", async () => {
@@ -208,8 +220,79 @@ describe("acciones de pedidos y roles", () => {
     expect((await db.select().from(reserva)).map((r) => r.estado)).toEqual(["activa"]);
 
     comoDueno();
-    expect(await cambiarEstadoDelPedido({ pedidoId, a: "cancelado" })).toEqual({ ok: true, datos: { estado: "cancelado" } });
+    expect(await cambiarEstadoDelPedido({ pedidoId, a: "cancelado", motivo: "El cliente se arrepintió" })).toEqual({ ok: true, datos: { estado: "cancelado" } });
     expect((await db.select().from(reserva)).map((r) => r.estado)).toEqual(["liberada"]);
+  });
+
+  it.each(["pagado", "preparado"])("cancelar un pedido %s sin motivo se rechaza y no cambia nada", async (estado) => {
+    comoDueno();
+    const { pedidoId } = await crearComo(e.centroId);
+    for (const paso of ["pagado", "preparado"]) {
+      await cambiarEstadoDelPedido({ pedidoId, a: paso });
+      if (paso === estado) break;
+    }
+    for (const motivo of [undefined, "", "   "]) {
+      expect(await cambiarEstadoDelPedido({ pedidoId, a: "cancelado", ...(motivo === undefined ? {} : { motivo }) })).toEqual({
+        ok: false,
+        error: "rechazado",
+        detalle: "motivo_requerido",
+      });
+    }
+    const [fila] = await db.select().from(pedido).where(eq(pedido.id, pedidoId));
+    expect(fila?.estado).toBe(estado);
+    expect((await db.select().from(reserva)).map((r) => r.estado)).toEqual(["activa"]);
+  });
+
+  it("el motivo de la cancelación queda en el historial con quien lo escribió", async () => {
+    comoDueno();
+    const { pedidoId } = await crearComo(e.centroId);
+    await cambiarEstadoDelPedido({ pedidoId, a: "pagado" });
+    await cambiarEstadoDelPedido({ pedidoId, a: "cancelado", motivo: "  Equipo con falla de fábrica  " });
+    const detalle = await verPedido({ pedidoId });
+    expect(detalle.ok && detalle.datos.historial.map((cambio) => [cambio.a, cambio.motivo])).toEqual([
+      ["reservado", null],
+      ["pagado", null],
+      ["cancelado", "Equipo con falla de fábrica"],
+    ]);
+  });
+
+  it("cancelar un pedido sin pagar no pide motivo, pero lo guarda si llega", async () => {
+    comoSucursal(e.centroId);
+    const sinMotivo = await crearComo(e.centroId);
+    const conMotivo = await crearComo(e.centroId);
+    expect((await cambiarEstadoDelPedido({ pedidoId: sinMotivo.pedidoId, a: "cancelado" })).ok).toBe(true);
+    expect((await cambiarEstadoDelPedido({ pedidoId: conMotivo.pedidoId, a: "cancelado", motivo: "No contestó" })).ok).toBe(true);
+    const a = await verPedido({ pedidoId: sinMotivo.pedidoId });
+    const b = await verPedido({ pedidoId: conMotivo.pedidoId });
+    expect(a.ok && a.datos.historial.at(-1)?.motivo).toBeNull();
+    expect(b.ok && b.datos.historial.at(-1)?.motivo).toBe("No contestó");
+  });
+
+  it("un pedido que vence por plazo guarda el motivo Venció el plazo", async () => {
+    comoSucursal(e.centroId);
+    const viejo = await crearComo(e.centroId);
+    await db.update(pedido).set({ creadoEn: horasAtras(49) }).where(eq(pedido.id, viejo.pedidoId));
+    const detalle = await verPedido({ pedidoId: viejo.pedidoId });
+    expect(detalle.ok && detalle.datos.vencido).toBe(true);
+    expect(detalle.ok && detalle.datos.historial.at(-1)).toMatchObject({ a: "cancelado", autor: null, motivo: "Venció el plazo" });
+  });
+
+  it("el detalle y la lista dicen qué acciones ofrecer según quien mira", async () => {
+    comoDueno();
+    const { pedidoId } = await crearComo(e.centroId);
+    await cambiarEstadoDelPedido({ pedidoId, a: "pagado" });
+
+    const comoElDueno = await verPedido({ pedidoId });
+    expect(comoElDueno.ok && comoElDueno.datos.acciones).toEqual([
+      { a: "preparado", motivo: "sin" },
+      { a: "cancelado", motivo: "obligatorio" },
+    ]);
+
+    comoSucursal(e.centroId);
+    const comoLaSucursal = await verPedido({ pedidoId });
+    expect(comoLaSucursal.ok && comoLaSucursal.datos.acciones).toEqual([{ a: "preparado", motivo: "sin" }]);
+    const lista = await listarPedidosPermitidos({});
+    expect(lista.ok && lista.datos.map((fila) => fila.acciones)).toEqual([[{ a: "preparado", motivo: "sin" }]]);
   });
 
   it("pagar y cancelar a la vez: la sucursal nunca cancela un pedido que ya quedó pagado", async () => {

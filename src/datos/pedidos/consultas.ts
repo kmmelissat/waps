@@ -37,6 +37,7 @@ export interface CambioDelHistorial {
   readonly a: string;
   readonly usuarioId: string | null;
   readonly autor: string | null;
+  readonly motivo: string | null;
   readonly creadoEn: Date;
 }
 
@@ -258,7 +259,7 @@ export async function obtenerPedido(
     };
   });
   const historial = await ejecutor
-    .select({ de: transicionDeEstado.de, a: transicionDeEstado.a, usuarioId: transicionDeEstado.usuarioId, autor: usuario.nombre, creadoEn: transicionDeEstado.creadoEn })
+    .select({ de: transicionDeEstado.de, a: transicionDeEstado.a, usuarioId: transicionDeEstado.usuarioId, autor: usuario.nombre, motivo: transicionDeEstado.motivo, creadoEn: transicionDeEstado.creadoEn })
     .from(transicionDeEstado)
     .leftJoin(usuario, eq(usuario.id, transicionDeEstado.usuarioId))
     .where(and(eq(transicionDeEstado.entidad, "pedido"), eq(transicionDeEstado.entidadId, cabecera.id)))

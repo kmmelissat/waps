@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { estadoDePedidoCancelado, estadosDePedido, estadosDesdeLosQueSucursalPuedeCancelar } from "@/config/estados";
+import { estadoDePedidoCancelado, estadosDePedido, estadosDesdeLosQueSucursalPuedeCancelar, reglasDeCambioDePedido as reglas } from "@/config/estados";
 import { estadosDeOrigenPermitidos } from "@/dominio/permisos";
-
-const reglas = { cancelado: estadoDePedidoCancelado, cancelablesPorSucursal: estadosDesdeLosQueSucursalPuedeCancelar };
 
 describe("quién puede cambiar el estado de un pedido", () => {
   it("el dueño puede pasar a cualquier estado desde cualquiera", () => {

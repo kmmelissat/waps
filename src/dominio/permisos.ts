@@ -1,3 +1,4 @@
+import type { MaquinaEstados } from "./maquina-estados";
 import type { Rol } from "./tipos";
 
 export interface UsuarioConAlcance {
@@ -8,6 +9,31 @@ export interface UsuarioConAlcance {
 export interface ReglasDeCambioDePedido {
   readonly cancelado: string;
   readonly cancelablesPorSucursal: readonly string[];
+  readonly exigenMotivo: readonly string[];
+}
+
+export interface AccionOfrecida {
+  readonly a: string;
+  readonly motivo: "sin" | "opcional" | "obligatorio";
+}
+
+/** Acceso · Saber qué cambios de estado ofrecer a una persona y si piden motivo */
+export function accionesOfrecidas(
+  rol: Rol,
+  estado: string,
+  maquina: MaquinaEstados,
+  reglas: ReglasDeCambioDePedido,
+): AccionOfrecida[] {
+  return (maquina.transiciones[estado] ?? []).flatMap((destino): AccionOfrecida[] => {
+    const origenes = estadosDeOrigenPermitidos(rol, destino, reglas);
+    if (origenes !== "cualquiera" && !origenes.includes(estado)) {
+      return [];
+    }
+    if (destino !== reglas.cancelado) {
+      return [{ a: destino, motivo: "sin" }];
+    }
+    return [{ a: destino, motivo: reglas.exigenMotivo.includes(estado) ? "obligatorio" : "opcional" }];
+  });
 }
 
 /** Acceso · Saber desde qué estados puede una persona llevar un pedido a otro estado */

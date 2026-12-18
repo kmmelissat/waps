@@ -65,6 +65,18 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - `docs/propuestas/**` queda fuera del lint (maquetas de otra sesión).
 - `npm run check` en verde (11/11). Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 
+## Paso 4, sub-paso 5: reglas y motivo (18/12/2026, sin commit)
+- Migración `0002` (columna `motivo`, texto opcional, en `transicion_de_estado`), generada con permiso expreso de la dueña y aplicada en `_test` y `_dev`.
+- Cancelar un pedido pagado o preparado exige motivo (`motivo_requerido`); sin pagar es opcional. El vencimiento guarda "Venció el plazo". La sucursal solo cancela lo sin pagar; nadie paga un vencido.
+- `verPedido`, `listarPedidosPermitidos` y `detalleDelPedido` devuelven `acciones` según el rol. El historial del detalle muestra el motivo. Textos de rechazo en `src/config/rechazos.ts`.
+- `npm run check` en verde (11/11).
+
+## Paso 4, sub-paso 6: botones de avance y cancelación (18/12/2026, sin commit)
+- Detalle del pedido: Marcar pagado, Preparar, Entregar y Cancelar pedido según rol y estado (`acciones-del-pedido.tsx`, hoja nativa `<dialog>`: abajo en celular, centrada en computadora). Textos en `src/config/estados.ts`.
+- Cancelar sin pagar: confirmación con motivo opcional. Pagado o preparado (solo dueño): motivo obligatorio y aviso de que el demo no devuelve dinero. La sucursal ve la nota "Solo el dueño puede cancelar…".
+- Pruebas: 3 flujos de Playwright (sucursal hasta entregado, dueño cancela con motivo a 375 px, cancelar sin pagar) y 2 de stock en vitest (entregar descuenta, cancelar libera). Captura nueva: `evidencia/responsivo-375-hoja-cancelar.png`.
+- Sigue el sub-paso 7: Nuevo pedido.
+
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.
 1. **Marca en la configuración**: campo `marca` en `esquema-comercio.ts` (nombre visible, colores, tipografía, tono, texto del logo). Configuración de demo en verde provisional y otra configuración ficticia con paleta distinta. Una acción pública expone la marca a las pantallas.

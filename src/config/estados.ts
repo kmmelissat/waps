@@ -1,4 +1,5 @@
 import type { MaquinaEstados } from "@/dominio/maquina-estados";
+import type { ReglasDeCambioDePedido } from "@/dominio/permisos";
 
 export const estadosDePedido: MaquinaEstados = {
   inicial: "reservado",
@@ -22,6 +23,24 @@ export const estadoDePedidoSinPagar = "reservado";
 export const estadoDePedidoCancelado = "cancelado";
 export const estadoDePedidoVencido = estadoDePedidoCancelado;
 export const estadosDesdeLosQueSucursalPuedeCancelar: readonly string[] = [estadoDePedidoSinPagar];
+export const estadosQueExigenMotivoAlCancelar: readonly string[] = ["pagado", "preparado"];
+export const motivoDeVencimiento = "Venció el plazo";
+
+export const textosDeAccionDePedido: Readonly<Record<string, { readonly boton: string; readonly confirmacion: string | null }>> = {
+  pagado: { boton: "Marcar pagado", confirmacion: "Pago simulado: el demo no cobra ni guarda datos de tarjeta." },
+  preparado: { boton: "Preparar", confirmacion: null },
+  entregado: { boton: "Entregar", confirmacion: "El stock reservado se descuenta del inventario." },
+  cancelado: { boton: "Cancelar pedido", confirmacion: "Se liberan las unidades reservadas." },
+};
+
+export const avisoDeCancelarConPago = "El demo no maneja devoluciones de dinero. Cancelar solo libera las unidades; cualquier reembolso se hace aparte.";
+export const notaDeSucursalSinCancelar = "Solo el dueño puede cancelar un pedido pagado o preparado.";
+
+export const reglasDeCambioDePedido: ReglasDeCambioDePedido = {
+  cancelado: estadoDePedidoCancelado,
+  cancelablesPorSucursal: estadosDesdeLosQueSucursalPuedeCancelar,
+  exigenMotivo: estadosQueExigenMotivoAlCancelar,
+};
 
 export const estadosDeEntrega: MaquinaEstados = {
   inicial: "pendiente",

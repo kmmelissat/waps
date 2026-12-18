@@ -323,6 +323,7 @@ export const transicionDeEstado = pgTable(
     de: text("de"),
     a: text("a").notNull(),
     usuarioId: uuid("usuario_id").references(() => usuario.id),
+    motivo: text("motivo"),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   },
   (tabla) => [

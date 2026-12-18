@@ -116,6 +116,74 @@ test("los pedidos muestran el producto y se buscan por cliente o código", async
   await expect(tabla.getByRole("row").nth(2)).toBeVisible();
 });
 
+async function abrirPrimerPedidoPorPagar(page: Page) {
+  await page.goto("/pedidos?estado=por-pagar");
+  await page.locator('a[href^="/pedidos/"]:visible').first().click();
+  await expect(page.getByRole("button", { name: "Marcar pagado" })).toBeVisible();
+}
+
+test("la sucursal lleva un pedido de pagado a entregado y no puede cancelarlo una vez pagado", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await entrar(page, "cascadas@ejemplo.test");
+  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  await abrirPrimerPedidoPorPagar(page);
+  await expect(page.getByRole("button", { name: "Cancelar pedido" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Marcar pagado" }).click();
+  const hoja = page.getByRole("dialog");
+  await expect(hoja).toContainText("Pago simulado");
+  await hoja.getByRole("button", { name: "Marcar pagado" }).click();
+  await expect(page.getByRole("button", { name: "Preparar" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancelar pedido" })).toHaveCount(0);
+  await expect(page.getByText("Solo el dueño puede cancelar un pedido pagado o preparado.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Preparar" }).click();
+  await expect(page.getByRole("button", { name: "Entregar" })).toBeVisible();
+  await page.getByRole("button", { name: "Entregar" }).click();
+  await expect(page.getByRole("dialog")).toContainText("El stock reservado se descuenta del inventario.");
+  await page.getByRole("dialog").getByRole("button", { name: "Entregar" }).click();
+  await expect(page.getByLabel("Historial del pedido")).toContainText("Entregado");
+  await expect(page.getByRole("region", { name: "Acciones del pedido" })).toHaveCount(0);
+});
+
+test("el dueño cancela un pedido pagado solo con motivo y el motivo queda en el historial", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await entrar(page, "dueno@ejemplo.test");
+  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  await abrirPrimerPedidoPorPagar(page);
+  await page.getByRole("button", { name: "Marcar pagado" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Marcar pagado" }).click();
+  await expect(page.getByRole("button", { name: "Preparar" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Cancelar pedido" }).click();
+  const hoja = page.getByRole("dialog");
+  await expect(hoja).toContainText("El demo no maneja devoluciones de dinero");
+  const confirmar = hoja.getByRole("button", { name: "Cancelar pedido" });
+  await expect(confirmar).toBeDisabled();
+  const alto = (await confirmar.boundingBox())?.height ?? 0;
+  expect(alto).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: "evidencia/responsivo-375-hoja-cancelar.png" });
+  await hoja.getByLabel("Motivo").fill("El cliente pidió otro color");
+  await expect(confirmar).toBeEnabled();
+  await confirmar.click();
+  await expect(page.getByLabel("Historial del pedido")).toContainText("Motivo: El cliente pidió otro color");
+  await expect(page.getByRole("button", { name: "Preparar" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("cancelar un pedido sin pagar pide confirmación y el motivo es opcional", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await entrar(page, "dueno@ejemplo.test");
+  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+  await abrirPrimerPedidoPorPagar(page);
+  await page.getByRole("button", { name: "Cancelar pedido" }).click();
+  const hoja = page.getByRole("dialog");
+  await expect(hoja).toContainText("Se liberan las unidades reservadas.");
+  await expect(hoja).not.toContainText("devoluciones");
+  await hoja.getByRole("button", { name: "Cancelar pedido" }).click();
+  await expect(page.getByLabel("Historial del pedido")).toContainText("Cancelado");
+});
+
 test("una clave incorrecta muestra un aviso y no entra", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Correo").fill("dueno@ejemplo.test");

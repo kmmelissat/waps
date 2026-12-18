@@ -1,0 +1,1 @@
+ALTER TABLE "transicion_de_estado" ADD COLUMN "motivo" text;

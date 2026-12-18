@@ -12,6 +12,8 @@ export interface CambioDeEstado {
   readonly usuarioId: string | null;
   readonly soloSiEstaEn?: string;
   readonly soloDesde?: readonly string[];
+  readonly motivo?: string;
+  readonly exigeMotivoDesde?: readonly string[];
 }
 
 export interface CambioDePedido extends Omit<CambioDeEstado, "soloDesde"> {
@@ -84,6 +86,10 @@ async function cambiar(
     if (cambio.soloDesde !== undefined && !cambio.soloDesde.includes(actual.estado)) {
       return rechazo("sin_permiso");
     }
+    const motivo = cambio.motivo?.trim() ?? "";
+    if (motivo === "" && cambio.exigeMotivoDesde?.includes(actual.estado) === true) {
+      return rechazo("motivo_requerido");
+    }
     const efecto = entidad === "pedido" ? efectoDePedidoEnReservas[cambio.a] : undefined;
     const reservas = efecto === undefined ? undefined : await reservasDelPedido(tx, cambio.id);
     if (efecto === "consumir" && reservas !== undefined && reservas.lineasSinReservaActiva > 0) {
@@ -99,6 +105,7 @@ async function cambiar(
       de: actual.estado,
       a: cambio.a,
       usuarioId: cambio.usuarioId,
+      motivo: motivo === "" ? null : motivo,
     });
     if (efecto !== undefined && reservas !== undefined) {
       await aplicarEfectoEnReservas(tx, efecto, reservas.activas);

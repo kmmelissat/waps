@@ -15,6 +15,13 @@
       "when": 1797456504578,
       "tag": "0001_reserva_con_linea_de_pedido",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797625442202,
+      "tag": "0002_fearless_lady_deathstrike",
+      "breakpoints": true
     }
   ]
 }

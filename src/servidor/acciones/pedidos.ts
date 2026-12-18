@@ -5,15 +5,10 @@ import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
 import { listarPedidos, obtenerPedido, pedidoEstaEnElAlcance } from "@/datos/pedidos/consultas";
 import { vencerPedidosSegunPlazoDelComercio } from "@/datos/pedidos/vencer-sin-pagar";
 import type { Rechazo } from "@/datos/inventario/resultado";
-import { estadoDePedidoCancelado, estadosDesdeLosQueSucursalPuedeCancelar } from "@/config/estados";
+import { estadosDePedido, estadosQueExigenMotivoAlCancelar, reglasDeCambioDePedido } from "@/config/estados";
 import { cantidadPositiva } from "@/dominio/dinero";
-import { estadosDeOrigenPermitidos } from "@/dominio/permisos";
+import { accionesOfrecidas, estadosDeOrigenPermitidos } from "@/dominio/permisos";
 import { definirAccion, type ResultadoDeAccion } from "../definir-accion";
-
-const reglasDeCambioDePedido = {
-  cancelado: estadoDePedidoCancelado,
-  cancelablesPorSucursal: estadosDesdeLosQueSucursalPuedeCancelar,
-};
 
 type FalloDeAccion = Extract<ResultadoDeAccion<never>, { readonly ok: false }>;
 
@@ -64,7 +59,10 @@ export const listarPedidosPermitidos = definirAccion({
       ...(entrada.estado === undefined ? {} : { estado: entrada.estado }),
       ahora: new Date(),
     });
-    return { ok: true, datos: pedidos };
+    return {
+      ok: true,
+      datos: pedidos.map((fila) => ({ ...fila, acciones: accionesOfrecidas(usuario.rol, fila.estado, estadosDePedido, reglasDeCambioDePedido) })),
+    };
   },
 });
 
@@ -76,7 +74,9 @@ export const verPedido = definirAccion({
   async ejecutar({ usuario, entrada, db }) {
     const alcance = usuario.rol === "dueno" ? "todas" : usuario.sucursalesIds;
     const detalle = await obtenerPedido(db, { pedidoId: entrada.pedidoId, alcance, ahora: new Date() });
-    return detalle === null ? rechazado("no_encontrado") : { ok: true, datos: detalle };
+    return detalle === null
+      ? rechazado("no_encontrado")
+      : { ok: true, datos: { ...detalle, acciones: accionesOfrecidas(usuario.rol, detalle.estado, estadosDePedido, reglasDeCambioDePedido) } };
   },
 });
 
@@ -84,7 +84,7 @@ export const verPedido = definirAccion({
 export const cambiarEstadoDelPedido = definirAccion({
   roles: ["dueno", "sucursal"],
   sucursales: "filtra_por_usuario",
-  entrada: z.object({ pedidoId: z.uuid(), a: z.string().min(1) }),
+  entrada: z.object({ pedidoId: z.uuid(), a: z.string().min(1), motivo: z.string().max(300).optional() }),
   async ejecutar({ usuario, entrada, db }) {
     const alcance = usuario.rol === "dueno" ? "todas" : usuario.sucursalesIds;
     if (!(await pedidoEstaEnElAlcance(db, entrada.pedidoId, alcance))) {
@@ -97,6 +97,8 @@ export const cambiarEstadoDelPedido = definirAccion({
       a: entrada.a,
       usuarioId: usuario.id,
       soloDesde: origenes,
+      ...(entrada.motivo === undefined ? {} : { motivo: entrada.motivo }),
+      ...(entrada.a === reglasDeCambioDePedido.cancelado ? { exigeMotivoDesde: estadosQueExigenMotivoAlCancelar } : {}),
     });
     return resultado.ok ? { ok: true, datos: { estado: entrada.a } } : rechazado(resultado.motivo);
   },

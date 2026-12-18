@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { estadoDePedidoCancelado, estadoDePedidoSinPagar, estadosDePedido, etiquetaDePedidoVencido, etiquetasDeEstadoDePedido } from "@/config/estados";
+import { estadoDePedidoCancelado, estadoDePedidoSinPagar, estadosDePedido, etiquetaDePedidoVencido, etiquetasDeEstadoDePedido, estadosQueExigenMotivoAlCancelar, notaDeSucursalSinCancelar, reglasDeCambioDePedido, textosDeAccionDePedido } from "@/config/estados";
 import { ajustesDelPanelDelComercio, horasParaPagarDelComercio } from "@/datos/comercio";
 import { consultarExistencias, valorEnInventarioACosto } from "@/datos/inventario/consultas";
 import { listarPedidos, listarPedidosPorPartes, obtenerPedido } from "@/datos/pedidos/consultas";
@@ -8,6 +8,7 @@ import { ventasPagadas } from "@/datos/pedidos/ventas";
 import { listarSucursales } from "@/datos/sucursales";
 import { centavos, formatearUsd } from "@/dominio/dinero";
 import { variablesDeMarca } from "@/dominio/marca";
+import { accionesOfrecidas } from "@/dominio/permisos";
 import { agruparExistencias, antiguedad, fechaCorta, plazoRestante, plazoVencidoHace, reservasPorVencer, resumirExistencias, resumirProductos, sugerirTraslados } from "@/dominio/panel";
 import { diasDeHistorialDeVentas, resumirVentas } from "@/dominio/ventas";
 import { definirAccion, definirAccionPublica } from "../definir-accion";
@@ -230,6 +231,11 @@ export const detalleDelPedido = definirAccion({
     }
     const [ajustes, horasParaPagar] = await Promise.all([ajustesDelPanelDelComercio(db), horasParaPagarDelComercio(db)]);
     const ficha = ajustes.sucursales.find((s) => s.nombre === detalle.sucursal);
+    const acciones = accionesOfrecidas(usuario.rol, detalle.estado, estadosDePedido, reglasDeCambioDePedido).map((accion) => ({
+      ...accion,
+      boton: textosDeAccionDePedido[accion.a]?.boton ?? accion.a,
+      confirmacion: textosDeAccionDePedido[accion.a]?.confirmacion ?? null,
+    }));
     const finDelPlazo = new Date(detalle.creadoEn.getTime() + horasParaPagar * 3_600_000);
     return {
       ok: true,
@@ -257,7 +263,10 @@ export const detalleDelPedido = definirAccion({
           etiqueta: detalle.vencido && cambio.a === estadoDePedidoCancelado ? etiquetaDePedidoVencido : (etiquetasDeEstadoDePedido[cambio.a] ?? cambio.a),
           cuando: fechaCorta(cambio.creadoEn, ajustes.zonaHoraria),
           autor: cambio.autor ?? "Sistema",
+          motivo: cambio.motivo,
         })),
+        acciones,
+        notaDeCancelacion: estadosQueExigenMotivoAlCancelar.includes(detalle.estado) && !acciones.some((accion) => accion.a === estadoDePedidoCancelado) ? notaDeSucursalSinCancelar : null,
       },
     };
   },

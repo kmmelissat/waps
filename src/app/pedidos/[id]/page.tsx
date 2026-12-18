@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { detalleDelPedido } from "@/servidor/acciones/panel";
 import { PanelShell } from "../../_componentes/panel/panel-shell";
 import { InsigniaDeEstado, Tarjeta } from "../../_componentes/panel/piezas";
+import { AccionesDelPedido } from "./acciones-del-pedido";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,8 @@ export default async function PaginaDeDetalleDePedido({ params }: { readonly par
           </p>
         )}
       </header>
+
+      <AccionesDelPedido pedidoId={p.id} acciones={p.acciones} nota={p.notaDeCancelacion} />
 
       {p.avisoDeVencido === null ? null : (
         <p role="status" className="mt-5 rounded-xl bg-[#fcefb6] px-4 py-3 text-sm font-semibold text-[#4a3b00]">
@@ -129,6 +132,7 @@ export default async function PaginaDeDetalleDePedido({ params }: { readonly par
                     <p className="text-sm text-muted-foreground">
                       {cambio.cuando} · por {cambio.autor}
                     </p>
+                    {cambio.motivo === null ? null : <p className="mt-1 text-sm">Motivo: {cambio.motivo}</p>}
                   </div>
                 </li>
               ))}

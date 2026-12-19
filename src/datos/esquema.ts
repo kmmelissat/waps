@@ -39,6 +39,9 @@ export const estadosDeReserva = ["activa", "liberada", "consumida"] as const;
 export type EstadoDeUnidad = (typeof estadosDeUnidad)[number];
 export type EstadoDeReserva = (typeof estadosDeReserva)[number];
 export const tiposDeCampo = ["texto", "numero", "opcion", "fecha"] as const;
+export const estadosDeCargaInicial = ["borrador", "aplicada", "descartada"] as const;
+export const resultadosDeFilaDeCarga = ["lista", "aviso", "error", "por_confirmar", "ignorada"] as const;
+export const entidadesConHistorial = ["pedido", "entrega", "carga"] as const;
 
 export const comercio = pgTable("comercio", {
   id: id(),
@@ -172,6 +175,7 @@ export const unidad = pgTable(
     identificador: text("identificador").notNull().unique(),
     condicion: text("condicion").notNull(),
     estado: text("estado").$type<EstadoDeUnidad>().notNull().default("disponible"),
+    grado: text("grado"),
     costoCentavos: integer("costo_centavos").notNull(),
     ...marcasDeTiempo,
   },
@@ -219,11 +223,13 @@ export const movimientoInventario = pgTable(
     cantidad: integer("cantidad").notNull(),
     costoUnitarioCentavos: integer("costo_unitario_centavos"),
     trasladoId: uuid("traslado_id"),
+    cargaId: uuid("carga_id").references(() => cargaInicial.id),
     motivo: text("motivo"),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   },
   (tabla) => [
     index("movimiento_producto_sucursal").on(tabla.productoId, tabla.sucursalId),
+    index("movimiento_carga").on(tabla.cargaId),
     check("movimiento_tipo_valido", valoresPermitidos(tabla.tipo, tiposDeMovimiento)),
     check("movimiento_cantidad_distinta_de_cero", sql`${tabla.cantidad} <> 0`),
     check(
@@ -330,7 +336,50 @@ export const transicionDeEstado = pgTable(
   },
   (tabla) => [
     index("transicion_entidad").on(tabla.entidad, tabla.entidadId),
-    check("transicion_entidad_valida", valoresPermitidos(tabla.entidad, ["pedido", "entrega"])),
+    check("transicion_entidad_valida", valoresPermitidos(tabla.entidad, entidadesConHistorial)),
+  ],
+);
+
+export const cargaInicial = pgTable(
+  "carga_inicial",
+  {
+    id: id(),
+    nombreArchivo: text("nombre_archivo").notNull(),
+    huellaArchivo: text("huella_archivo").notNull(),
+    huellaContenido: text("huella_contenido").notNull(),
+    estado: text("estado").notNull().default("borrador"),
+    subidaPorId: uuid("subida_por_id")
+      .notNull()
+      .references(() => usuario.id),
+    resumen: jsonb("resumen").notNull().default({}),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    aplicadoEn: timestamp("aplicado_en", { withTimezone: true }),
+  },
+  (tabla) => [
+    check("carga_inicial_estado_valido", valoresPermitidos(tabla.estado, estadosDeCargaInicial)),
+    uniqueIndex("carga_inicial_huella_archivo_aplicada").on(tabla.huellaArchivo).where(sql`${tabla.estado} = 'aplicada'`),
+    uniqueIndex("carga_inicial_huella_contenido_aplicada").on(tabla.huellaContenido).where(sql`${tabla.estado} = 'aplicada'`),
+  ],
+);
+
+export const cargaInicialFila = pgTable(
+  "carga_inicial_fila",
+  {
+    id: id(),
+    cargaId: uuid("carga_id")
+      .notNull()
+      .references(() => cargaInicial.id, { onDelete: "cascade" }),
+    hoja: text("hoja").notNull(),
+    numero: integer("numero").notNull(),
+    datosOriginales: jsonb("datos_originales").notNull(),
+    resultado: text("resultado").notNull(),
+    problemas: jsonb("problemas").notNull().default([]),
+    unidadId: uuid("unidad_id").references(() => unidad.id),
+    movimientoId: uuid("movimiento_id").references(() => movimientoInventario.id),
+  },
+  (tabla) => [
+    index("carga_inicial_fila_carga").on(tabla.cargaId),
+    check("carga_inicial_fila_resultado_valido", valoresPermitidos(tabla.resultado, resultadosDeFilaDeCarga)),
   ],
 );
 

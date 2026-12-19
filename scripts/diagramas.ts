@@ -3,6 +3,7 @@ import {
   efectoDePedidoEnReservas,
   estadoDePedidoSinPagar,
   estadoDePedidoVencido,
+  estadosDeCarga,
   estadosDeEntrega,
   estadosDePedido,
 } from "@/config/estados";
@@ -33,6 +34,14 @@ const generado = [
   "```mermaid",
   aMermaid(estadosDeEntrega),
   "```",
+  "",
+  "## Cargas iniciales desde Excel",
+  "",
+  "```mermaid",
+  aMermaid(estadosDeCarga),
+  "```",
+  "",
+  "Una carga `borrador` se revisa y se confirma una sola vez: confirmar la pasa a `aplicada` en la misma transacción que guarda el inventario.",
   "",
 ].join("\n");
 

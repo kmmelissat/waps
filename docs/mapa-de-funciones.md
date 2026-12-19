@@ -27,6 +27,8 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Armar el texto del contenido a cargar, igual aunque cambie el orden o las mayúsculas, para reconocer una carga repetida | `contenidoCanonico` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Contar cuántos cambios de letra separan dos textos | `distanciaDeEdicion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Contar las filas por resultado de modo que siempre sumen el total leído | `resumirCarga` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
+| Dejar un identificador escrito en una celda en la forma en que se compara con el inventario | `identificadorDeCelda` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
+| Dejar un SKU escrito en una celda en su forma de guardar, sin espacios de más y en mayúsculas | `normalizarSku` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Dejar un texto leído del archivo sin espacios de más y con las tildes en una pieza | `limpiarTexto` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Encontrar la fila de encabezados de una hoja, que no siempre es la primera | `detectarFilaDeEncabezados` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
 | Leer un monto de una celda y pasarlo a centavos enteros sin números decimales de computadora | `leerMontoEnCentavos` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
@@ -34,6 +36,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Obtener la forma con la que se comparan dos textos, sin mayúsculas, tildes, guiones ni espacios dobles | `claveDeComparacion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Pasar las filas de una hoja a filas con nombre de columna y número de fila del Excel | `filasLeidasDeLaHoja` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
 | Proponer qué es cada columna del archivo y qué columnas obligatorias faltan | `emparejarColumnas` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
+| Proponer un SKU a partir del nombre cuando la fila no trae uno | `skuPropuestoDe` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Reconocer a qué sucursal se refiere el texto de una celda, sin adivinar cuando hay duda | `buscarSucursal` | [src/dominio/carga-sucursales.ts](../src/dominio/carga-sucursales.ts) |
 | Revisar cada fila leída del archivo y decir si entra, si tiene un error o si falta confirmar algo | `validarFilas` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 
@@ -93,6 +96,8 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Comprobar que un IMEI sea válido | `esImeiValido` | [src/dominio/imei.ts](../src/dominio/imei.ts) |
 | Dar salida a mercadería por cantidad sin tocar lo reservado | `registrarSalidaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Elegir al azar una unidad disponible de un producto en una sucursal, para repartir la demanda | `elegirUnidadDisponible` | [src/datos/inventario/consultas.ts](../src/datos/inventario/consultas.ts) |
+| Recibir de una vez los equipos y las cantidades de una carga inicial, todo en la transacción que ya está abierta | `registrarEntradasDeCarga` | [src/datos/inventario/por-lote.ts](../src/datos/inventario/por-lote.ts) |
+| Recibir mercadería por cantidad dentro de una transacción que ya está abierta | `recibirPorCantidadEn` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Recibir mercadería por cantidad en una sucursal | `registrarEntradaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Recibir un equipo con su IMEI o serie | `registrarEntradaDeUnidad` | [src/datos/inventario/por-unidad.ts](../src/datos/inventario/por-unidad.ts) |
 | Resumir lo disponible, lo reservado y lo que se está agotando | `resumirExistencias` | [src/dominio/panel.ts](../src/dominio/panel.ts) |

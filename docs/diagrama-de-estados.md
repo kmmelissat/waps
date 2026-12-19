@@ -39,3 +39,16 @@ stateDiagram-v2
   entregada --> [*]
   cancelada --> [*]
 ```
+
+## Cargas iniciales desde Excel
+
+```mermaid
+stateDiagram-v2
+  [*] --> borrador
+  borrador --> aplicada
+  borrador --> descartada
+  aplicada --> [*]
+  descartada --> [*]
+```
+
+Una carga `borrador` se revisa y se confirma una sola vez: confirmar la pasa a `aplicada` en la misma transacción que guarda el inventario.

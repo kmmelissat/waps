@@ -49,6 +49,8 @@ function invalidos(): Record<string, string> {
     reserva_cantidad_positiva: `insert into reserva (producto_id, sucursal_id, pedido_linea_id, cantidad) values ('${e.accesorioId}','${e.centroId}','${LINEA}',0)`,
     reserva_unidad_es_una: `insert into reserva (producto_id, sucursal_id, pedido_linea_id, unidad_id, cantidad) values ('${e.equipoId}','${e.centroId}','${LINEA}','${UNIDAD}',2)`,
     transicion_entidad_valida: `insert into transicion_de_estado (entidad, entidad_id, a) values ('factura', gen_random_uuid(), 'x')`,
+    carga_inicial_estado_valido: `insert into carga_inicial (nombre_archivo, huella_archivo, huella_contenido, estado, subida_por_id) values ('x.xlsx','h1','c1','revisada','${e.usuarioId}')`,
+    carga_inicial_fila_resultado_valido: `with c as (insert into carga_inicial (nombre_archivo, huella_archivo, huella_contenido, subida_por_id) values ('x.xlsx','h2','c2','${e.usuarioId}') returning id) insert into carga_inicial_fila (carga_id, hoja, numero, datos_originales, resultado) select id, 'H', 1, '{}', 'rara' from c`,
     regla_de_reorden_un_solo_alcance: `insert into regla_de_reorden (dias_de_entrega_proveedor) values (3)`,
     regla_de_reorden_valores_validos: `insert into regla_de_reorden (producto_id, dias_de_entrega_proveedor) values ('${e.accesorioId}', 0)`,
   };

@@ -35,7 +35,6 @@ describe("hook que pide confirmación para borrar, mover o copiar", () => {
     "git mv a.ts b.ts",
     "git checkout -- archivo.ts",
     "git reset --hard HEAD~1",
-    "sed -i.bak 's/a/b/' archivo.ts",
     "truncate -s 0 archivo",
     "echo $(rm x)",
     "unlink enlace",
@@ -84,12 +83,20 @@ describe("hook que bloquea escribir archivos del proyecto con un script o una re
     "python3 -c \"open('docs/pendientes.md', 'a').write('x')\"",
     "echo hola >> docs/pendientes.md",
     "npm run mapa > docs/mapa-de-funciones.md",
+    "sed -i.bak 's/a/b/' archivo.ts",
+    "sed -i 's/a/b/' src/a.ts",
+    "sed -i '' 's/a/b/' /dev/null",
+    "cd waps && sed -n 1,5p a.ts && sed -i.x 's/a/b/' b.ts",
   ];
 
   it.each(debenBloquear)("bloquea: %s", (comando) => {
     const resultado = consultarHook(comando);
     expect(resultado.decision).toBe("deny");
     expect(resultado.motivo).toContain("Edit");
+  });
+
+  it.each(["sed -n 1,5p src/a.ts", "sed 's/a/b/' src/a.ts", "grep -n sed archivo"])("deja pasar un sed que no modifica el archivo: %s", (comando) => {
+    expect(consultarHook(comando).decision).toBeNull();
   });
 
   const otrasEscrituras = [

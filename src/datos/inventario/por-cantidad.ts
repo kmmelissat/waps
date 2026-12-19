@@ -13,6 +13,7 @@ export interface DatosDeEntrada {
   readonly cantidad: CantidadPositiva;
   readonly costoUnitarioCentavos: CentavosNoNegativos;
   readonly motivo?: string;
+  readonly cargaId?: string;
 }
 
 export interface DatosDeSalida {
@@ -92,34 +93,50 @@ async function recalcularCostoPromedio(tx: Transaccion, productoId: string, entr
     .where(eq(producto.id, productoId));
 }
 
-/** Inventario · Recibir mercadería por cantidad en una sucursal */
-export async function registrarEntradaPorCantidad(
-  ejecutor: Ejecutor,
+/** Inventario · Recibir mercadería por cantidad dentro de una transacción que ya está abierta */
+export async function recibirPorCantidadEn(
+  tx: Transaccion,
   entrada: DatosDeEntrada,
-): Promise<{ readonly ok: true } | Rechazo> {
-  return ejecutor.transaction(async (tx) => {
-    const [categoriaDelProducto] = await tx
-      .select({ rastreo: categoria.rastreo })
-      .from(producto)
-      .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
-      .where(eq(producto.id, entrada.productoId));
-    if (categoriaDelProducto === undefined) {
-      return rechazo("no_encontrado");
-    }
-    if (categoriaDelProducto.rastreo !== "por_cantidad") {
-      return rechazo("rastreo_incorrecto");
-    }
-    await recalcularCostoPromedio(tx, entrada.productoId, entrada);
-    await sumarExistencia(tx, entrada.productoId, entrada.sucursalId, entrada.cantidad);
-    await tx.insert(movimientoInventario).values({
+): Promise<{ readonly ok: true; readonly movimientoId: string } | Rechazo> {
+  const [categoriaDelProducto] = await tx
+    .select({ rastreo: categoria.rastreo })
+    .from(producto)
+    .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
+    .where(eq(producto.id, entrada.productoId));
+  if (categoriaDelProducto === undefined) {
+    return rechazo("no_encontrado");
+  }
+  if (categoriaDelProducto.rastreo !== "por_cantidad") {
+    return rechazo("rastreo_incorrecto");
+  }
+  await recalcularCostoPromedio(tx, entrada.productoId, entrada);
+  await sumarExistencia(tx, entrada.productoId, entrada.sucursalId, entrada.cantidad);
+  const [movimiento] = await tx
+    .insert(movimientoInventario)
+    .values({
       tipo: "entrada",
       productoId: entrada.productoId,
       sucursalId: entrada.sucursalId,
       cantidad: entrada.cantidad,
       costoUnitarioCentavos: entrada.costoUnitarioCentavos,
       motivo: entrada.motivo ?? null,
-    });
-    return { ok: true } as const;
+      cargaId: entrada.cargaId ?? null,
+    })
+    .returning({ id: movimientoInventario.id });
+  if (movimiento === undefined) {
+    throw new Error("No se pudo registrar el movimiento de entrada");
+  }
+  return { ok: true, movimientoId: movimiento.id } as const;
+}
+
+/** Inventario · Recibir mercadería por cantidad en una sucursal */
+export async function registrarEntradaPorCantidad(
+  ejecutor: Ejecutor,
+  entrada: DatosDeEntrada,
+): Promise<{ readonly ok: true } | Rechazo> {
+  return ejecutor.transaction(async (tx) => {
+    const resultado = await recibirPorCantidadEn(tx, entrada);
+    return resultado.ok ? ({ ok: true } as const) : resultado;
   });
 }
 

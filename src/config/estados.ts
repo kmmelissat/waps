@@ -56,6 +56,19 @@ export const estadosDeEntrega: MaquinaEstados = {
   },
 };
 
+export const estadoDeCargaBorrador = "borrador";
+export const estadoDeCargaAplicada = "aplicada";
+export const estadoDeCargaDescartada = "descartada";
+
+export const estadosDeCarga: MaquinaEstados = {
+  inicial: estadoDeCargaBorrador,
+  transiciones: {
+    [estadoDeCargaBorrador]: [estadoDeCargaAplicada, estadoDeCargaDescartada],
+    [estadoDeCargaAplicada]: [],
+    [estadoDeCargaDescartada]: [],
+  },
+};
+
 export const etiquetasDeEntregaParaElCliente: Readonly<Record<string, string>> = {
   pendiente: "Preparando tu entrega",
   asignada: "Repartidor asignado",

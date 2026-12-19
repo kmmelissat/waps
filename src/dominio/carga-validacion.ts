@@ -96,7 +96,8 @@ const mensajesDeMonto: Readonly<Record<MotivoDeMontoInvalido, (texto: string) =>
 const largoMaximoDeUnaCelda = 200;
 const veces = 10;
 
-function normalizarSku(texto: string): string {
+/** Carga · Dejar un SKU escrito en una celda en su forma de guardar, sin espacios de más y en mayúsculas */
+export function normalizarSku(texto: string): string {
   return limpiarTexto(texto).toUpperCase();
 }
 
@@ -104,8 +105,15 @@ function sinEspacios(texto: string): string {
   return claveDeComparacion(texto).replace(/ /g, "");
 }
 
-function skuPropuestoDe(nombre: string): string {
+/** Carga · Proponer un SKU a partir del nombre cuando la fila no trae uno */
+export function skuPropuestoDe(nombre: string): string {
   return claveDeComparacion(nombre).toUpperCase().replace(/ /g, "-");
+}
+
+/** Carga · Dejar un identificador escrito en una celda en la forma en que se compara con el inventario */
+export function identificadorDeCelda(texto: string, validacion: string | null): string {
+  const limpio = limpiarTexto(texto);
+  return validacion === "imei" ? limpio.replace(/[\s-]/g, "") : limpio;
 }
 
 function problema(codigo: string, nivel: NivelDeProblema, mensaje: string): Problema {

@@ -103,6 +103,10 @@ describe("una sola puerta para lo delicado", () => {
     expect(escritoresDe(/\.update\((pedido|entrega|tabla)\)/)).toEqual(["src/datos/pedidos/cambiar-estado.ts"]);
   });
 
+  it("solo cargas/cambiar-estado.ts modifica una carga inicial", () => {
+    expect(escritoresDe(/\.update\(cargaInicial\)/)).toEqual(["src/datos/cargas/cambiar-estado.ts"]);
+  });
+
   it("solo datos/inventario escribe existencias, movimientos, reservas y unidades", () => {
     const escritores = escritoresDe(/\.(update|insert|delete)\((existencia|movimientoInventario|reserva|unidad)\)/);
     expect(escritores.filter((archivo) => !archivo.startsWith("src/datos/inventario/"))).toEqual([]);

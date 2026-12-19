@@ -58,6 +58,9 @@ export function motivoParaBloquear(comando) {
   if (patronDeBorradoRecursivo.test(comando)) {
     return "Ninguna sesión hace un borrado recursivo (rm -r, rm -rf). Pídele a la dueña que lo ejecute ella.";
   }
+  if (patronDeSedEnSitio.test(comando)) {
+    return 'El comando usa "sed -i", que modifica archivos en el sitio y deja copias de respaldo; edita con las herramientas Edit o Write.';
+  }
   if (patronDeScriptPorEntradaEstandar.test(comando) || escribeArchivosDelProyecto(comando)) {
     return "El comando ejecuta un script por entrada estándar o escribe archivos del proyecto con un script o una redirección; edita con las herramientas Edit o Write.";
   }
@@ -75,9 +78,6 @@ export function motivoParaConfirmar(comando) {
   }
   if (patronDeFind.test(comando)) {
     return 'El comando usa "find" con -delete o -exec rm/mv/cp.';
-  }
-  if (patronDeSedEnSitio.test(comando)) {
-    return 'El comando usa "sed -i", que modifica archivos en el sitio.';
   }
   return null;
 }

@@ -29,6 +29,13 @@
       "when": 1797639062398,
       "tag": "0003_unknown_iron_monger",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797708100869,
+      "tag": "0004_chief_unicorn",
+      "breakpoints": true
     }
   ]
 }

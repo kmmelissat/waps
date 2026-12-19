@@ -20,11 +20,13 @@ export const efectoDePedidoEnReservas: Readonly<Record<string, EfectoEnReservas>
 };
 
 export const estadoDePedidoSinPagar = "reservado";
+export const estadoDePedidoPagado = "pagado";
 export const estadoDePedidoCancelado = "cancelado";
 export const estadoDePedidoVencido = estadoDePedidoCancelado;
 export const estadosDesdeLosQueSucursalPuedeCancelar: readonly string[] = [estadoDePedidoSinPagar];
 export const estadosQueExigenMotivoAlCancelar: readonly string[] = ["pagado", "preparado"];
 export const motivoDeVencimiento = "Venció el plazo";
+export const motivoDeCancelacionDelCliente = "Cancelado por el cliente";
 
 export const textosDeAccionDePedido: Readonly<Record<string, { readonly boton: string; readonly confirmacion: string | null }>> = {
   pagado: { boton: "Marcar pagado", confirmacion: "Pago simulado: el demo no cobra ni guarda datos de tarjeta." },
@@ -52,6 +54,15 @@ export const estadosDeEntrega: MaquinaEstados = {
     entregada: [],
     cancelada: [],
   },
+};
+
+export const etiquetasDeEntregaParaElCliente: Readonly<Record<string, string>> = {
+  pendiente: "Preparando tu entrega",
+  asignada: "Repartidor asignado",
+  en_camino: "En camino",
+  entregada: "Entregada",
+  fallida: "No pudimos entregar",
+  cancelada: "Cancelada",
 };
 
 export const etiquetaDePedidoVencido = "Vencido";

@@ -102,6 +102,8 @@ export const esquemaTextosDeLaTienda = z
   })
   .default({ ...textosNeutrosDeLaTienda });
 
+export const esquemaPagos = z.object({ simulados: z.boolean() }).default({ simulados: false });
+
 export const horasParaPagarPorDefecto = 48;
 
 export const esquemaReservas = z
@@ -120,6 +122,7 @@ export const esquemaConfiguracionComercio = z
     zonaHoraria: z.string().min(1),
     marca: esquemaMarca,
     tienda: esquemaTextosDeLaTienda,
+    pagos: esquemaPagos,
     sucursales: z
       .array(z.object({ codigo, nombre: z.string().min(1), direccion: z.string().min(1).optional(), horario: z.string().min(1).optional() }))
       .min(1),

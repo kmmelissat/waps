@@ -26,6 +26,16 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 |---|---|---|
 | Revisar cada línea contra el catálogo y decir qué sucursales tienen todo junto | `evaluarCarrito` | [src/dominio/carrito.ts](../src/dominio/carrito.ts) |
 
+## Compra
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Cancelar un pedido propio que todavía no se paga y liberar su stock | `cancelarPedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
+| Confirmar el pago de prueba de un pedido propio, solo si el comercio lo tiene activo | `pagarPedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
+| Crear el pedido de quien compra sin cuenta, reservar su stock y darle su enlace de seguimiento | `crearPedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
+| Revisar y limpiar los datos que escribe quien compra sin cuenta | `validarDatosDeCompra` | [src/dominio/compra.ts](../src/dominio/compra.ts) |
+| Ver un pedido propio con el enlace que recibió quien compró | `pedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
+
 ## Configuración
 
 | Lo que hace la persona | Función | Archivo |
@@ -64,6 +74,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Comprobar que las existencias cuadran con los movimientos | `conciliar` | [src/datos/inventario/conciliar.ts](../src/datos/inventario/conciliar.ts) |
 | Comprobar que un IMEI sea válido | `esImeiValido` | [src/dominio/imei.ts](../src/dominio/imei.ts) |
 | Dar salida a mercadería por cantidad sin tocar lo reservado | `registrarSalidaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
+| Elegir al azar una unidad disponible de un producto en una sucursal, para repartir la demanda | `elegirUnidadDisponible` | [src/datos/inventario/consultas.ts](../src/datos/inventario/consultas.ts) |
 | Recibir mercadería por cantidad en una sucursal | `registrarEntradaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Recibir un equipo con su IMEI o serie | `registrarEntradaDeUnidad` | [src/datos/inventario/por-unidad.ts](../src/datos/inventario/por-unidad.ts) |
 | Resumir lo disponible, lo reservado y lo que se está agotando | `resumirExistencias` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
@@ -89,6 +100,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
+| Buscar el código y el token de un pedido ya creado con la misma clave de creación | `buscarPedidoPorClave` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Calcular el total de un pedido | `totalDelPedido` | [src/dominio/pedidos.ts](../src/dominio/pedidos.ts) |
 | Calcular lo que cuesta una línea del pedido | `totalDeLinea` | [src/dominio/pedidos.ts](../src/dominio/pedidos.ts) |
 | Cambiar el estado de un pedido y mover sus reservas en la misma transacción | `cambiarEstadoDePedido` | [src/datos/pedidos/cambiar-estado.ts](../src/datos/pedidos/cambiar-estado.ts) |
@@ -101,6 +113,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Decir hace cuánto se creó un pedido | `antiguedad` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Decir hace cuánto terminó el plazo para pagar un pedido | `plazoVencidoHace` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Elegir las reservas cuyo plazo para pagar termina pronto, la más urgente primero | `reservasPorVencer` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
+| Encontrar un pedido por su código y su token de seguimiento | `idDePedidoDeCliente` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Liberar una reserva y devolver lo apartado al inventario | `liberarReserva` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
 | Mostrar una fecha con día, mes y hora en la zona del comercio | `fechaCorta` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Pasar un pedido de mis sucursales a otro estado permitido | `cambiarEstadoDelPedido` | [src/servidor/acciones/pedidos.ts](../src/servidor/acciones/pedidos.ts) |
@@ -117,6 +130,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Ver los pedidos de mis sucursales por partes, del más reciente al más antiguo | `listarPedidosPorPartes` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Ver los productos que puedo ofrecer en un pedido nuevo de una sucursal mía | `productosParaPedido` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
 | Ver un pedido de mis sucursales completo, con su historial, listo para mostrar | `detalleDelPedido` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+| Ver un pedido propio con su código y su token, sin datos internos | `obtenerPedidoDeCliente` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Ver una parte de los pedidos de mis sucursales, ya lista para mostrar | `pedidosDelPanel` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
 
 ## Quiebres
@@ -130,6 +144,12 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
 | Ver las cifras del día de mis sucursales | `resumenDelPanel` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+
+## Seguridad
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Crear un limitador que corta a quien intenta demasiadas veces en una ventana de tiempo | `crearLimitador` | [src/dominio/limite-de-intentos.ts](../src/dominio/limite-de-intentos.ts) |
 
 ## Sucursales
 

@@ -119,6 +119,19 @@ export async function productosVendibles(ejecutor: Ejecutor, sucursalId: string,
     }));
 }
 
+/** Inventario · Elegir al azar una unidad disponible de un producto en una sucursal, para repartir la demanda */
+export async function elegirUnidadDisponible(ejecutor: Ejecutor, productoId: string, sucursalId: string): Promise<string | null> {
+  const [fila] = [
+    ...(await ejecutor.execute<{ id: string }>(sql`
+      select id from unidad
+      where producto_id = ${productoId}::uuid and sucursal_id = ${sucursalId}::uuid and estado = 'disponible'
+      order by random()
+      limit 1
+    `)),
+  ];
+  return fila?.id ?? null;
+}
+
 /** Inventario · Sumar lo que cuesta lo que hay en las sucursales a las que tengo acceso */
 export async function valorEnInventarioACosto(ejecutor: Ejecutor, sucursalesIds: readonly string[] | "todas"): Promise<number> {
   if (sucursalesIds !== "todas" && sucursalesIds.length === 0) {

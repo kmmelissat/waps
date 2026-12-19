@@ -1,5 +1,10 @@
-import { Pronto } from "../../_componentes/tienda/pronto";
+import { CompraCliente } from "./compra-cliente";
 
 export default function CompraDeLaTienda() {
-  return <Pronto titulo="Compra" texto="Aquí irán tus datos, dónde recoges y el pago de prueba." />;
+  return (
+    <section>
+      <h1 className="text-4xl font-semibold tracking-tight">Compra</h1>
+      <CompraCliente />
+    </section>
+  );
 }

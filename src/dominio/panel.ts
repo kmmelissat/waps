@@ -90,10 +90,14 @@ export function plazoRestante(creadoEn: Date, ahora: Date, horasParaPagar: numbe
 /** Pedidos · Saber si un pedido cancelado lo canceló el sistema al vencer su plazo */
 export function esPedidoVencido(
   estado: string,
-  cambioACancelado: { readonly de: string | null; readonly usuarioId: string | null } | undefined,
-  reglas: { readonly sinPagar: string; readonly cancelado: string },
+  cambioACancelado: { readonly de: string | null; readonly usuarioId: string | null; readonly motivo?: string | null | undefined } | undefined,
+  reglas: { readonly sinPagar: string; readonly cancelado: string; readonly motivoDeVencimiento?: string | undefined },
 ): boolean {
-  return estado === reglas.cancelado && cambioACancelado !== undefined && cambioACancelado.de === reglas.sinPagar && cambioACancelado.usuarioId === null;
+  if (estado !== reglas.cancelado || cambioACancelado === undefined || cambioACancelado.de !== reglas.sinPagar || cambioACancelado.usuarioId !== null) {
+    return false;
+  }
+  const motivo = cambioACancelado.motivo ?? null;
+  return motivo === null || reglas.motivoDeVencimiento === undefined || motivo === reglas.motivoDeVencimiento;
 }
 
 /** Pedidos · Decir hace cuánto terminó el plazo para pagar un pedido */

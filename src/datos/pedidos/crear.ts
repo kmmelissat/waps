@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { randomInt } from "node:crypto";
-import { estadosDePedido } from "@/config/estados";
+import { estadosDeEntrega, estadosDePedido } from "@/config/estados";
 import { cantidadPositiva } from "@/dominio/dinero";
 import { codigoDePedido } from "@/dominio/pedidos";
 import type { CantidadPositiva } from "@/dominio/tipos";
 import type { Ejecutor, Transaccion } from "../cliente";
-import { categoria, pedido, pedidoLinea, producto, transicionDeEstado, unidad } from "../esquema";
+import { categoria, entrega, pedido, pedidoLinea, producto, transicionDeEstado, unidad } from "../esquema";
 import { reservarPorCantidad, reservarUnidad } from "../inventario/reservas";
 import { rechazo, type MotivoDeRechazo, type Rechazo } from "../inventario/resultado";
 import { vencerPedidosSegunPlazoDelComercio } from "./vencer-sin-pagar";
@@ -14,6 +14,11 @@ export type LineaSolicitada =
   | { readonly tipo: "cantidad"; readonly productoId: string; readonly cantidad: CantidadPositiva }
   | { readonly tipo: "unidad"; readonly unidadId: string };
 
+export interface EntregaDePedido {
+  readonly direccion: string;
+  readonly token: string;
+}
+
 export interface DatosDePedido {
   readonly sucursalId: string;
   readonly clienteNombre: string;
@@ -21,6 +26,9 @@ export interface DatosDePedido {
   readonly creadoPorId: string | null;
   readonly lineas: readonly LineaSolicitada[];
   readonly ahora: Date;
+  readonly claveDeCreacion?: string;
+  readonly tokenDeSeguimiento?: string;
+  readonly entrega?: EntregaDePedido;
 }
 
 interface LineaResuelta {
@@ -108,6 +116,8 @@ async function insertarPedido(tx: Transaccion, datos: DatosDePedido): Promise<{ 
         clienteTelefono: datos.clienteTelefono ?? null,
         estado: estadosDePedido.inicial,
         creadoPorId: datos.creadoPorId,
+        tokenDeSeguimiento: datos.tokenDeSeguimiento ?? null,
+        claveDeCreacion: datos.claveDeCreacion ?? null,
       })
       .onConflictDoNothing({ target: pedido.codigo })
       .returning({ id: pedido.id });
@@ -170,6 +180,16 @@ export async function crearPedido(
         a: estadosDePedido.inicial,
         usuarioId: datos.creadoPorId,
       });
+      if (datos.entrega !== undefined) {
+        const [paquete] = await tx
+          .insert(entrega)
+          .values({ pedidoId: creado.id, direccion: datos.entrega.direccion, estado: estadosDeEntrega.inicial, tokenDeSeguimiento: datos.entrega.token })
+          .returning({ id: entrega.id });
+        if (paquete === undefined) {
+          throw new Error("No se pudo crear la entrega del pedido");
+        }
+        await tx.insert(transicionDeEstado).values({ entidad: "entrega", entidadId: paquete.id, de: null, a: estadosDeEntrega.inicial, usuarioId: datos.creadoPorId });
+      }
       return { ok: true, pedidoId: creado.id, codigo: creado.codigo } as const;
     });
   } catch (error) {

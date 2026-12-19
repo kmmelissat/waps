@@ -247,6 +247,8 @@ export const pedido = pgTable(
     clienteTelefono: text("cliente_telefono"),
     estado: text("estado").notNull(),
     creadoPorId: uuid("creado_por_id").references(() => usuario.id),
+    tokenDeSeguimiento: text("token_de_seguimiento").unique(),
+    claveDeCreacion: text("clave_de_creacion").unique(),
     ...marcasDeTiempo,
   },
   (tabla) => [index("pedido_sucursal_estado").on(tabla.sucursalId, tabla.estado)],

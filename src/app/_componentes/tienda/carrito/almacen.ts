@@ -112,6 +112,10 @@ export function quitarDelCarrito(productoId: string): void {
   guardar({ ...actual, lineas: actual.lineas.filter((linea) => linea.productoId !== productoId) });
 }
 
+export function vaciarCarrito(): void {
+  guardar({ ...leer(), lineas: [] });
+}
+
 export function fijarModalidad(modalidad: Modalidad): void {
   guardar({ ...leer(), modalidad });
 }

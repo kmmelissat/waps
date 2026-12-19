@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { esquemaMarca, esquemaReservas, esquemaTextosDeLaTienda, horasParaPagarPorDefecto, marcaNeutra, textosNeutrosDeLaTienda } from "@/config/esquema-comercio";
+import { esquemaMarca, esquemaPagos, esquemaReservas, esquemaTextosDeLaTienda, horasParaPagarPorDefecto, marcaNeutra, textosNeutrosDeLaTienda } from "@/config/esquema-comercio";
 import type { Marca } from "@/dominio/marca";
 import type { Ejecutor } from "./cliente";
 import { comercio } from "./esquema";
@@ -11,6 +11,7 @@ const esquemaDeAjustes = z
     zonaHoraria: z.string().min(1),
     marca: esquemaMarca,
     tienda: esquemaTextosDeLaTienda,
+    pagos: esquemaPagos,
     reorden: z.object({ reservaPorDefecto: z.number().int().nonnegative() }).loose(),
     contactos: z.array(z.object({ etiqueta: z.string(), telefono: z.string() })).default([]),
     categorias: z
@@ -47,6 +48,7 @@ export interface AjustesDelPanel {
   readonly marca: Marca;
   readonly tienda: { readonly titulo: string; readonly subtitulo: string; readonly whatsapp?: string | undefined };
   readonly camposDeCategoria: Readonly<Record<string, readonly { readonly clave: string; readonly etiqueta: string }[]>>;
+  readonly pagosSimulados: boolean;
   readonly zonaHoraria: string;
   readonly umbralPorAgotarse: number;
   readonly contactos: readonly ContactoDelComercio[];
@@ -54,7 +56,7 @@ export interface AjustesDelPanel {
   readonly iconosDeCategoria: Readonly<Record<string, string>>;
 }
 
-const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, tienda: textosNeutrosDeLaTienda, camposDeCategoria: {}, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {} };
+const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, tienda: textosNeutrosDeLaTienda, camposDeCategoria: {}, pagosSimulados: false, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {} };
 
 /** Configuración · Leer cuántas horas tiene un cliente para pagar antes de que venza su reserva */
 export async function horasParaPagarDelComercio(ejecutor: Ejecutor): Promise<number> {
@@ -78,6 +80,7 @@ export async function ajustesDelPanelDelComercio(ejecutor: Ejecutor): Promise<Aj
   return {
     marca: leido.data.marca,
     tienda: leido.data.tienda,
+    pagosSimulados: leido.data.pagos.simulados,
     camposDeCategoria: Object.fromEntries(leido.data.categorias.map((c) => [c.codigo, c.campos.map((campo) => ({ clave: campo.clave, etiqueta: campo.etiqueta }))] as const)),
     zonaHoraria: leido.data.zonaHoraria,
     umbralPorAgotarse: leido.data.reorden.reservaPorDefecto,

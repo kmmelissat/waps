@@ -18,6 +18,7 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
     subtitulo: "Mira lo que hay hoy en cada sucursal y compra sin crear una cuenta.",
     whatsapp: "50377449291",
   },
+  pagos: { simulados: true },
   sucursales: [
     { codigo: "cascadas", nombre: "Las Cascadas", direccion: "Antiguo Cuscatlán · Casa matriz", horario: "Lun a sáb 10 a 7 · Dom 10 a 5" },
     { codigo: "tecla", nombre: "Santa Tecla", direccion: "Las Ramblas, local 104C", horario: "Mar a sáb 10 a 7 · Dom 10 a 5" },

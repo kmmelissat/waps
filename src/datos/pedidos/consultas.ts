@@ -1,14 +1,16 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
-import { estadoDePedidoCancelado, estadoDePedidoSinPagar } from "@/config/estados";
+import { estadoDePedidoCancelado, estadoDePedidoSinPagar, motivoDeVencimiento } from "@/config/estados";
 import { cantidad, centavos } from "@/dominio/dinero";
 import { esPedidoVencido } from "@/dominio/panel";
 import { totalDeLinea, totalDelPedido } from "@/dominio/pedidos";
 import type { Centavos } from "@/dominio/tipos";
 import type { Ejecutor } from "../cliente";
-import { pedido, pedidoLinea, producto, sucursal, transicionDeEstado, unidad, usuario } from "../esquema";
+import { entrega, pedido, pedidoLinea, producto, sucursal, transicionDeEstado, unidad, usuario } from "../esquema";
 import { vencerPedidosSegunPlazoDelComercio } from "./vencer-sin-pagar";
 
 export type AlcanceDePedidos = readonly string[] | "todas";
+
+const reglasDeVencimiento = { sinPagar: estadoDePedidoSinPagar, cancelado: estadoDePedidoCancelado, motivoDeVencimiento };
 
 export interface FilaDePedido {
   readonly id: string;
@@ -189,7 +191,7 @@ export async function listarPedidosPorPartes(ejecutor: Ejecutor, filtro: FiltroP
     .innerJoin(producto, eq(producto.id, pedidoLinea.productoId))
     .where(inArray(pedidoLinea.pedidoId, ids));
   const cancelaciones = await ejecutor
-    .select({ pedidoId: transicionDeEstado.entidadId, de: transicionDeEstado.de, usuarioId: transicionDeEstado.usuarioId })
+    .select({ pedidoId: transicionDeEstado.entidadId, de: transicionDeEstado.de, usuarioId: transicionDeEstado.usuarioId, motivo: transicionDeEstado.motivo })
     .from(transicionDeEstado)
     .where(and(eq(transicionDeEstado.entidad, "pedido"), eq(transicionDeEstado.a, estadoDePedidoCancelado), inArray(transicionDeEstado.entidadId, ids)));
   const filas = pagina.map((fila) => {
@@ -199,7 +201,7 @@ export async function listarPedidosPorPartes(ejecutor: Ejecutor, filtro: FiltroP
       total: totalDelPedido(deEstePedido.map((linea) => ({ precioUnitario: centavos(linea.precio), cantidad: cantidad(linea.cantidad) }))),
       cantidadDeLineas: deEstePedido.length,
       productos: productosDelPedido(deEstePedido),
-      vencido: esPedidoVencido(fila.estado, cancelaciones.find((cambio) => cambio.pedidoId === fila.id), { sinPagar: estadoDePedidoSinPagar, cancelado: estadoDePedidoCancelado }),
+      vencido: esPedidoVencido(fila.estado, cancelaciones.find((cambio) => cambio.pedidoId === fila.id), reglasDeVencimiento),
     };
   });
   const ultima = pagina[pagina.length - 1];
@@ -266,11 +268,96 @@ export async function obtenerPedido(
     .orderBy(asc(transicionDeEstado.creadoEn));
   return {
     ...cabecera,
-    vencido: esPedidoVencido(cabecera.estado, historial.findLast((cambio) => cambio.a === estadoDePedidoCancelado), { sinPagar: estadoDePedidoSinPagar, cancelado: estadoDePedidoCancelado }),
+    vencido: esPedidoVencido(cabecera.estado, historial.findLast((cambio) => cambio.a === estadoDePedidoCancelado), reglasDeVencimiento),
     total: totalDelPedido(lineas.map((linea) => ({ precioUnitario: linea.precioUnitario, cantidad: cantidad(linea.cantidad) }))),
     cantidadDeLineas: lineas.length,
     lineas,
     historial,
+  };
+}
+
+export interface PedidoDeCliente {
+  readonly id: string;
+  readonly codigo: string;
+  readonly estado: string;
+  readonly vencido: boolean;
+  readonly clienteNombre: string;
+  readonly creadoEn: Date;
+  readonly sucursal: { readonly codigo: string; readonly nombre: string };
+  readonly entrega: { readonly direccion: string; readonly estado: string } | null;
+  readonly lineas: readonly { readonly producto: string; readonly cantidad: number; readonly precioUnitario: Centavos; readonly subtotal: Centavos }[];
+  readonly total: Centavos;
+  readonly historial: readonly { readonly a: string; readonly motivo: string | null; readonly creadoEn: Date }[];
+}
+
+/** Pedidos · Buscar el código y el token de un pedido ya creado con la misma clave de creación */
+export async function buscarPedidoPorClave(ejecutor: Ejecutor, clave: string): Promise<{ readonly codigo: string; readonly token: string } | null> {
+  const [fila] = await ejecutor
+    .select({ codigo: pedido.codigo, token: pedido.tokenDeSeguimiento })
+    .from(pedido)
+    .where(eq(pedido.claveDeCreacion, clave));
+  return fila === undefined || fila.token === null ? null : { codigo: fila.codigo, token: fila.token };
+}
+
+/** Pedidos · Encontrar un pedido por su código y su token de seguimiento */
+export async function idDePedidoDeCliente(ejecutor: Ejecutor, codigo: string, token: string): Promise<string | null> {
+  const [fila] = await ejecutor
+    .select({ id: pedido.id })
+    .from(pedido)
+    .where(and(eq(pedido.codigo, codigo), eq(pedido.tokenDeSeguimiento, token)));
+  return fila?.id ?? null;
+}
+
+/** Pedidos · Ver un pedido propio con su código y su token, sin datos internos */
+export async function obtenerPedidoDeCliente(
+  ejecutor: Ejecutor,
+  datos: { readonly codigo: string; readonly token: string; readonly ahora: Date },
+): Promise<PedidoDeCliente | null> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, datos.ahora);
+  const [cabecera] = await ejecutor
+    .select({
+      id: pedido.id,
+      codigo: pedido.codigo,
+      estado: pedido.estado,
+      clienteNombre: pedido.clienteNombre,
+      creadoEn: pedido.creadoEn,
+      sucursalCodigo: sucursal.codigo,
+      sucursalNombre: sucursal.nombre,
+    })
+    .from(pedido)
+    .innerJoin(sucursal, eq(sucursal.id, pedido.sucursalId))
+    .where(and(eq(pedido.codigo, datos.codigo), eq(pedido.tokenDeSeguimiento, datos.token)));
+  if (cabecera === undefined) {
+    return null;
+  }
+  const filas = await ejecutor
+    .select({ producto: producto.nombre, cantidad: pedidoLinea.cantidad, precio: pedidoLinea.precioCentavos })
+    .from(pedidoLinea)
+    .innerJoin(producto, eq(producto.id, pedidoLinea.productoId))
+    .where(eq(pedidoLinea.pedidoId, cabecera.id))
+    .orderBy(asc(producto.nombre));
+  const lineas = filas.map((fila) => {
+    const precioUnitario = centavos(fila.precio);
+    return { producto: fila.producto, cantidad: fila.cantidad, precioUnitario, subtotal: totalDeLinea({ precioUnitario, cantidad: cantidad(fila.cantidad) }) };
+  });
+  const [paquete] = await ejecutor.select({ direccion: entrega.direccion, estado: entrega.estado }).from(entrega).where(eq(entrega.pedidoId, cabecera.id));
+  const historial = await ejecutor
+    .select({ de: transicionDeEstado.de, a: transicionDeEstado.a, usuarioId: transicionDeEstado.usuarioId, motivo: transicionDeEstado.motivo, creadoEn: transicionDeEstado.creadoEn })
+    .from(transicionDeEstado)
+    .where(and(eq(transicionDeEstado.entidad, "pedido"), eq(transicionDeEstado.entidadId, cabecera.id)))
+    .orderBy(asc(transicionDeEstado.creadoEn));
+  return {
+    id: cabecera.id,
+    codigo: cabecera.codigo,
+    estado: cabecera.estado,
+    vencido: esPedidoVencido(cabecera.estado, historial.findLast((cambio) => cambio.a === estadoDePedidoCancelado), reglasDeVencimiento),
+    clienteNombre: cabecera.clienteNombre,
+    creadoEn: cabecera.creadoEn,
+    sucursal: { codigo: cabecera.sucursalCodigo, nombre: cabecera.sucursalNombre },
+    entrega: paquete === undefined ? null : { direccion: paquete.direccion, estado: paquete.estado },
+    lineas,
+    total: totalDelPedido(lineas.map((linea) => ({ precioUnitario: linea.precioUnitario, cantidad: cantidad(linea.cantidad) }))),
+    historial: historial.map((cambio) => ({ a: cambio.a, motivo: cambio.motivo, creadoEn: cambio.creadoEn })),
   };
 }
 

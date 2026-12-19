@@ -82,6 +82,13 @@ describe("pedido vencido", () => {
     expect(esPedidoVencido("cancelado", { de: "reservado", usuarioId: "u1" }, reglas)).toBe(false);
   });
 
+  it("no lo es si el cliente lo canceló, aunque no haya usuario del panel", () => {
+    const conMotivo = { sinPagar: "reservado", cancelado: "cancelado", motivoDeVencimiento: "Venció el plazo" };
+    expect(esPedidoVencido("cancelado", { de: "reservado", usuarioId: null, motivo: "Cancelado por el cliente" }, conMotivo)).toBe(false);
+    expect(esPedidoVencido("cancelado", { de: "reservado", usuarioId: null, motivo: "Venció el plazo" }, conMotivo)).toBe(true);
+    expect(esPedidoVencido("cancelado", { de: "reservado", usuarioId: null, motivo: null }, conMotivo)).toBe(true);
+  });
+
   it("no lo es si ya estaba pagado cuando se canceló", () => {
     expect(esPedidoVencido("cancelado", { de: "pagado", usuarioId: null }, reglas)).toBe(false);
   });

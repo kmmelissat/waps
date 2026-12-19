@@ -33,6 +33,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Cancelar un pedido propio que todavía no se paga y liberar su stock | `cancelarPedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
 | Confirmar el pago de prueba de un pedido propio, solo si el comercio lo tiene activo | `pagarPedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
 | Crear el pedido de quien compra sin cuenta, reservar su stock y darle su enlace de seguimiento | `crearPedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
+| Recuperar el enlace de un pedido propio con su código y el teléfono con el que se hizo | `buscarPedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
 | Revisar y limpiar los datos que escribe quien compra sin cuenta | `validarDatosDeCompra` | [src/dominio/compra.ts](../src/dominio/compra.ts) |
 | Ver un pedido propio con el enlace que recibió quien compró | `pedidoDeLaTienda` | [src/servidor/acciones/compra.ts](../src/servidor/acciones/compra.ts) |
 
@@ -113,6 +114,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Decir hace cuánto se creó un pedido | `antiguedad` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Decir hace cuánto terminó el plazo para pagar un pedido | `plazoVencidoHace` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
 | Elegir las reservas cuyo plazo para pagar termina pronto, la más urgente primero | `reservasPorVencer` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
+| Encontrar el teléfono y el enlace de un pedido por su código, para comprobar quién lo pide | `buscarPedidoParaSeguimiento` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Encontrar un pedido por su código y su token de seguimiento | `idDePedidoDeCliente` | [src/datos/pedidos/consultas.ts](../src/datos/pedidos/consultas.ts) |
 | Liberar una reserva y devolver lo apartado al inventario | `liberarReserva` | [src/datos/inventario/reservas.ts](../src/datos/inventario/reservas.ts) |
 | Mostrar una fecha con día, mes y hora en la zona del comercio | `fechaCorta` | [src/dominio/panel.ts](../src/dominio/panel.ts) |
@@ -144,6 +146,14 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
 | Ver las cifras del día de mis sucursales | `resumenDelPanel` | [src/servidor/acciones/panel.ts](../src/servidor/acciones/panel.ts) |
+
+## Seguimiento
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Dejar un código de pedido escrito a mano en su forma estándar | `normalizarCodigoDePedido` | [src/dominio/seguimiento.ts](../src/dominio/seguimiento.ts) |
+| Marcar cada paso de un pedido como hecho, actual o pendiente según su estado | `pasosDelSeguimiento` | [src/dominio/seguimiento.ts](../src/dominio/seguimiento.ts) |
+| Saber si dos teléfonos escritos distinto son el mismo número | `telefonosCoinciden` | [src/dominio/seguimiento.ts](../src/dominio/seguimiento.ts) |
 
 ## Seguridad
 

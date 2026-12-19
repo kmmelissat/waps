@@ -6,6 +6,7 @@ const limitadores = {
   crear: crearLimitador({ maximo: 20, ventanaMs }),
   operar: crearLimitador({ maximo: 30, ventanaMs }),
   leer: crearLimitador({ maximo: 200, ventanaMs }),
+  buscar: crearLimitador({ maximo: 10, ventanaMs }),
 };
 
 async function claveDelCliente(): Promise<string> {

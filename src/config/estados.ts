@@ -67,6 +67,8 @@ export const etiquetasDeEntregaParaElCliente: Readonly<Record<string, string>> =
 
 export const etiquetaDePedidoVencido = "Vencido";
 
+export const estadosDeLaLineaDePasos: readonly string[] = ["reservado", "pagado", "preparado", "entregado"];
+
 export const filtrosDePedidos: readonly { readonly clave: string; readonly etiqueta: string; readonly estado: string | null; readonly vacio: string }[] = [
   { clave: "todos", etiqueta: "Todos", estado: null, vacio: "Aún no hay pedidos" },
   { clave: "por-pagar", etiqueta: "Por pagar", estado: "reservado", vacio: "No hay pedidos por pagar" },

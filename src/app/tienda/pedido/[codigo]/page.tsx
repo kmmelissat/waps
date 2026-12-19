@@ -4,6 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { textosDeRechazoDeLaTienda } from "@/config/tienda";
 import { pedidoDeLaTienda } from "@/servidor/acciones/compra";
+import { ActualizarSolo } from "../../../_componentes/tienda/seguimiento/actualizar-solo";
+import { LineaDePasos } from "../../../_componentes/tienda/seguimiento/linea-de-pasos";
+import { RecordarPedido } from "../../../_componentes/tienda/seguimiento/recordar-pedido";
 import { buttonVariants } from "../../../_componentes/ui/button";
 import { PanelDePagoDePrueba } from "./panel-de-pago";
 
@@ -57,6 +60,14 @@ export default async function PedidoDeLaTienda({
         <span className="inline-flex rounded-full bg-muted px-3 py-1 text-sm font-semibold">{pedido.etiqueta}</span>
         {pedido.plazo === null ? null : <span className="text-sm text-muted-foreground">{pedido.plazo}</span>}
       </p>
+
+      <RecordarPedido codigo={pedido.codigo} token={token} />
+      {pedido.estado === "entregado" || cancelado ? null : <ActualizarSolo />}
+      {pedido.pasos.length === 0 ? null : (
+        <div className="mt-8">
+          <LineaDePasos pasos={pedido.pasos} />
+        </div>
+      )}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_360px] lg:items-start lg:gap-16">
         <div className="grid gap-10">

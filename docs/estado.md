@@ -22,7 +22,7 @@ Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 
 ## Falta
 - **Paso 4**: pantallas internas (plan abajo y `docs/diseno-pantallas.md`, sin revisar).
-- **Paso 5**: la tienda para clientes: catálogo y compra mínima como invitado, con seguimiento (Hito B). Diseño en `docs/diseno-tienda.md`; nada construido.
+- **Paso 5**: la tienda para clientes: catálogo y compra mínima como invitado, con seguimiento (Hito B). Diseño en `docs/diseno-tienda.md`; sub-pasos 1 a 6 construidos (base, catálogo, ficha, carrito, compra y seguimiento); falta el 7, el recorrido completo con el panel.
 - **Paso 6**: demo con guion automatizado y capturas en `evidencia/demo/`.
 - **Después del Hito B**: carga inicial desde Excel con validación.
 - **Etapas 3 a 5** del reto: quiebres, agente (diseño en `docs/diseno-agente.md`), entregas.
@@ -140,6 +140,16 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - `npm run check` en verde (11/11) con la migración real: 487 pruebas y 47 de Playwright. Antes de generarla, todo se había comprobado en una base desechable aparte, `comercio_scratch_test` (con las migraciones existentes más un `ALTER TABLE` manual de las dos columnas); esa base sigue existiendo y se borra solo con aprobación.
 - Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`; las acciones nuevas no tienen medición en `npm run tiempos` (nada en la línea base que comparar).
 - Sin comprobar: el tiempo de respuesta de las acciones públicas nuevas.
+- Commit: `38863c0`.
+
+## Paso 5, sub-paso 6: seguimiento del pedido (19/12/2026, sin commit)
+- `/tienda/pedido/[codigo]?t=<token>` suma la **línea de pasos** Reservado, Pagado, Preparado, Entregado (hecho, actual y pendiente; vertical a 375 px y horizontal a 1280 px). Un pedido cancelado o vencido no la muestra. La pantalla se **actualiza sola** cada 15 s mientras esté visible y el pedido no esté entregado ni cancelado.
+- `/tienda/pedido` ("Mi pedido"): formulario de **código y teléfono**. El código se acepta en minúsculas o sin guion; el teléfono, con o sin código de país (`src/dominio/seguimiento.ts`, mínimo 8 dígitos). Si coincide, lleva al pedido con su enlace; un teléfono equivocado y un código inexistente responden exactamente igual ("No encontramos ese pedido"). Límite aparte: 10 búsquedas cada 10 minutos por cliente. Además recuerda el último pedido de ese navegador (`localStorage`, clave `ultimo-pedido-de-la-tienda`) y ofrece abrirlo.
+- Acción pública nueva `buscarPedidoDeLaTienda`; `pedidoDeLaTienda` devuelve ahora `pasos`. `crearPedido` genera siempre un token de seguimiento si no recibe uno, así que los pedidos nuevos del panel también se pueden buscar con su teléfono. Los pedidos antiguos con token vacío no se encuentran (no hay migración de datos; en el demo se recrean con la semilla).
+- Un primer intento daba enlace a esos pedidos antiguos con un `update(pedido)`; la prueba de arquitectura (solo `cambiar-estado.ts` actualiza `pedido`) lo detectó y lo cambié por generar el token al crear, sin tocar la regla.
+- Pruebas: `seguimiento.test.ts` del dominio, `seguimiento-de-la-tienda.test.ts` (acción de búsqueda, pedido del panel, límite y línea de pasos) y 10 flujos de Playwright en `tienda-seguimiento.spec.ts` a 375 y 1280 px (pasos que avanzan, cancelado sin línea, recordar el último pedido, búsqueda con datos buenos y malos, y actualización sola con el reloj de Playwright). Capturas `evidencia/seguimiento-*.png`; las revisé a los dos anchos y arreglé el conector vertical cortado y el botón "Abrir" del último pedido.
+- `npm run check` en verde (11/11): 505 pruebas y 57 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Sin comprobar: el cambio entre pestañas por el evento `storage`, y el tiempo de respuesta de `buscarPedidoDeLaTienda`.
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

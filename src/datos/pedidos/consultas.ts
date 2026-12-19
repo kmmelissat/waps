@@ -308,6 +308,18 @@ export async function idDePedidoDeCliente(ejecutor: Ejecutor, codigo: string, to
   return fila?.id ?? null;
 }
 
+/** Pedidos · Encontrar el teléfono y el enlace de un pedido por su código, para comprobar quién lo pide */
+export async function buscarPedidoParaSeguimiento(
+  ejecutor: Ejecutor,
+  codigo: string,
+): Promise<{ readonly id: string; readonly telefono: string | null; readonly token: string | null } | null> {
+  const [fila] = await ejecutor
+    .select({ id: pedido.id, telefono: pedido.clienteTelefono, token: pedido.tokenDeSeguimiento })
+    .from(pedido)
+    .where(eq(pedido.codigo, codigo));
+  return fila ?? null;
+}
+
 /** Pedidos · Ver un pedido propio con su código y su token, sin datos internos */
 export async function obtenerPedidoDeCliente(
   ejecutor: Ejecutor,

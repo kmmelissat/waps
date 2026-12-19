@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { estadosDeEntrega, estadosDePedido } from "@/config/estados";
 import { cantidadPositiva } from "@/dominio/dinero";
 import { codigoDePedido } from "@/dominio/pedidos";
@@ -116,7 +116,7 @@ async function insertarPedido(tx: Transaccion, datos: DatosDePedido): Promise<{ 
         clienteTelefono: datos.clienteTelefono ?? null,
         estado: estadosDePedido.inicial,
         creadoPorId: datos.creadoPorId,
-        tokenDeSeguimiento: datos.tokenDeSeguimiento ?? null,
+        tokenDeSeguimiento: datos.tokenDeSeguimiento ?? randomBytes(32).toString("base64url"),
         claveDeCreacion: datos.claveDeCreacion ?? null,
       })
       .onConflictDoNothing({ target: pedido.codigo })

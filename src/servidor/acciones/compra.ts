@@ -5,6 +5,7 @@ import {
   estadoDePedidoCancelado,
   estadoDePedidoPagado,
   estadoDePedidoSinPagar,
+  estadosDeLaLineaDePasos,
   etiquetaDePedidoVencido,
   etiquetasDeEntregaParaElCliente,
   etiquetasDeEstadoDePedido,
@@ -14,13 +15,14 @@ import { ajustesDelPanelDelComercio, horasParaPagarDelComercio } from "@/datos/c
 import { elegirUnidadDisponible } from "@/datos/inventario/consultas";
 import { leerProductosDelCarrito } from "@/datos/inventario/catalogo";
 import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
-import { buscarPedidoPorClave, idDePedidoDeCliente, obtenerPedidoDeCliente } from "@/datos/pedidos/consultas";
+import { buscarPedidoParaSeguimiento, buscarPedidoPorClave, idDePedidoDeCliente, obtenerPedidoDeCliente } from "@/datos/pedidos/consultas";
 import { crearPedido, type LineaSolicitada } from "@/datos/pedidos/crear";
 import { vencerPedidosSegunPlazoDelComercio } from "@/datos/pedidos/vencer-sin-pagar";
 import { evaluarCarrito } from "@/dominio/carrito";
 import { validarDatosDeCompra } from "@/dominio/compra";
 import { cantidadPositiva, centavos, formatearUsd } from "@/dominio/dinero";
 import { fechaCorta, plazoRestante } from "@/dominio/panel";
+import { normalizarCodigoDePedido, pasosDelSeguimiento, telefonosCoinciden } from "@/dominio/seguimiento";
 import { definirAccionPublica } from "../definir-accion";
 import { dentroDelLimite } from "../limites";
 
@@ -165,6 +167,13 @@ export const pedidoDeLaTienda = definirAccionPublica({
         entrega: pedido.entrega === null ? null : { direccion: pedido.entrega.direccion, estado: pedido.entrega.estado, etiqueta: etiquetasDeEntregaParaElCliente[pedido.entrega.estado] ?? pedido.entrega.estado },
         lineas: pedido.lineas.map((linea) => ({ nombre: linea.producto, cantidad: linea.cantidad, precio: dinero(linea.precioUnitario), subtotal: dinero(linea.subtotal) })),
         total: dinero(pedido.total),
+        pasos:
+          pedido.estado === estadoDePedidoCancelado
+            ? []
+            : pasosDelSeguimiento(pedido.estado, estadosDeLaLineaDePasos).map((paso) => ({
+                etiqueta: etiquetasDeEstadoDePedido[paso.estado] ?? paso.estado,
+                situacion: paso.situacion,
+              })),
         plazo: sinPagar ? plazoRestante(pedido.creadoEn, ahora, horasParaPagar) : null,
         pagoSimulado: sinPagar && ajustes.pagosSimulados,
         historial: pedido.historial.map((cambio) => ({
@@ -174,6 +183,25 @@ export const pedidoDeLaTienda = definirAccionPublica({
         })),
       },
     };
+  },
+});
+
+/** Compra · Recuperar el enlace de un pedido propio con su código y el teléfono con el que se hizo */
+export const buscarPedidoDeLaTienda = definirAccionPublica({
+  entrada: z.object({ codigo: z.string().min(1).max(40), telefono: z.string().min(1).max(60) }),
+  async ejecutar({ entrada, db }) {
+    if (!(await dentroDelLimite("buscar"))) {
+      return { ok: false, error: "rechazado", detalle: "demasiados_intentos" };
+    }
+    const noEncontrado = { ok: false, error: "rechazado", detalle: "no_encontrado" } as const;
+    const encontrado = await buscarPedidoParaSeguimiento(db, normalizarCodigoDePedido(entrada.codigo));
+    if (encontrado?.telefono == null || !telefonosCoinciden(encontrado.telefono, entrada.telefono)) {
+      return noEncontrado;
+    }
+    if (encontrado.token === null) {
+      return noEncontrado;
+    }
+    return { ok: true, datos: { codigo: normalizarCodigoDePedido(entrada.codigo), token: encontrado.token } };
   },
 });
 

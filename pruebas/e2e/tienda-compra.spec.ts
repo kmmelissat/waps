@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { objetivosTactilesPequenos, sinScrollHorizontal } from "./ayudas-de-pantalla";
+import { entrarComoDueno } from "./ayudas-de-tienda";
 
 const anchos = [375, 1280] as const;
 
@@ -18,14 +19,6 @@ async function irALaCompra(page: Page, conEntrega = false) {
   await page.getByRole("link", { name: "Continuar" }).click();
   await expect(page).toHaveURL(/\/tienda\/compra$/);
   await expect(page.getByRole("heading", { level: 2, name: "Tus datos" })).toBeVisible();
-}
-
-async function entrarComoDueno(page: Page) {
-  await page.goto("/login");
-  await page.getByLabel("Correo").fill("dueno@ejemplo.test");
-  await page.getByLabel("Clave").fill("demo-1234");
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
 }
 
 for (const ancho of anchos) {

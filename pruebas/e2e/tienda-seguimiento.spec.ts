@@ -1,26 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { objetivosTactilesPequenos, sinScrollHorizontal } from "./ayudas-de-pantalla";
+import { reservarPedido } from "./ayudas-de-tienda";
 
 const anchos = [375, 1280] as const;
 const telefono = "7744-9291";
-
-async function reservarPedido(page: Page, nombre: string): Promise<{ readonly codigo: string; readonly direccion: string }> {
-  await page.goto("/tienda/categoria/accesorios");
-  await page.getByRole("link", { name: /Cargador USB-C 20 W/ }).click();
-  await page.getByRole("button", { name: "Agregar al carrito" }).click();
-  await expect(page.getByRole("status")).toContainText("Agregado al carrito");
-  await page.goto("/tienda/carrito");
-  await page.getByRole("link", { name: "Continuar" }).click();
-  await page.getByLabel("Nombre").fill(nombre);
-  await page.getByLabel("Teléfono").fill(telefono);
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByLabel("Las Cascadas").check();
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByRole("button", { name: "Reservar mi pedido" }).click();
-  await expect(page).toHaveURL(/\/tienda\/pedido\/P-[A-Z0-9]+\?t=[\w-]{40,}&nuevo=1$/);
-  const direccion = new URL(page.url()).pathname + new URL(page.url()).search.replace("&nuevo=1", "");
-  return { codigo: /\/pedido\/(P-[A-Z0-9]+)/.exec(page.url())?.[1] ?? "", direccion };
-}
 
 for (const ancho of anchos) {
   test.describe(`el seguimiento del pedido a ${ancho} px`, () => {

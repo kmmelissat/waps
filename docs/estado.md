@@ -22,8 +22,7 @@ Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 
 ## Falta
 - **Paso 4**: pantallas internas (plan abajo y `docs/diseno-pantallas.md`, sin revisar).
-- **Paso 5**: la tienda para clientes: catálogo y compra mínima como invitado, con seguimiento (Hito B). Diseño en `docs/diseno-tienda.md`; sub-pasos 1 a 6 construidos (base, catálogo, ficha, carrito, compra y seguimiento); falta el 7, el recorrido completo con el panel.
-- **Paso 6**: demo con guion automatizado y capturas en `evidencia/demo/`.
+- **Paso 5**: la tienda para clientes: catálogo y compra mínima como invitado, con seguimiento (Hito B). Diseño en `docs/diseno-tienda.md`; sub-pasos 1 a 6 construidos (base, catálogo, ficha, carrito, compra y seguimiento); y el 7, el recorrido completo con el panel (Paso 5 terminado, falta aprobar su commit).
 - **Después del Hito B**: carga inicial desde Excel con validación.
 - **Etapas 3 a 5** del reto: quiebres, agente (diseño en `docs/diseno-agente.md`), entregas.
 - Pendientes técnicos: `docs/pendientes.md`. Supuestos sin confirmar: `docs/supuestos.md`.
@@ -158,6 +157,13 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - **Colores**: todo `#hex` de `src/app` vive en `src/app/_componentes/paleta.ts`; `pruebas/arquitectura/colores.test.ts` lo exige y comprueba contraste AA. `#1c68fc` quedó como `paleta.enlace`; falta que la dueña decida si es marca.
 - `npm run check` en verde (11/11): 526 pruebas y 57 de Playwright. Revisé a ojo el panel y la tienda: los colores se ven igual. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Sin comprobar: que `python3 -c` o `node -e` que escriben fuera de `src/`, `docs/` y demás carpetas del proyecto sigan pasando (es lo previsto), y el comportamiento del hook en una sesión nueva (esta sesión ya lo cargó).
+
+## Paso 5, sub-paso 7: recorrido completo (19/12/2026, sin commit)
+- Los tres arreglos de la revisión quedaron en el commit `c712f7a`.
+- `pruebas/e2e/tienda-recorrido.spec.ts` (375 y 1280 px): el cliente reserva y paga (pago de prueba); el dueño entra al panel en otro contexto de navegador, abre el pedido y pulsa Preparar, y luego Entregar; el seguimiento del cliente, sin recargar a mano, pasa de Pagado a Preparado y a Entregado (con el reloj de Playwright avanzando 16 s por vez), con su historial de 2, 3 y 4 cambios. En cada tamaño revisa que no haya scroll horizontal y, a 375 px, botones de 44 px. Capturas `evidencia/recorrido-*-preparado.png` y `-entregado.png`; las revisé a los dos anchos.
+- `pruebas/e2e/ayudas-de-tienda.ts` reúne `reservarPedido` y `entrarComoDueno`, que estaban repetidos en los specs de compra y seguimiento.
+- `npm run check` en verde (11/11): 526 pruebas y 59 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Con esto termina el Paso 5. Sin comprobar: la entrega local en el recorrido (solo se recorre recoger en sucursal) y el rol de sucursal (solo el dueño avanza el pedido en la prueba).
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

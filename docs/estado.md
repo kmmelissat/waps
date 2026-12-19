@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `docs/reto-comercio-agente.md`, `docs/pendientes.md` y `correcciones.md`, y correr `npm run check`.
+Actualizado el 19/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `docs/reto-comercio-agente.md`, `docs/pendientes.md` y `correcciones.md`, y correr `npm run check`.
 
 ## Hecho
 - **Etapa 1** (reglas, verificaciones, modelo de datos): cerrada.
@@ -12,7 +12,8 @@ Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 - **Correcciones de la revisión, arreglos 1 a 7** (el 7: SQL crudo en la única puerta, `soloDesde` obligatorio en el tipo, vencimiento antes de cambiar estado en las acciones; el hook bloquea `git push`), anotadas en `correcciones.md` con su control: vencer antes de cambiar estado, reservas con línea de pedido, la sucursal solo cancela pedidos sin pagar, validación de IMEI y rastreo, traslados sin bloqueos, mediciones de pedidos en `tiempos`, JIT de Postgres apagado en las conexiones (consultar existencias bajó de 91 ms a 2–3 ms) y aviso de `tiempos` a 3 veces la base y 5 ms.
 
 ## Commits locales (rama `master`)
-- Último subido a `origin/master`: `3a339b7` (16/12/2026 14:43). Todo lo posterior está solo en local; ninguna sesión hace `git push`.
+- Último subido a `origin/master`: `8e1dee8` (19/12/2026 12:43, subido por la dueña). Ninguna sesión hace `git push`.
+- Del 17 al 19/12/2026: `06b60d6` base de interfaz, `70b5278` panel de pedidos, `0a9217f` motivo y reglas de cancelación, `df2567a` Nuevo pedido, `0b3c603` base de la tienda, `32b2c67` catálogo, `b5ff9ce` ficha, `24c290a` carrito, `38863c0` compra, `45fac47` seguimiento, `c712f7a` revisión y tres arreglos, `8e1dee8` recorrido completo.
 - Arreglo 6: `b30f365` mediciones de pedidos, `806dbc1` JIT apagado, `cfeec8a` aviso de tiempos. `e0a8dea`: reglas nuevas de `AGENTS.md`.
 - Hook y README: `598fbe1` el hook bloquea `git push` (también con `permissions.deny`), `32bf110` README con el margen nuevo de tiempos.
 - Línea base de tiempos guardada en `d466e16`: mediana de 9 corridas sin la primera (en frío), con las diez mediciones. La primera corrida tras arrancar puede dar ADVERTENCIA; `ui.carga_login_ms` se comparó con el commit de los 49 ms y es ruido (51 ms contra 49.5 ms con el mismo código). No se vuelve a tocar sin aprobación del dueño.
@@ -47,36 +48,36 @@ Actualizado el 16/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 - No tocar archivos que otra sesión esté editando. No descargar logos: los entrega el dueño.
 - El demo no se publica sin aprobación del dueño.
 
-## Base de interfaz (16/12/2026, sin commit)
+## Base de interfaz (16/12/2026, commit `06b60d6`)
 Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app/_componentes/ui/`, `globals.css` con variables de shadcn, acceso y panel adaptados a 1280 px y prueba `pruebas/e2e/responsivo.spec.ts` (375 y 1280 px, sin scroll horizontal, 44 px a 375 px, capturas `evidencia/responsivo-*.png`). Detalles en `docs/diseno-tienda.md` ("Base instalada").
 
-## Paso 4, sub-pasos 3 y 4 y look de Waps (17/12/2026, sin commit)
+## Paso 4, sub-pasos 3 y 4 y look de Waps (17/12/2026, en commits del 17 y 18/12/2026)
 - `/pedidos` (lista, 20 por parte con "Ver más", pestañas por estado, selector de sucursal solo si hay más de una) y `/pedidos/[id]` (detalle de solo lectura con historial y autor). La navegación ya tiene Pedidos. Acciones: `pedidosDelPanel`, `detalleDelPedido`, `sucursalesDelPanel`, `contactosDelComercio`; datos: `listarPedidosPorPartes` (cursor por fecha al milisegundo e id).
 - "Vencido" se deduce sin columna `motivo`: pedido cancelado cuyo cambio vino de `reservado` y sin usuario. Cuando llegue el sub-paso 5 (columna `motivo`, migración que genera la dueña) se cambia a leer el motivo.
 - Look tipo Apple con marca Waps: fondo gris suave, tarjetas, tarjeta oscura en el Resumen, íconos por categoría tomados de la configuración (`icono`), contactos y direcciones/horarios de sucursal en la configuración (`contactos`, `direccion`, `horario`).
 - Decisión de la dueña: se usan los datos públicos del negocio (WhatsApp 7744-9291, 6069-6140, 7956-1595, sucursales y horarios de `docs/referencia-marca-waps.md`). Clientes, teléfonos de clientes, existencias, precios y pedidos siguen inventados. Catálogo de la semilla: iPhone, Samsung, MacBook, iPad, Apple Watch, consolas, DJI, JBL y accesorios.
 - Pendiente: logo en archivo (lo entrega la dueña; hoy es el texto "waps" con marcador). Los datos públicos de sucursales y teléfonos siguen sin confirmar con la tienda.
 
-## Demo más real (18/12/2026, sin commit)
+## Demo más real (18/12/2026, en commits del 18/12/2026)
 - Resumen: comparación con el mismo tramo del mes pasado ("frente al 1–18 nov"), "Valor en inventario" a costo, bloque "Qué hacer hoy" (reservas por vencer en 12 h, pedidos por pagar, traslados sugeridos solo como texto) y "Por reponer" sin barras.
 - Pedidos: producto en cada fila ("+N más"), buscador por cliente o código combinable con estado y sucursal; sin "Solo lectura" en Pedidos ni Inventario.
 - Semilla: 180 pedidos, unos 46 clientes, 1 a 4 líneas, ventas concentradas en pocos productos, accesorios como mayoría de líneas, horas variadas. Solo `_dev` y `_test`; en `localhost:3000` se ve con `npm run demo`.
 - `docs/propuestas/**` queda fuera del lint (maquetas de otra sesión).
 - `npm run check` en verde (11/11). Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 
-## Paso 4, sub-paso 5: reglas y motivo (18/12/2026, sin commit)
+## Paso 4, sub-paso 5: reglas y motivo (18/12/2026, commit `0a9217f`)
 - Migración `0002` (columna `motivo`, texto opcional, en `transicion_de_estado`), generada con permiso expreso de la dueña y aplicada en `_test` y `_dev`.
 - Cancelar un pedido pagado o preparado exige motivo (`motivo_requerido`); sin pagar es opcional. El vencimiento guarda "Venció el plazo". La sucursal solo cancela lo sin pagar; nadie paga un vencido.
 - `verPedido`, `listarPedidosPermitidos` y `detalleDelPedido` devuelven `acciones` según el rol. El historial del detalle muestra el motivo. Textos de rechazo en `src/config/rechazos.ts`.
 - `npm run check` en verde (11/11).
 
-## Paso 4, sub-paso 6: botones de avance y cancelación (18/12/2026, sin commit)
+## Paso 4, sub-paso 6: botones de avance y cancelación (18/12/2026, commit `0a9217f`)
 - Detalle del pedido: Marcar pagado, Preparar, Entregar y Cancelar pedido según rol y estado (`acciones-del-pedido.tsx`, hoja nativa `<dialog>`: abajo en celular, centrada en computadora). Textos en `src/config/estados.ts`.
 - Cancelar sin pagar: confirmación con motivo opcional. Pagado o preparado (solo dueño): motivo obligatorio y aviso de que el demo no devuelve dinero. La sucursal ve la nota "Solo el dueño puede cancelar…".
 - Pruebas: 3 flujos de Playwright (sucursal hasta entregado, dueño cancela con motivo a 375 px, cancelar sin pagar) y 2 de stock en vitest (entregar descuenta, cancelar libera). Captura nueva: `evidencia/responsivo-375-hoja-cancelar.png`.
 - Commit local: `0a9217f` (sub-pasos 5 y 6).
 
-## Paso 4, sub-paso 7: Nuevo pedido (18/12/2026, sin commit)
+## Paso 4, sub-paso 7: Nuevo pedido (18/12/2026, commit `df2567a`)
 - Botón "Nuevo pedido" en `/pedidos` (dueño y sucursal) que abre una hoja nativa `<dialog>` (`src/app/pedidos/nuevo-pedido.tsx`): sucursal (solo si el usuario tiene más de una), cliente, teléfono opcional, producto con cantidad o equipo por IMEI, lista de líneas con "Quitar" y botón Reservar. Al reservar abre el detalle del pedido. Un rechazo (por ejemplo sin existencias) se muestra con su texto y la hoja conserva lo escrito.
 - Acción nueva `productosParaPedido` (`src/servidor/acciones/panel.ts`) y consulta `productosVendibles` (`src/datos/inventario/consultas.ts`): solo productos con disponible en la sucursal elegida, con precio y IMEI disponibles; vence los pedidos atrasados antes de leer. El alcance de sucursal lo valida `definirAccion`.
 - Pruebas: `pruebas/datos/productos-para-pedido.test.ts` (4: sin sesión y rol, sucursal ajena, productos con precio y disponible por sucursal, agotado o reservado no se ofrece) y 2 flujos de Playwright en `humo.spec.ts` (sucursal crea un pedido a 375 px con botones de 44 px; dueño con exceso de cantidad a 1280 px, con la hoja entera a la vista). Capturas: `evidencia/responsivo-375-hoja-nuevo-pedido.png` y `evidencia/responsivo-1280-hoja-nuevo-pedido.png`.
@@ -84,7 +85,7 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Sin comprobar: que dos sucursales a la vez no reserven la misma unidad desde esta pantalla (lo cubren las pruebas de concurrencia de `crearPedido`, no una prueba de la pantalla) y el caso de un equipo por IMEI en Playwright (la acción se prueba con IMEI; el flujo de la hoja solo con cantidad).
 - Commit local: `df2567a`. Con esto termina el Paso 4.
 
-## Paso 5, sub-paso 1: marca y base pública de la tienda (18/12/2026, sin commit)
+## Paso 5, sub-paso 1: marca y base pública de la tienda (18/12/2026, commit `0b3c603`)
 - Plan del Paso 5 aprobado por la dueña (7 sub-pasos: base pública, catálogo, ficha, carrito, compra y pago simulado, seguimiento, recorrido completo). También aprobados: las dos columnas nuevas de `pedido` para el seguimiento (`token_de_seguimiento` y `clave_de_creacion`, que genera la dueña), marcadores "Foto pendiente", límite de intentos sencillo en memoria para las acciones públicas (el real queda en `docs/pendientes.md`) y dejar fuera filtros avanzados, variantes, cuotas y Like New si el inventario no trae esos datos.
 - Ruta: la tienda vive bajo `/tienda` (inicio, `/tienda/categorias`, `/tienda/carrito`, `/tienda/pedido`) porque `/` es el resumen del panel. Decisión mía, por no romper el panel ni sus pruebas; mover la tienda a `/` obliga a mover el panel. Falta que la dueña la confirme.
 - Layout público (`src/app/tienda/layout.tsx`, `TiendaShell`): sin sesión, logo y insignia "Demo" arriba, navegación superior a 1280 px y barra inferior de cuatro pestañas a 375 px, pie con "Esto es un demo. No se cobra nada." y los teléfonos de la configuración. Las páginas de las cuatro secciones son marcadores (`Pronto`) hasta sus sub-pasos.
@@ -94,7 +95,7 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Sin comprobar: que la tienda se vea bien con la marca del comercio ficticio en el navegador (solo se prueba su contraste y que la acción devuelva sus valores).
 - Commit local: `0b3c603`. `npm run typecheck` ahora corre `next typegen` antes de `tsc`.
 
-## Paso 5, sub-paso 2: catálogo (18/12/2026, sin commit)
+## Paso 5, sub-paso 2: catálogo (18/12/2026, commit `32b2c67`)
 - Acciones públicas, sin sesión (`src/servidor/acciones/tienda.ts`): `portadaDeLaTienda`, `categoriasDeLaTienda`, `sucursalesDeLaTienda`, `catalogoDeLaTienda` y `destacadosDeLaTienda`. Consultas en `src/datos/inventario/catalogo.ts`; reglas puras en `src/dominio/tienda.ts` (disponibilidad y destacados); textos y tamaños en `src/config/tienda.ts` (12 productos por parte, 4 destacados).
 - Disponibilidad: "Disponible hoy" sin sucursal elegida; con sucursal, "Hoy en tu sucursal", "En otra sucursal" o "Agotado". Lo reservado no cuenta como disponible y el vencimiento corre antes de leer. "Solo disponible hoy" filtra de verdad (por sucursal si hay una elegida). El servidor entrega el precio ya formateado.
 - Pantallas: Inicio (`/tienda`: portada, categorías, 4 productos de hoy y franja de confianza), Categorías (`/tienda/categorias`) y Categoría (`/tienda/categoria/[codigo]`, filtros por sucursal y "Solo disponible hoy" con un formulario simple, "Ver más" de 12 en 12, estados vacío y de falla, 404 si no existe). Foto: marcador rotulado "Foto pendiente" con el ícono de la categoría.
@@ -105,7 +106,7 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Sin comprobar: el límite de intentos de las acciones públicas; lo dejé para el sub-paso 5, donde hay escrituras.
 - Commit local: `32b2c67`.
 
-## Paso 5, sub-paso 3: ficha de producto (18/12/2026, sin commit)
+## Paso 5, sub-paso 3: ficha de producto (18/12/2026, commit `b5ff9ce`)
 - `/tienda/producto/[id]`: foto (marcador "Foto pendiente"), nombre, precio ya formateado por el servidor, disponibilidad general, datos del producto, "Dónde lo recoges" (cada sucursal con su horario y "Hoy" o "Agotado") y botón "Preguntar por WhatsApp". Las tarjetas del inicio y de la categoría ya llevan a la ficha. 404 si el producto no existe, está inactivo o el id no es válido; "Agotado en todas las sucursales" si no hay en ninguna.
 - Acción pública `productoDeLaTienda` y consulta `obtenerFichaDeProducto`. No devuelve identificadores de unidad ni IMEI: el cliente no los elige y la prueba falla si aparecen (`/identificador|imei/` en la respuesta y "IMEI" en la página).
 - Datos del producto: salen de los campos de la categoría en la configuración (`camposDeCategoria`), en su orden y con sus etiquetas; solo se muestra lo que tiene valor.
@@ -115,7 +116,7 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Diferencias con `docs/diseno-tienda.md`: sin galería (hay una sola foto pendiente), sin selector de capacidad y color, sin cuotas, sin "IVA y envío incluidos" (es un supuesto sin confirmar y no tiene lugar en la configuración todavía) y sin botón "Agregar al carrito", que llega con el carrito (sub-paso 4).
 - Commit local: `b5ff9ce`.
 
-## Paso 5, sub-paso 4: carrito (18/12/2026, sin commit)
+## Paso 5, sub-paso 4: carrito (18/12/2026, commit `24c290a`)
 - El carrito vive en el navegador (`localStorage`, clave `carrito-de-la-tienda`, `src/app/_componentes/tienda/carrito/almacen.ts`): líneas con producto, cantidad y el precio que vio el cliente, y cómo lo recibe (recoger o entrega local). Se valida con zod al leerlo; un contenido dañado se ignora. Máximo 20 líneas y 50 por línea. La insignia de cantidad se ve en "Carrito" de la navegación.
 - "Agregar al carrito" en la ficha (`BotonAgregarAlCarrito`): los accesorios suman de a uno; un equipo (por unidad) va de a uno y el botón pasa a "Ya está en tu carrito"; sin existencias dice "Agotado".
 - `/tienda/carrito`: líneas con cantidad (− y +, tope por lo que hay en una sola sucursal), "Quitar", "Cómo lo recibes" (recoger en sucursal o entrega local, se recuerda), total y "Continuar". "Continuar" lleva a `/tienda/compra`, que por ahora es un marcador (sub-paso 5).
@@ -127,7 +128,7 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Nota de herramientas: `npm run e2e` usa el último build; tras cambiar código hay que correr `npm run build` o `npm run check`.
 - Commit local: `24c290a`.
 
-## Paso 5, sub-paso 5: compra sin cuenta y pago de prueba (18/12/2026, sin commit)
+## Paso 5, sub-paso 5: compra sin cuenta y pago de prueba (18/12/2026, commit `38863c0`)
 - **Migración `0003_unknown_iron_monger`**, generada con `npm run db:generar` por indicación expresa de la dueña ("correla vos") y aplicada a `comercio_dev` y, con `check`, a `comercio_test`: tabla `pedido`, dos columnas de texto, opcionales y únicas: `token_de_seguimiento` y `clave_de_creacion`. Sin relleno de datos (los pedidos del panel quedan en `NULL`).
 - `/tienda/compra`: tres pasos (tus datos, dónde y cuándo, revisa y reserva) con barra de progreso, validación en línea y resumen del pedido. Recoger: elige entre las sucursales que tienen todo junto. Entrega local: pide dirección y referencia opcional y sale desde la primera sucursal por nombre que tenga todo. El botón "Reservar mi pedido" se desactiva mientras envía y usa una clave de creación guardada en `sessionStorage` (un doble toque, o un reintento tras perder la respuesta, no crea otro pedido).
 - `/tienda/pedido/[codigo]?t=<token>`: estado, plazo ("Vence en 48 h"), pago de prueba (Confirmar o Cancelar con confirmación), dónde recoges o entrega local, historial y productos. `?nuevo=1` muestra "¡Listo, Ana!" al pagar. Sin token o con uno ajeno responde 404, igual que un código que no existe. Página sin indexar y sin `referrer`.
@@ -141,7 +142,7 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - Sin comprobar: el tiempo de respuesta de las acciones públicas nuevas.
 - Commit: `38863c0`.
 
-## Paso 5, sub-paso 6: seguimiento del pedido (19/12/2026, sin commit)
+## Paso 5, sub-paso 6: seguimiento del pedido (19/12/2026, commit `45fac47`)
 - `/tienda/pedido/[codigo]?t=<token>` suma la **línea de pasos** Reservado, Pagado, Preparado, Entregado (hecho, actual y pendiente; vertical a 375 px y horizontal a 1280 px). Un pedido cancelado o vencido no la muestra. La pantalla se **actualiza sola** cada 15 s mientras esté visible y el pedido no esté entregado ni cancelado.
 - `/tienda/pedido` ("Mi pedido"): formulario de **código y teléfono**. El código se acepta en minúsculas o sin guion; el teléfono, con o sin código de país (`src/dominio/seguimiento.ts`, mínimo 8 dígitos). Si coincide, lleva al pedido con su enlace; un teléfono equivocado y un código inexistente responden exactamente igual ("No encontramos ese pedido"). Límite aparte: 10 búsquedas cada 10 minutos por cliente. Además recuerda el último pedido de ese navegador (`localStorage`, clave `ultimo-pedido-de-la-tienda`) y ofrece abrirlo.
 - Acción pública nueva `buscarPedidoDeLaTienda`; `pedidoDeLaTienda` devuelve ahora `pasos`. `crearPedido` genera siempre un token de seguimiento si no recibe uno, así que los pedidos nuevos del panel también se pueden buscar con su teléfono. Los pedidos antiguos con token vacío no se encuentran (no hay migración de datos; en el demo se recrean con la semilla).
@@ -150,7 +151,7 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - `npm run check` en verde (11/11): 505 pruebas y 57 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Sin comprobar: el cambio entre pestañas por el evento `storage`, y el tiempo de respuesta de `buscarPedidoDeLaTienda`.
 
-## Revisión del 19/12/2026 y tres arreglos (sin commit)
+## Revisión del 19/12/2026 y tres arreglos (commit `c712f7a`)
 - El sub-paso 6 quedó en el commit `45fac47` (hecho por la dueña desde el editor). La revisión de la sesión está en `correcciones.md`: siete hallazgos; tres arreglados aquí y cuatro siguen sin corregir (lectura pública que escribe y acciones públicas sin medir en `tiempos`, aserción de tipo en `compra-cliente.tsx`, `npm run e2e` con build viejo y documentos de estado atrasados).
 - **Hook** (`.claude/hooks/pedir-confirmacion.mjs`, `.claude/settings.json`): ahora niega (`deny`) los intérpretes con script por entrada estándar y las escrituras del proyecto con script o redirección; antes solo preguntaba. 121 casos en `pruebas/arquitectura/hook.test.ts`.
 - **Cupo de lectura**: sale de `intervaloDeActualizacionMs`, la ventana y las pestañas esperadas (`src/config/tienda.ts`, `cupoDeLecturas`); era 200 y 10 pestañas sondeando daban 600 rechazos (reproducido). La búsqueda se limita por cliente (30) y por código (10). La pantalla del pedido sigue intentando cuando el límite la rechaza.
@@ -158,12 +159,20 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - `npm run check` en verde (11/11): 526 pruebas y 57 de Playwright. Revisé a ojo el panel y la tienda: los colores se ven igual. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Sin comprobar: que `python3 -c` o `node -e` que escriben fuera de `src/`, `docs/` y demás carpetas del proyecto sigan pasando (es lo previsto), y el comportamiento del hook en una sesión nueva (esta sesión ya lo cargó).
 
-## Paso 5, sub-paso 7: recorrido completo (19/12/2026, sin commit)
+## Paso 5, sub-paso 7: recorrido completo (19/12/2026, commit `8e1dee8`)
 - Los tres arreglos de la revisión quedaron en el commit `c712f7a`.
 - `pruebas/e2e/tienda-recorrido.spec.ts` (375 y 1280 px): el cliente reserva y paga (pago de prueba); el dueño entra al panel en otro contexto de navegador, abre el pedido y pulsa Preparar, y luego Entregar; el seguimiento del cliente, sin recargar a mano, pasa de Pagado a Preparado y a Entregado (con el reloj de Playwright avanzando 16 s por vez), con su historial de 2, 3 y 4 cambios. En cada tamaño revisa que no haya scroll horizontal y, a 375 px, botones de 44 px. Capturas `evidencia/recorrido-*-preparado.png` y `-entregado.png`; las revisé a los dos anchos.
 - `pruebas/e2e/ayudas-de-tienda.ts` reúne `reservarPedido` y `entrarComoDueno`, que estaban repetidos en los specs de compra y seguimiento.
 - `npm run check` en verde (11/11): 526 pruebas y 59 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Con esto termina el Paso 5. Sin comprobar: la entrega local en el recorrido (solo se recorre recoger en sucursal) y el rol de sucursal (solo el dueño avanza el pedido en la prueba).
+
+## Las cuatro correcciones restantes de la revisión (19/12/2026, sin commit)
+- **Mediciones de la tienda** en `scripts/tiempos.ts`: ver un pedido 3 ms, buscarlo 0,4 ms, leer el carrito 1,8 ms (vencer, 0,7 ms). Con esos números no moví el vencimiento fuera de la lectura. Están **sin línea base**: guardarla necesita tu aprobación (`npm run tiempos:base -- --aprobado-por-el-dueno`, que además reescribe todas las demás mediciones).
+- **JSON sin validar**: regla de lint (`datosSinValidar`) que prohíbe `JSON.parse(...) as T` en `src/` y `scripts/`; arreglados los 3 casos con `zod`.
+- **Build viejo en `npm run e2e`**: `pruebas/e2e/build-vigente.ts` y el `globalSetup` de Playwright fallan si `.next/BUILD_ID` es más viejo que `src/`.
+- **Documentos de estado**: `pruebas/arquitectura/estado.test.ts` (fecha, hashes, `fix:` con `correcciones.md` y «sin commit» con árbol limpio); este archivo se puso al día.
+- Corrí por error un `sed -i` sobre `/dev/null` (sin efecto), contra la regla de editar solo con Edit o Write.
+- `npm run check` en verde (11/11): 543 pruebas y 59 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

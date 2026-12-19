@@ -1,5 +1,9 @@
 import { eq } from "drizzle-orm";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { z } from "zod";
+import { ajustesDelPanelDelComercio, horasParaPagarDelComercio } from "@/datos/comercio";
+import { leerProductosDelCarrito } from "@/datos/inventario/catalogo";
+import { buscarPedidoParaSeguimiento, obtenerPedidoDeCliente } from "@/datos/pedidos/consultas";
 import { leerEntorno } from "@/config/entorno";
 import { conectarBaseLocal } from "@/datos/base-local";
 import { conciliar } from "@/datos/inventario/conciliar";
@@ -16,6 +20,7 @@ import { estadoDePedidoCancelado } from "@/config/estados";
 import { categoria, pedido, pedidoLinea, producto, sucursal } from "@/datos/esquema";
 
 const archivoBase = "tiempos/linea-base.json";
+const medidasDeTiempo = z.record(z.string(), z.number());
 
 const { DATABASE_URL: urlBase } = leerEntorno();
 const { db, sql } = conectarBaseLocal(urlBase, 2);
@@ -149,8 +154,28 @@ medidos["accion.vencer_pedidos_ms"] = await mediana(repeticionesDePedidos, () =>
   vencerPedidosSegunPlazoDelComercio(db, new Date()),
 );
 
+const pedidoParaLeer = await crearPedidoDeMedicion();
+const [codigoParaLeer] = await db.select({ codigo: pedido.codigo }).from(pedido).where(eq(pedido.id, pedidoParaLeer));
+const enlaceParaLeer = codigoParaLeer === undefined ? null : await buscarPedidoParaSeguimiento(db, codigoParaLeer.codigo);
+if (codigoParaLeer === undefined || enlaceParaLeer?.token == null) {
+  throw new Error("No se pudo preparar el pedido de la tienda para medir la lectura");
+}
+const tokenParaLeer = enlaceParaLeer.token;
+
+medidos["accion.tienda_ver_pedido_ms"] = await mediana(repeticionesDePedidos, async () => {
+  const ahora = new Date();
+  await obtenerPedidoDeCliente(db, { codigo: codigoParaLeer.codigo, token: tokenParaLeer, ahora });
+  await ajustesDelPanelDelComercio(db);
+  await horasParaPagarDelComercio(db);
+});
+medidos["accion.tienda_buscar_pedido_ms"] = await mediana(repeticionesDePedidos, () => buscarPedidoParaSeguimiento(db, codigoParaLeer.codigo));
+medidos["accion.tienda_leer_carrito_ms"] = await mediana(repeticionesDePedidos, () =>
+  leerProductosDelCarrito(db, [productoDeMedicion], new Date()),
+);
+await cancelarPedidosDeMedicion([pedidoParaLeer]);
+
 if (existsSync("evidencia/tiempos-ui.json")) {
-  Object.assign(medidos, JSON.parse(readFileSync("evidencia/tiempos-ui.json", "utf8")) as Record<string, number>);
+  Object.assign(medidos, medidasDeTiempo.parse(JSON.parse(readFileSync("evidencia/tiempos-ui.json", "utf8"))));
 }
 await sql.end();
 
@@ -165,7 +190,7 @@ if (process.argv.includes("--guardar-base")) {
 } else if (!existsSync(archivoBase)) {
   console.log("No hay línea base de tiempos todavía. Medido:", medidos);
 } else {
-  const base = JSON.parse(readFileSync(archivoBase, "utf8")) as Record<string, number>;
+  const base = medidasDeTiempo.parse(JSON.parse(readFileSync(archivoBase, "utf8")));
   let advertencias = 0;
   for (const [nombre, actual] of Object.entries(medidos)) {
     const anterior = base[nombre];

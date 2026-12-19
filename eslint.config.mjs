@@ -16,6 +16,11 @@ function prohibirImportar(grupos) {
   };
 }
 
+const datosSinValidar = {
+  selector: "TSAsExpression > CallExpression[callee.object.name='JSON'][callee.property.name='parse']",
+  message: "No le pongas tipo a JSON.parse con `as`: valida lo leído con un esquema zod (ejemplo: src/app/_componentes/tienda/carrito/almacen.ts).",
+};
+
 const importarDatos = ["@/datos/**", "**/datos/**"];
 const importarServidor = ["@/servidor/**", "**/servidor/**"];
 const importarApp = ["@/app/**", "**/app/**"];
@@ -44,6 +49,10 @@ export default defineConfig(
     languageOptions: { globals: { process: "readonly", Buffer: "readonly" } },
   },
   {
+    files: ["src/**", "scripts/**"],
+    rules: { "no-restricted-syntax": ["error", datosSinValidar] },
+  },
+  {
     files: ["src/dominio/**"],
     rules: {
       ...prohibirImportar([
@@ -56,6 +65,7 @@ export default defineConfig(
       ]),
       "no-restricted-syntax": [
         "error",
+        datosSinValidar,
         { selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']", message: "dominio/ no lee el reloj: recibe la fecha como parámetro." },
         { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: "dominio/ no lee el reloj: recibe la fecha como parámetro." },
         { selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']", message: "dominio/ es determinista: recibe el azar como parámetro." },

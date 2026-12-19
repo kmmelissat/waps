@@ -8,6 +8,7 @@ import { crearPedidoDeLaTienda } from "@/servidor/acciones/compra";
 import { validarCarritoDeLaTienda } from "@/servidor/acciones/tienda";
 import { paleta } from "../../_componentes/paleta";
 import { Button, buttonVariants } from "../../_componentes/ui/button";
+import { claveGuardadaParaLaFirma } from "./clave-guardada";
 import { useCarrito, useMontado, vaciarCarrito } from "../../_componentes/tienda/carrito/almacen";
 
 type Revision = Extract<Awaited<ReturnType<typeof validarCarritoDeLaTienda>>, { readonly ok: true }>["datos"];
@@ -18,13 +19,9 @@ const estiloDeCampo =
   "h-11 w-full rounded-xl border border-border bg-background px-4 text-base font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
 
 function claveParaEstaCompra(firma: string): string {
-  try {
-    const guardada = JSON.parse(window.sessionStorage.getItem(claveGuardada) ?? "null") as { firma?: string; clave?: string } | null;
-    if (guardada?.firma === firma && typeof guardada.clave === "string") {
-      return guardada.clave;
-    }
-  } catch {
-    window.sessionStorage.removeItem(claveGuardada);
+  const guardada = claveGuardadaParaLaFirma(window.sessionStorage.getItem(claveGuardada), firma);
+  if (guardada !== null) {
+    return guardada;
   }
   const clave = crypto.randomUUID();
   window.sessionStorage.setItem(claveGuardada, JSON.stringify({ firma, clave }));

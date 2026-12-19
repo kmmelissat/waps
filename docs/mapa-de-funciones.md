@@ -24,11 +24,18 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
+| Armar el texto del contenido a cargar, igual aunque cambie el orden o las mayúsculas, para reconocer una carga repetida | `contenidoCanonico` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
+| Contar cuántos cambios de letra separan dos textos | `distanciaDeEdicion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
+| Contar las filas por resultado de modo que siempre sumen el total leído | `resumirCarga` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Dejar un texto leído del archivo sin espacios de más y con las tildes en una pieza | `limpiarTexto` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
+| Encontrar la fila de encabezados de una hoja, que no siempre es la primera | `detectarFilaDeEncabezados` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
 | Leer un monto de una celda y pasarlo a centavos enteros sin números decimales de computadora | `leerMontoEnCentavos` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Leer una cantidad entera de una celda: vale 5 y 5.0, no vale 5.5, un texto ni vacío | `leerCantidad` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Obtener la forma con la que se comparan dos textos, sin mayúsculas, tildes, guiones ni espacios dobles | `claveDeComparacion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
+| Pasar las filas de una hoja a filas con nombre de columna y número de fila del Excel | `filasLeidasDeLaHoja` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
+| Proponer qué es cada columna del archivo y qué columnas obligatorias faltan | `emparejarColumnas` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
 | Reconocer a qué sucursal se refiere el texto de una celda, sin adivinar cuando hay duda | `buscarSucursal` | [src/dominio/carga-sucursales.ts](../src/dominio/carga-sucursales.ts) |
+| Revisar cada fila leída del archivo y decir si entra, si tiene un error o si falta confirmar algo | `validarFilas` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 
 ## Carrito
 

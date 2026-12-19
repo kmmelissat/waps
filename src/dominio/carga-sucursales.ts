@@ -1,4 +1,4 @@
-import { claveDeComparacion, limpiarTexto } from "./carga-texto";
+import { claveDeComparacion, distanciaDeEdicion, limpiarTexto } from "./carga-texto";
 
 export interface SucursalConocida {
   readonly codigo: string;
@@ -25,19 +25,6 @@ function sinArticulo(clave: string): string {
 
 function claveDeSucursal(texto: string): string {
   return sinArticulo(claveDeComparacion(texto));
-}
-
-function distanciaDeEdicion(a: string, b: string): number {
-  let anterior = Array.from({ length: b.length + 1 }, (_, indice) => indice);
-  for (let i = 1; i <= a.length; i += 1) {
-    const actual = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      const sustitucion = (anterior[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
-      actual[j] = Math.min(sustitucion, (anterior[j] ?? 0) + 1, (actual[j - 1] ?? 0) + 1);
-    }
-    anterior = actual;
-  }
-  return anterior[b.length] ?? 0;
 }
 
 function clavesDe(sucursal: SucursalConocida): string[] {

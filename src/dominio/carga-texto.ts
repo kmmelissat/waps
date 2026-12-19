@@ -22,6 +22,20 @@ export function claveDeComparacion(texto: string): string {
     .trim();
 }
 
+/** Carga · Contar cuántos cambios de letra separan dos textos */
+export function distanciaDeEdicion(a: string, b: string): number {
+  let anterior = Array.from({ length: b.length + 1 }, (_, indice) => indice);
+  for (let i = 1; i <= a.length; i += 1) {
+    const actual = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const sustitucion = (anterior[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
+      actual[j] = Math.min(sustitucion, (anterior[j] ?? 0) + 1, (actual[j - 1] ?? 0) + 1);
+    }
+    anterior = actual;
+  }
+  return anterior[b.length] ?? 0;
+}
+
 /** Carga · Leer una cantidad entera de una celda: vale 5 y 5.0, no vale 5.5, un texto ni vacío */
 export function leerCantidad(texto: string): LecturaDeCantidad {
   const limpio = limpiarTexto(texto);

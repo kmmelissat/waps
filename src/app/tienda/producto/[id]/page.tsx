@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { textoDeAgotadoEnTodas, textosDeDisponibilidadEnSucursal } from "@/config/tienda";
 import { productoDeLaTienda } from "@/servidor/acciones/tienda";
 import { buttonVariants } from "../../../_componentes/ui/button";
+import { paleta } from "../../../_componentes/paleta";
 import { BotonAgregarAlCarrito } from "../../../_componentes/tienda/carrito/boton-agregar";
 import { EtiquetaDeDisponibilidad, FotoDelProducto } from "../../../_componentes/tienda/tarjeta-de-producto";
 
@@ -68,7 +69,7 @@ export default async function FichaDeProducto({ params }: { readonly params: Pro
                     {sucursal.horario === null ? null : <span className="block text-xs text-muted-foreground">{sucursal.horario}</span>}
                   </span>
                   <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${sucursal.disponible > 0 ? "bg-[#ddf2e8] text-[#14573b]" : "bg-[#ecece9] text-[#4c4d52]"}`}
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${sucursal.disponible > 0 ? paleta.exito : paleta.neutro}`}
                   >
                     {sucursal.disponible > 0 ? textosDeDisponibilidadEnSucursal.hay : textosDeDisponibilidadEnSucursal.noHay}
                   </span>

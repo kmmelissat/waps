@@ -24,7 +24,7 @@ import { cantidadPositiva, centavos, formatearUsd } from "@/dominio/dinero";
 import { fechaCorta, plazoRestante } from "@/dominio/panel";
 import { normalizarCodigoDePedido, pasosDelSeguimiento, telefonosCoinciden } from "@/dominio/seguimiento";
 import { definirAccionPublica } from "../definir-accion";
-import { dentroDelLimite } from "../limites";
+import { dentroDelLimite, dentroDelLimiteDe } from "../limites";
 
 const intentosDeReserva = 3;
 const codigoDelPedido = z.string().min(3).max(40);
@@ -194,14 +194,18 @@ export const buscarPedidoDeLaTienda = definirAccionPublica({
       return { ok: false, error: "rechazado", detalle: "demasiados_intentos" };
     }
     const noEncontrado = { ok: false, error: "rechazado", detalle: "no_encontrado" } as const;
-    const encontrado = await buscarPedidoParaSeguimiento(db, normalizarCodigoDePedido(entrada.codigo));
+    const codigo = normalizarCodigoDePedido(entrada.codigo);
+    if (!dentroDelLimiteDe("buscarPorCodigo", codigo)) {
+      return { ok: false, error: "rechazado", detalle: "demasiados_intentos" };
+    }
+    const encontrado = await buscarPedidoParaSeguimiento(db, codigo);
     if (encontrado?.telefono == null || !telefonosCoinciden(encontrado.telefono, entrada.telefono)) {
       return noEncontrado;
     }
     if (encontrado.token === null) {
       return noEncontrado;
     }
-    return { ok: true, datos: { codigo: normalizarCodigoDePedido(entrada.codigo), token: encontrado.token } };
+    return { ok: true, datos: { codigo, token: encontrado.token } };
   },
 });
 

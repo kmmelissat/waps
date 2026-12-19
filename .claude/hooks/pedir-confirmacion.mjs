@@ -28,6 +28,10 @@ const patronDeRedireccion = new RegExp(
   String.raw`(?:>>?|\btee(?:\s+-\S+)*)\s*['"]?(?:[^\s'"|;&<>]*/)?(?:${carpetasDelProyecto})/`,
 );
 
+const patronDeScriptPorEntradaEstandar = new RegExp(
+  `${inicioDeComando}(?:\\S*/)?(?:python3?|perl|ruby|node|tsx)(?:\\s+-[A-Za-z]+(?=\\s))*\\s+(?:-(?=\\s|$)|<<)`,
+);
+
 function escribeArchivosDelProyecto(comando) {
   if (patronDeRedireccion.test(comando)) {
     return true;
@@ -54,6 +58,9 @@ export function motivoParaBloquear(comando) {
   if (patronDeBorradoRecursivo.test(comando)) {
     return "Ninguna sesión hace un borrado recursivo (rm -r, rm -rf). Pídele a la dueña que lo ejecute ella.";
   }
+  if (patronDeScriptPorEntradaEstandar.test(comando) || escribeArchivosDelProyecto(comando)) {
+    return "El comando ejecuta un script por entrada estándar o escribe archivos del proyecto con un script o una redirección; edita con las herramientas Edit o Write.";
+  }
   return null;
 }
 
@@ -71,9 +78,6 @@ export function motivoParaConfirmar(comando) {
   }
   if (patronDeSedEnSitio.test(comando)) {
     return 'El comando usa "sed -i", que modifica archivos en el sitio.';
-  }
-  if (escribeArchivosDelProyecto(comando)) {
-    return "El comando escribe archivos del proyecto con un script o una redirección; edita con las herramientas Edit o Write.";
   }
   return null;
 }

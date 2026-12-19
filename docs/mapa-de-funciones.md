@@ -159,6 +159,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
+| Calcular cuántas lecturas debe permitir un límite para que varias pantallas sondeando no se rechacen entre sí | `cupoDeLecturas` | [src/dominio/limite-de-intentos.ts](../src/dominio/limite-de-intentos.ts) |
 | Crear un limitador que corta a quien intenta demasiadas veces en una ventana de tiempo | `crearLimitador` | [src/dominio/limite-de-intentos.ts](../src/dominio/limite-de-intentos.ts) |
 
 ## Sucursales

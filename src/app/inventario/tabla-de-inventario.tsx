@@ -2,6 +2,7 @@
 import { ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
 import { IconoDeCategoria, Tarjeta } from "../_componentes/panel/piezas";
+import { paleta } from "../_componentes/paleta";
 
 interface Sucursal {
   readonly id: string;
@@ -42,16 +43,16 @@ function nivelDe(disponible: number, umbral: number): Nivel {
   return disponible === 0 ? "cero" : disponible <= umbral ? "poco" : "normal";
 }
 
-const colorDeNivel: Readonly<Record<Nivel, string>> = { cero: "bg-muted text-muted-foreground", poco: "bg-[#fcefb6] text-[#4a3b00]", normal: "text-foreground" };
+const colorDeNivel: Readonly<Record<Nivel, string>> = { cero: "bg-muted text-muted-foreground", poco: paleta.aviso, normal: "text-foreground" };
 
 function Aviso({ nivel }: { readonly nivel: Nivel }) {
   if (nivel === "normal") {
     return null;
   }
   return nivel === "cero" ? (
-    <span className="rounded-full bg-[#ecece9] px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-[#4c4d52]">Agotado</span>
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${paleta.neutro}`}>Agotado</span>
   ) : (
-    <span className="rounded-full bg-[#fcefb6] px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-[#4a3b00]">Por agotarse</span>
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${paleta.aviso}`}>Por agotarse</span>
   );
 }
 

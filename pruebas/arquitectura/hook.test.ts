@@ -70,8 +70,29 @@ describe("hook que pide confirmación para borrar, mover o copiar", () => {
   });
 });
 
-describe("hook que pide confirmación para escribir archivos del proyecto con un script", () => {
-  const debenPedir = [
+describe("hook que bloquea escribir archivos del proyecto con un script o una redirección", () => {
+  const debenBloquear = [
+    "python3 - <<'EOF'\nEOF",
+    "python3 - <<EOF\nprint(1)\nEOF",
+    "python - <<'EOF'\nx = 1\nEOF",
+    "python3 <<'EOF'\nprint(1)\nEOF",
+    "node - <<'EOF'\nconsole.log(1)\nEOF",
+    "tsx - <<'EOF'\nconsole.log(1)\nEOF",
+    "cd waps && python3 - <<'EOF'\nEOF",
+    "cat >> docs/x.md <<'EOF'\nEOF",
+    "cat >> docs/x.md <<EOF\nEOF",
+    "python3 -c \"open('docs/pendientes.md', 'a').write('x')\"",
+    "echo hola >> docs/pendientes.md",
+    "npm run mapa > docs/mapa-de-funciones.md",
+  ];
+
+  it.each(debenBloquear)("bloquea: %s", (comando) => {
+    const resultado = consultarHook(comando);
+    expect(resultado.decision).toBe("deny");
+    expect(resultado.motivo).toContain("Edit");
+  });
+
+  const otrasEscrituras = [
     "python3 - <<'EOF'\np='src/config/estados.ts'\nopen(p,'w').write('x')\nEOF",
     "python -c \"open('docs/pendientes.md', 'a').write('x')\"",
     "python3 -c \"from pathlib import Path; Path('src/a.ts').write_text('x')\"",
@@ -90,7 +111,7 @@ describe("hook que pide confirmación para escribir archivos del proyecto con un
     "cat > /Users/alguien/waps/src/a.ts <<'EOF'\nx\nEOF",
   ];
 
-  const noDebenPedir = [
+  const noDebenBloquearNiPedir = [
     "python3 -c \"print(1 + 1)\"",
     "python3 scripts/otro.py",
     "node scripts/mapa.ts",
@@ -106,15 +127,19 @@ describe("hook que pide confirmación para escribir archivos del proyecto con un
     "python3 -c \"open('/private/tmp/claude/scratchpad/a.txt', 'w').write('x')\"",
   ];
 
-  it.each(debenPedir)("pide confirmación: %s", (comando) => {
+  it.each(otrasEscrituras)("bloquea: %s", (comando) => {
     const resultado = consultarHook(comando);
-    expect(resultado.decision).toBe("ask");
+    expect(resultado.decision).toBe("deny");
     expect(resultado.motivo).toContain("Edit");
-    expect(resultado.motivo).toContain("confirmación");
   });
 
-  it.each(noDebenPedir)("no interrumpe: %s", (comando) => {
+  it.each(noDebenBloquearNiPedir)("no interrumpe: %s", (comando) => {
     expect(consultarHook(comando).decision).toBeNull();
+  });
+
+  it("settings.json también lo niega con reglas de permisos para los intérpretes con script por entrada estándar", () => {
+    const ajustes = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as { permissions?: { deny?: string[] } };
+    expect(ajustes.permissions?.deny).toEqual(expect.arrayContaining(["Bash(python3 -:*)", "Bash(python -:*)"]));
   });
 });
 

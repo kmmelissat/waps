@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { textoDeRechazoDeLaTiendaDesconocido, textosDeRechazoDeLaTienda } from "@/config/tienda";
 import { cancelarPedidoDeLaTienda, pagarPedidoDeLaTienda } from "@/servidor/acciones/compra";
+import { paleta } from "../../../_componentes/paleta";
 import { Button } from "../../../_componentes/ui/button";
 
 export function PanelDePagoDePrueba({ codigo, token }: { readonly codigo: string; readonly token: string }) {
@@ -25,7 +26,7 @@ export function PanelDePagoDePrueba({ codigo, token }: { readonly codigo: string
 
   return (
     <section aria-label="Pago de prueba" className="grid gap-4 rounded-xl border border-border p-5">
-      <p className="rounded-xl bg-[#fcefb6] px-4 py-3 text-sm font-medium text-[#4a3b00]">Demo: no se cobra nada. Este botón solo marca tu pedido como pagado.</p>
+      <p className={`rounded-xl px-4 py-3 text-sm font-medium ${paleta.aviso}`}>Demo: no se cobra nada. Este botón solo marca tu pedido como pagado.</p>
       <Button size="lg" disabled={enCurso} onClick={() => { ejecutar(pagarPedidoDeLaTienda); }}>
         {enCurso && !confirmandoCancelar ? "Confirmando…" : "Confirmar pago de prueba"}
       </Button>

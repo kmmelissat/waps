@@ -6,6 +6,7 @@ import { textoDeRechazoDeLaTiendaDesconocido, textosDeModalidad, textosDeRechazo
 import { validarDatosDeCompra, type ErroresDeCompra } from "@/dominio/compra";
 import { crearPedidoDeLaTienda } from "@/servidor/acciones/compra";
 import { validarCarritoDeLaTienda } from "@/servidor/acciones/tienda";
+import { paleta } from "../../_componentes/paleta";
 import { Button, buttonVariants } from "../../_componentes/ui/button";
 import { useCarrito, useMontado, vaciarCarrito } from "../../_componentes/tienda/carrito/almacen";
 
@@ -256,7 +257,7 @@ export function CompraCliente() {
 
         {paso === 3 ? (
           <div className="mt-6 grid gap-6">
-            <p className="rounded-xl bg-[#fcefb6] px-4 py-3 text-sm font-medium text-[#4a3b00]">Demo: no se cobra nada. Reservamos tu pedido y en la pantalla siguiente confirmas un pago de prueba.</p>
+            <p className={`rounded-xl px-4 py-3 text-sm font-medium ${paleta.aviso}`}>Demo: no se cobra nada. Reservamos tu pedido y en la pantalla siguiente confirmas un pago de prueba.</p>
             <dl className="grid gap-3 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">A nombre de</dt>

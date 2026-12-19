@@ -151,6 +151,14 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - `npm run check` en verde (11/11): 505 pruebas y 57 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
 - Sin comprobar: el cambio entre pestañas por el evento `storage`, y el tiempo de respuesta de `buscarPedidoDeLaTienda`.
 
+## Revisión del 19/12/2026 y tres arreglos (sin commit)
+- El sub-paso 6 quedó en el commit `45fac47` (hecho por la dueña desde el editor). La revisión de la sesión está en `correcciones.md`: siete hallazgos; tres arreglados aquí y cuatro siguen sin corregir (lectura pública que escribe y acciones públicas sin medir en `tiempos`, aserción de tipo en `compra-cliente.tsx`, `npm run e2e` con build viejo y documentos de estado atrasados).
+- **Hook** (`.claude/hooks/pedir-confirmacion.mjs`, `.claude/settings.json`): ahora niega (`deny`) los intérpretes con script por entrada estándar y las escrituras del proyecto con script o redirección; antes solo preguntaba. 121 casos en `pruebas/arquitectura/hook.test.ts`.
+- **Cupo de lectura**: sale de `intervaloDeActualizacionMs`, la ventana y las pestañas esperadas (`src/config/tienda.ts`, `cupoDeLecturas`); era 200 y 10 pestañas sondeando daban 600 rechazos (reproducido). La búsqueda se limita por cliente (30) y por código (10). La pantalla del pedido sigue intentando cuando el límite la rechaza.
+- **Colores**: todo `#hex` de `src/app` vive en `src/app/_componentes/paleta.ts`; `pruebas/arquitectura/colores.test.ts` lo exige y comprueba contraste AA. `#1c68fc` quedó como `paleta.enlace`; falta que la dueña decida si es marca.
+- `npm run check` en verde (11/11): 526 pruebas y 57 de Playwright. Revisé a ojo el panel y la tienda: los colores se ven igual. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Sin comprobar: que `python3 -c` o `node -e` que escriben fuera de `src/`, `docs/` y demás carpetas del proyecto sigan pasando (es lo previsto), y el comportamiento del hook en una sesión nueva (esta sesión ya lo cargó).
+
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.
 1. **Marca en la configuración**: campo `marca` en `esquema-comercio.ts` (nombre visible, colores, tipografía, tono, texto del logo). Configuración de demo en verde provisional y otra configuración ficticia con paleta distinta. Una acción pública expone la marca a las pantallas.

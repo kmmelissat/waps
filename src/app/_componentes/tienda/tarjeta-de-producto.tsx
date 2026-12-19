@@ -2,6 +2,7 @@ import Link from "next/link";
 import { textosDeDisponibilidad } from "@/config/tienda";
 import type { Disponibilidad } from "@/dominio/tienda";
 import { IconoDeCategoria } from "../panel/piezas";
+import { paleta } from "../paleta";
 
 export interface ProductoParaTarjeta {
   readonly id: string;
@@ -12,10 +13,10 @@ export interface ProductoParaTarjeta {
 }
 
 const estilosDeDisponibilidad: Readonly<Record<Disponibilidad, string>> = {
-  hoy_aqui: "bg-[#ddf2e8] text-[#14573b]",
-  hoy: "bg-[#ddf2e8] text-[#14573b]",
-  otra_sucursal: "bg-[#fcefb6] text-[#4a3b00]",
-  agotado: "bg-[#ecece9] text-[#4c4d52]",
+  hoy_aqui: paleta.exito,
+  hoy: paleta.exito,
+  otra_sucursal: paleta.aviso,
+  agotado: paleta.neutro,
 };
 
 export function FotoDelProducto({ nombre, icono }: { readonly nombre: string; readonly icono: string | null }) {

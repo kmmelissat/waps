@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { contactosDelComercio, marcaDelComercio } from "@/servidor/acciones/panel";
 import { quienSoy } from "@/servidor/acciones/sesion";
 import { BotonSalir } from "../../boton-salir";
+import { paleta } from "../paleta";
 import { InsigniaDemo, Logo } from "./logo";
 
 export type SeccionDelPanel = "resumen" | "inventario" | "pedidos";
@@ -28,7 +29,7 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
   const nombre = yo.ok ? yo.datos.nombre : "";
   const rol = yo.ok ? (etiquetasDeRol[yo.datos.rol] ?? yo.datos.rol) : "";
   return (
-    <div className="min-h-dvh bg-[#f7f7f5] lg:grid lg:grid-cols-[272px_1fr]">
+    <div className={`min-h-dvh ${paleta.lienzo} lg:grid lg:grid-cols-[272px_1fr]`}>
       <aside className="sticky top-0 hidden h-dvh flex-col gap-8 px-5 py-8 lg:flex" aria-label="Menú lateral">
         <div className="flex items-center justify-between px-2">
           <Logo texto={logo} />
@@ -74,7 +75,7 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex items-center justify-between bg-[#f7f7f5]/85 px-5 py-3 backdrop-blur-xl lg:hidden">
+        <header className={`sticky top-0 z-20 flex items-center justify-between ${paleta.lienzoTranslucido} px-5 py-3 backdrop-blur-xl lg:hidden`}>
           <div className="flex items-center gap-2.5">
             <Logo texto={logo} />
             <InsigniaDemo />

@@ -7,6 +7,7 @@ import { pedidoDeLaTienda } from "@/servidor/acciones/compra";
 import { ActualizarSolo } from "../../../_componentes/tienda/seguimiento/actualizar-solo";
 import { LineaDePasos } from "../../../_componentes/tienda/seguimiento/linea-de-pasos";
 import { RecordarPedido } from "../../../_componentes/tienda/seguimiento/recordar-pedido";
+import { paleta } from "../../../_componentes/paleta";
 import { buttonVariants } from "../../../_componentes/ui/button";
 import { PanelDePagoDePrueba } from "./panel-de-pago";
 
@@ -34,6 +35,7 @@ export default async function PedidoDeLaTienda({
   if (!respuesta.ok) {
     return (
       <section className="py-16 text-center">
+        {respuesta.detalle === "demasiados_intentos" ? <ActualizarSolo /> : null}
         <h1 className="text-3xl font-semibold tracking-tight">No pudimos cargar tu pedido</h1>
         <p className="mt-2 text-muted-foreground">{textosDeRechazoDeLaTienda[respuesta.detalle ?? ""] ?? "Intenta otra vez en un momento."}</p>
       </section>
@@ -45,7 +47,7 @@ export default async function PedidoDeLaTienda({
   return (
     <section>
       {recienPagado ? (
-        <div role="status" className="mb-10 flex items-start gap-4 rounded-xl bg-[#ddf2e8] p-5 text-[#14573b]">
+        <div role="status" className={`mb-10 flex items-start gap-4 rounded-xl p-5 ${paleta.exito}`}>
           <CircleCheck aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
           <div>
             <p className="text-xl font-semibold">¡Listo, {pedido.cliente.split(" ")[0]}!</p>

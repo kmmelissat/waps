@@ -1,6 +1,6 @@
 {
   "permissions": {
-    "deny": ["Bash(git push:*)", "Bash(rm -r:*)", "Bash(rm -rf:*)"]
+    "deny": ["Bash(git push:*)", "Bash(rm -r:*)", "Bash(rm -rf:*)", "Bash(python3 -:*)", "Bash(python -:*)"]
   },
   "hooks": {
     "PreToolUse": [

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { resumenDelPanel } from "@/servidor/acciones/panel";
 import { quienSoy } from "@/servidor/acciones/sesion";
 import { PanelShell } from "./_componentes/panel/panel-shell";
+import { paleta } from "./_componentes/paleta";
 import { InsigniaDeEstado, Tarjeta, TituloDePagina } from "./_componentes/panel/piezas";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ function Encabezado({
         <p className="text-sm text-muted-foreground">{subtitulo}</p>
       </div>
       {enlace === undefined ? null : (
-        <Link href={enlace.ruta} className="inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold text-[#1c68fc]">
+        <Link href={enlace.ruta} className={`inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold ${paleta.enlace}`}>
           {enlace.texto}
           <ChevronRight aria-hidden="true" className="size-4" />
         </Link>
@@ -114,7 +115,7 @@ export default async function PaginaDeResumen() {
             <div className="grid gap-6 lg:grid-cols-3 lg:gap-8">
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-bold">
-                  <Clock aria-hidden="true" className="size-4 text-[#b4472b]" />
+                  <Clock aria-hidden="true" className={`size-4 ${paleta.iconoDeAlerta}`} />
                   Reservas por vencer
                 </h3>
                 {r.hoy.porVencer.length === 0 ? (
@@ -139,7 +140,7 @@ export default async function PaginaDeResumen() {
               </div>
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-bold">
-                  <Wallet aria-hidden="true" className="size-4 text-[#1c68fc]" />
+                  <Wallet aria-hidden="true" className={`size-4 ${paleta.enlace}`} />
                   Pedidos por pagar
                 </h3>
                 {r.hoy.porPagar === 0 ? (
@@ -149,7 +150,7 @@ export default async function PaginaDeResumen() {
                     <p className="mt-2 text-sm text-muted-foreground">
                       {r.hoy.porPagar} {r.hoy.porPagar === 1 ? "pedido espera" : "pedidos esperan"} el pago del cliente.
                     </p>
-                    <Link href="/pedidos?estado=por-pagar" className="mt-2 inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold text-[#1c68fc]">
+                    <Link href="/pedidos?estado=por-pagar" className={`mt-2 inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold ${paleta.enlace}`}>
                       Ver pedidos por pagar
                       <ChevronRight aria-hidden="true" className="size-4" />
                     </Link>
@@ -158,7 +159,7 @@ export default async function PaginaDeResumen() {
               </div>
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-bold">
-                  <ArrowLeftRight aria-hidden="true" className="size-4 text-[#2f9e6b]" />
+                  <ArrowLeftRight aria-hidden="true" className={`size-4 ${paleta.iconoDeTraslado}`} />
                   Traslados sugeridos
                 </h3>
                 {r.hoy.traslados.length === 0 ? (

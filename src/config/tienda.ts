@@ -1,5 +1,10 @@
 import type { Disponibilidad } from "@/dominio/tienda";
 
+export const intervaloDeActualizacionMs = 15_000;
+export const pestanasPorClienteEsperadas = 10;
+export const lecturasExtraPorVentana = 100;
+export const ventanaDeLimitesMs = 600_000;
+
 export const productosPorParteEnLaTienda = 12;
 export const destacadosEnElInicio = 4;
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { avisoDeCancelarConPago } from "@/config/estados";
 import { textoDeRechazoDesconocido, textosDeRechazo } from "@/config/rechazos";
 import { cambiarEstadoDelPedido } from "@/servidor/acciones/pedidos";
+import { paleta } from "../../_componentes/paleta";
 import { Button } from "../../_componentes/ui/button";
 
 interface Accion {
@@ -122,7 +123,7 @@ export function AccionesDelPedido({ pedidoId, acciones, nota }: Props) {
                 />
               </label>
             )}
-            {elegida.motivo === "obligatorio" ? <p className="rounded-xl bg-[#fcefb6] px-4 py-3 text-sm font-medium text-[#4a3b00]">{avisoDeCancelarConPago}</p> : null}
+            {elegida.motivo === "obligatorio" ? <p className={`rounded-xl px-4 py-3 text-sm font-medium ${paleta.aviso}`}>{avisoDeCancelarConPago}</p> : null}
             {error === null ? null : (
               <p role="alert" className="text-sm font-medium text-destructive">
                 {error}

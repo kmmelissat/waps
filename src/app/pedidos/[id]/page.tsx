@@ -4,13 +4,14 @@ import { redirect } from "next/navigation";
 import { detalleDelPedido } from "@/servidor/acciones/panel";
 import { PanelShell } from "../../_componentes/panel/panel-shell";
 import { InsigniaDeEstado, Tarjeta } from "../../_componentes/panel/piezas";
+import { paleta } from "../../_componentes/paleta";
 import { AccionesDelPedido } from "./acciones-del-pedido";
 
 export const dynamic = "force-dynamic";
 
 function Volver() {
   return (
-    <Link href="/pedidos" className="-ml-2 inline-flex min-h-11 items-center gap-0.5 rounded-full px-2 text-sm font-semibold text-[#1c68fc]">
+    <Link href="/pedidos" className={`-ml-2 inline-flex min-h-11 items-center gap-0.5 rounded-full px-2 text-sm font-semibold ${paleta.enlace}`}>
       <ChevronLeft aria-hidden="true" className="size-5" />
       Pedidos
     </Link>
@@ -68,7 +69,7 @@ export default async function PaginaDeDetalleDePedido({ params }: { readonly par
       <AccionesDelPedido pedidoId={p.id} acciones={p.acciones} nota={p.notaDeCancelacion} />
 
       {p.avisoDeVencido === null ? null : (
-        <p role="status" className="mt-5 rounded-xl bg-[#fcefb6] px-4 py-3 text-sm font-semibold text-[#4a3b00]">
+        <p role="status" className={`mt-5 rounded-xl px-4 py-3 text-sm font-semibold ${paleta.aviso}`}>
           {p.avisoDeVencido}
         </p>
       )}

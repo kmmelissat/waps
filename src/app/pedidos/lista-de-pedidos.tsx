@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { pedidosDelPanel } from "@/servidor/acciones/panel";
 import { InsigniaDeEstado, Tarjeta } from "../_componentes/panel/piezas";
+import { paleta } from "../_componentes/paleta";
 
 interface Pedido {
   readonly id: string;
@@ -74,7 +75,7 @@ export function ListaDePedidos({
         {quitarBusqueda === null ? (
           <p className="mt-1 text-sm text-muted-foreground">Cuando haya pedidos aparecerán aquí.</p>
         ) : (
-          <Link href={quitarBusqueda} className="mt-3 inline-flex min-h-11 items-center font-semibold text-[#1c68fc]">
+          <Link href={quitarBusqueda} className={`mt-3 inline-flex min-h-11 items-center font-semibold ${paleta.enlace}`}>
             Quitar búsqueda
           </Link>
         )}

@@ -1,8 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-
-const cadaCuantosMs = 15_000;
+import { intervaloDeActualizacionMs } from "@/config/tienda";
 
 export function ActualizarSolo() {
   const router = useRouter();
@@ -13,7 +12,7 @@ export function ActualizarSolo() {
         router.refresh();
       }
     }
-    const reloj = window.setInterval(actualizar, cadaCuantosMs);
+    const reloj = window.setInterval(actualizar, intervaloDeActualizacionMs);
     document.addEventListener("visibilitychange", actualizar);
     return () => {
       window.clearInterval(reloj);

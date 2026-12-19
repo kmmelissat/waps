@@ -2,6 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { catalogoDeLaTienda, sucursalesDeLaTienda } from "@/servidor/acciones/tienda";
+import { paleta } from "../../../_componentes/paleta";
 import { buttonVariants } from "../../../_componentes/ui/button";
 import { GrillaDeProductos } from "./grilla-de-productos";
 
@@ -73,7 +74,7 @@ export default async function CategoriaDeLaTienda({
           Aplicar
         </button>
         {filtrando ? (
-          <Link href={`/tienda/categoria/${codigo}`} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#1c68fc]">
+          <Link href={`/tienda/categoria/${codigo}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-semibold ${paleta.enlace}`}>
             Quitar filtros
           </Link>
         ) : null}

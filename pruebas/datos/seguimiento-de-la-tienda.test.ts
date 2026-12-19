@@ -8,6 +8,9 @@ import { crearPedido } from "@/datos/pedidos/crear";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { conectarBasePrueba, crearEscenario, limpiarBase, type Escenario } from "../ayudas/base";
 
+const cliente = vi.hoisted(() => ({ ip: "10.0.0.1" }));
+
+vi.mock("next/headers", () => ({ headers: () => Promise.resolve(new Headers({ "x-forwarded-for": cliente.ip })) }));
 vi.mock("@/servidor/sesion", () => ({ sesionActual: () => Promise.resolve(null) }));
 vi.mock("@/servidor/auth", () => ({ signIn: vi.fn(), signOut: vi.fn(), auth: vi.fn(), handlers: {} }));
 
@@ -39,6 +42,7 @@ beforeEach(async () => {
   await limpiarBase(db);
   e = await crearEscenario(db);
   reiniciarLimites();
+  cliente.ip = "10.0.0.1";
   await registrarEntradaPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidad: cantidadPositiva(5), costoUnitarioCentavos: centavosNoNegativos(100) });
 });
 afterAll(async () => {
@@ -86,6 +90,34 @@ describe("buscar un pedido por código y teléfono", () => {
     }
     const siguiente = await buscarPedidoDeLaTienda({ codigo: creado.codigo, telefono: "7744-9291" });
     expect(siguiente).toMatchObject({ ok: false, error: "rechazado", detalle: "demasiados_intentos" });
+  });
+
+  it("quien se equivoca con muchos códigos distintos sigue pudiendo buscar el suyo", async () => {
+    const creado = await crear();
+    for (let intento = 0; intento < 12; intento += 1) {
+      await buscarPedidoDeLaTienda({ codigo: `P-AAAA${String(intento).padStart(2, "0")}`, telefono: "7000-0000" });
+    }
+    const respuesta = await buscarPedidoDeLaTienda({ codigo: creado.codigo, telefono: "7744-9291" });
+    expect(respuesta.ok).toBe(true);
+  });
+
+  it("los intentos sobre un mismo código se cortan aunque vengan de clientes distintos", async () => {
+    const creado = await crear();
+    for (let intento = 0; intento < 10; intento += 1) {
+      cliente.ip = `10.0.1.${String(intento)}`;
+      await buscarPedidoDeLaTienda({ codigo: creado.codigo, telefono: `7000-00${String(intento).padStart(2, "0")}` });
+    }
+    cliente.ip = "10.0.2.1";
+    const respuesta = await buscarPedidoDeLaTienda({ codigo: creado.codigo, telefono: "7744-9291" });
+    expect(respuesta).toMatchObject({ ok: false, error: "rechazado", detalle: "demasiados_intentos" });
+  });
+
+  it("un cliente que busca sin parar se corta aunque cambie de código", async () => {
+    for (let intento = 0; intento < 30; intento += 1) {
+      await buscarPedidoDeLaTienda({ codigo: `P-BBBB${String(intento).padStart(2, "0")}`, telefono: "7000-0000" });
+    }
+    const respuesta = await buscarPedidoDeLaTienda({ codigo: "P-CCCCCC", telefono: "7000-0000" });
+    expect(respuesta).toMatchObject({ ok: false, error: "rechazado", detalle: "demasiados_intentos" });
   });
 
   it("rechaza entradas con forma inválida", async () => {

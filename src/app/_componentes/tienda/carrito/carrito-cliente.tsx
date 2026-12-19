@@ -6,6 +6,7 @@ import { textosDeModalidad } from "@/config/tienda";
 import { validarCarritoDeLaTienda } from "@/servidor/acciones/tienda";
 import { Button, buttonVariants } from "../../ui/button";
 import { IconoDeCategoria } from "../../panel/piezas";
+import { paleta } from "../../paleta";
 import { aceptarPrecio, cambiarCantidad, fijarModalidad, quitarDelCarrito, useCarrito, useMontado, type Modalidad } from "./almacen";
 
 type Revision = Extract<Awaited<ReturnType<typeof validarCarritoDeLaTienda>>, { readonly ok: true }>["datos"];
@@ -106,7 +107,7 @@ export function CarritoCliente() {
                   {linea.estado === "no_disponible" ? <p className="mt-1 text-sm font-semibold text-destructive">Ya no está a la venta</p> : null}
                   {linea.precioCambio === null ? null : (
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm">
-                      <span className="rounded-full bg-[#fcefb6] px-2.5 py-1 font-semibold text-[#4a3b00]">
+                      <span className={`rounded-full px-2.5 py-1 font-semibold ${paleta.aviso}`}>
                         El precio cambió: antes {linea.precioCambio.antes}, ahora {linea.precioCambio.ahora}
                       </span>
                       <Button variant="link" className="h-11 px-0 text-foreground underline" onClick={() => { aceptarPrecio(linea.productoId, linea.precioCambio?.ahoraCentavos ?? 0); }}>
@@ -181,7 +182,7 @@ export function CarritoCliente() {
         </div>
 
         {todoBien && revision.sucursalesConTodo.length === 0 ? (
-          <p role="status" className="rounded-xl bg-[#fcefb6] px-4 py-3 text-sm font-medium text-[#4a3b00]">
+          <p role="status" className={`rounded-xl px-4 py-3 text-sm font-medium ${paleta.aviso}`}>
             Ninguna sucursal tiene todo esto junto. Quita algo o haz otro pedido por separado.
           </p>
         ) : null}

@@ -20,6 +20,16 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Crear una cantidad entera mayor que cero | `cantidadPositiva` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
 | Crear una cantidad entera no negativa | `cantidad` | [src/dominio/dinero.ts](../src/dominio/dinero.ts) |
 
+## Carga
+
+| Lo que hace la persona | Función | Archivo |
+|---|---|---|
+| Dejar un texto leído del archivo sin espacios de más y con las tildes en una pieza | `limpiarTexto` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
+| Leer un monto de una celda y pasarlo a centavos enteros sin números decimales de computadora | `leerMontoEnCentavos` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
+| Leer una cantidad entera de una celda: vale 5 y 5.0, no vale 5.5, un texto ni vacío | `leerCantidad` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
+| Obtener la forma con la que se comparan dos textos, sin mayúsculas, tildes, guiones ni espacios dobles | `claveDeComparacion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
+| Reconocer a qué sucursal se refiere el texto de una celda, sin adivinar cuando hay duda | `buscarSucursal` | [src/dominio/carga-sucursales.ts](../src/dominio/carga-sucursales.ts) |
+
 ## Carrito
 
 | Lo que hace la persona | Función | Archivo |

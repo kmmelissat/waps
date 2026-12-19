@@ -2,7 +2,7 @@ export const paleta = {
   exito: "bg-[#ddf2e8] text-[#14573b]",
   aviso: "bg-[#fcefb6] text-[#4a3b00]",
   neutro: "bg-[#ecece9] text-[#4c4d52]",
-  enlace: "text-[#1c68fc]",
+  enlace: "text-(color:--marca-enlace)",
   iconoDeAlerta: "text-[#b4472b]",
   iconoDeTraslado: "text-[#2f9e6b]",
   lienzo: "bg-[#f7f7f5]",

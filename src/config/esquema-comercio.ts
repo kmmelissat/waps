@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { colorDeTexto, contraste, contrasteMinimo } from "@/dominio/marca";
+import { colorDeFondoDeLaTienda, colorDeFondoDelPanel, colorDeTexto, contraste, contrasteMinimo } from "@/dominio/marca";
 import { validarMaquina } from "@/dominio/maquina-estados";
 import { tiposDeRastreo } from "@/dominio/tipos";
 
@@ -61,6 +61,8 @@ const esquemaCategoria = z
 
 const colorHexadecimal = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use un color como #5CBA90");
 
+const colorDeEnlaceNeutro = "#1A66F8";
+
 export const esquemaMarca = z
   .object({
     nombreVisible: z.string().min(1),
@@ -68,8 +70,12 @@ export const esquemaMarca = z
     colorPrimario: colorHexadecimal,
     textoSobrePrimario: colorHexadecimal,
     colorAcento: colorHexadecimal,
+    colorDeEnlace: colorHexadecimal.default(colorDeEnlaceNeutro),
   })
   .superRefine((marca, contexto) => {
+    if (contraste(marca.colorDeEnlace, colorDeFondoDeLaTienda) < contrasteMinimo || contraste(marca.colorDeEnlace, colorDeFondoDelPanel) < contrasteMinimo) {
+      contexto.addIssue({ code: "custom", message: "El color de enlace no llega a 4.5 de contraste sobre el fondo de la tienda y el del panel" });
+    }
     if (contraste(marca.colorPrimario, marca.textoSobrePrimario) < contrasteMinimo) {
       contexto.addIssue({ code: "custom", message: "El texto sobre el color principal no llega a 4.5 de contraste" });
     }
@@ -84,6 +90,7 @@ export const marcaNeutra = {
   colorPrimario: "#1C1C1E",
   textoSobrePrimario: "#FFFFFF",
   colorAcento: "#F4F4F2",
+  colorDeEnlace: colorDeEnlaceNeutro,
 } as const;
 
 export const textosNeutrosDeLaTienda = {

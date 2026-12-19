@@ -22,9 +22,8 @@ Actualizado el 19/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 - Antes: `1b44f58` a `1612a2b` (arreglos de la revisión y documentos de estado).
 
 ## Falta
-- **Paso 4**: pantallas internas (plan abajo y `docs/diseno-pantallas.md`, sin revisar).
-- **Paso 5**: la tienda para clientes: catálogo y compra mínima como invitado, con seguimiento (Hito B). Diseño en `docs/diseno-tienda.md`; sub-pasos 1 a 6 construidos (base, catálogo, ficha, carrito, compra y seguimiento); y el 7, el recorrido completo con el panel (Paso 5 terminado, falta aprobar su commit).
-- **Después del Hito B**: carga inicial desde Excel con validación.
+- **Pasos 4 y 5 terminados** (panel interno y tienda para clientes, Hito B): ver las secciones de abajo.
+- **Carga inicial desde Excel**, con validación: en curso, diseño en `docs/diseno-carga-excel.md`.
 - **Etapas 3 a 5** del reto: quiebres, agente (diseño en `docs/diseno-agente.md`), entregas.
 - Pendientes técnicos: `docs/pendientes.md`. Supuestos sin confirmar: `docs/supuestos.md`.
 
@@ -173,6 +172,25 @@ Primera tarea de la tienda y del panel: shadcn con Base UI, `Button` en `src/app
 - **Documentos de estado**: `pruebas/arquitectura/estado.test.ts` (fecha, hashes, `fix:` con `correcciones.md` y «sin commit» con árbol limpio); este archivo se puso al día.
 - Corrí por error un `sed -i` sobre `/dev/null` (sin efecto), contra la regla de editar solo con Edit o Write.
 - `npm run check` en verde (11/11): 543 pruebas y 59 de Playwright. Advertencia de tiempo solo informativa: `accion.conciliar_ms`. No se tocó `tiempos/linea-base.json`.
+- Commit: `e6c465a` (hecho por la dueña).
+
+## Azul de enlace a la configuración, línea base y limpieza (19/12/2026, sin commit)
+- `#1c68fc` era el azul de acento de Waps (según `docs/supuestos.md`) y estaba escrito en el código y en `globals.css`. Ahora es `marca.colorDeEnlace` en la configuración del comercio (opcional; por defecto `#1A66F8`, que llega a 4,5 a 1 sobre el fondo de la tienda y sobre el del panel `#F7F7F5`; el `#1C68FC` original daba 4,42 sobre el panel). Llega a las pantallas como `--marca-enlace` (`variablesDeMarca`), la usan `paleta.enlace` y el anillo de enfoque, y la configuración ficticia trae otro (`#243B6B`). Un enlace que no se lee no carga.
+- Línea base de tiempos (aprobada por la dueña): se agregaron `accion.tienda_ver_pedido_ms` 2,9, `accion.tienda_buscar_pedido_ms` 0,4 y `accion.tienda_leer_carrito_ms` 1,7, con la mediana de las corridas 2 a 10. Las demás no se tocaron.
+- Se borró la base `comercio_scratch_test`, con aprobación de la dueña. Quedan `comercio_dev` y `comercio_test`.
+- Cuidado: correr las pruebas unitarias vacía `comercio_test`; antes de `npm run tiempos` suelto hay que sembrarla (`check` y `npm run e2e` ya lo hacen).
+
+## Carga inicial desde Excel: plan y sub-paso 1 (19/12/2026, sin commit)
+Diseño en `docs/diseno-carga-excel.md`. Plan por sub-pasos:
+1. **Cálculo puro de lectura** (hecho): `src/dominio/carga-texto.ts` (`limpiarTexto`, `claveDeComparacion`, `leerCantidad`, `leerMontoEnCentavos`) y `src/dominio/carga-sucursales.ts` (`buscarSucursal`: exacta, variante, sugerida, ambigua, desconocida, vacía).
+2. **Validación de filas** (puro): los códigos de la tabla de validaciones, repetidos dentro del archivo, huellas del archivo y del contenido, y el resumen que siempre suma el total.
+3. **Encabezados y columnas** (puro): fila de encabezados, sinónimos y emparejamiento.
+4. **Datos**: estados de la carga en `src/config/estados.ts` con su diagrama, consultas de IMEI y SKU existentes, entrada por lote en `src/datos/inventario/` y aplicar el lote en una transacción. **Necesita migración** (tablas `carga_inicial` y `carga_inicial_fila`, columna `movimiento_inventario.carga_id`) que genera la dueña, y la configuración de sucursales con `variantes` y el campo de grado.
+5. **Servidor**: leer el `.xlsx`, previsualizar, confirmar, plantilla y archivo de errores. **Necesita instalar una librería** (aprobación de la dueña).
+6. **Pantallas**: asistente de 4 pasos a 375 y 1280 px con Playwright.
+7. **Tiempos** con 5 000 filas.
+- Sub-paso 1: 63 pruebas nuevas (`pruebas/dominio/carga-texto.test.ts` y `carga-sucursales.test.ts`, con propiedades: limpiar y comparar son idempotentes, un monto escrito con dos decimales o con separadores de miles en cualquiera de las dos formas se lee igual, y un monto nunca devuelve centavos fraccionarios ni negativos). Los ejemplos del diseño dan lo esperado: `$1,250.50`, `1.250,50` y `1250.5` valen 125050; `1.250` y `$4,900` son ambiguos; «Las Ramblas» a secas es ambigua; «Las Rambals Santa Ana», «Centr0» y «Nrte» se sugieren.
+- Decisiones pendientes del diseño («Dudas que quedan por decidir»): por ahora se asumen las recomendaciones del documento (solo equipos disponibles, costo 0 con aviso, formato de montos tal como arriba, no guardar el archivo, no deshacer cargas, grado obligatorio en todo usado).
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

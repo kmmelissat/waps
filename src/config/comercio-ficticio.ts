@@ -10,6 +10,7 @@ export const configuracionComercioFicticio = esquemaConfiguracionComercio.parse(
     colorPrimario: "#243B6B",
     textoSobrePrimario: "#FFFFFF",
     colorAcento: "#DCE8FF",
+    colorDeEnlace: "#243B6B",
   },
   tienda: {
     titulo: "Casa para toda la temporada.",

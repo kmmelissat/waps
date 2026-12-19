@@ -36,7 +36,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
+  --color-ring: var(--marca-enlace);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -82,7 +82,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: #ebebe7;
   --input: rgb(28 28 30 / 0.14);
-  --ring: #1c68fc;
+  --marca-enlace: #1a66f8;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);

@@ -4,6 +4,7 @@ export interface Marca {
   readonly colorPrimario: string;
   readonly textoSobrePrimario: string;
   readonly colorAcento: string;
+  readonly colorDeEnlace: string;
 }
 
 function luminancia(color: string): number {
@@ -24,6 +25,7 @@ export function contraste(a: string, b: string): number {
 export const contrasteMinimo = 4.5;
 export const colorDeTexto = "#1C1C1E";
 export const colorDeFondoDeLaTienda = "#FFFFFF";
+export const colorDeFondoDelPanel = "#F7F7F5";
 
 /** Marca · Convertir la marca del comercio en las variables de estilo de la interfaz */
 export function variablesDeMarca(marca: Marca): Record<string, string> {
@@ -31,5 +33,6 @@ export function variablesDeMarca(marca: Marca): Record<string, string> {
     "--primary": marca.colorPrimario,
     "--primary-foreground": marca.textoSobrePrimario,
     "--marca-acento": marca.colorAcento,
+    "--marca-enlace": marca.colorDeEnlace,
   };
 }

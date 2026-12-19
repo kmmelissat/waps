@@ -12,6 +12,7 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
     colorPrimario: "#5CBA90",
     textoSobrePrimario: "#1C1C1E",
     colorAcento: "#FCEFB6",
+    colorDeEnlace: "#1A66F8",
   },
   tienda: {
     titulo: "Tu próximo celular, sin vueltas.",

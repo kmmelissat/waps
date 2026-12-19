@@ -7,6 +7,9 @@
   "accion.cambiar_estado_pedido_ms": 1.5,
   "accion.listar_pedidos_ms": 4.2,
   "accion.vencer_pedidos_ms": 0.8,
+  "accion.tienda_ver_pedido_ms": 2.9,
+  "accion.tienda_buscar_pedido_ms": 0.4,
+  "accion.tienda_leer_carrito_ms": 1.7,
   "ui.carga_login_ms": 61,
   "ui.entrar_y_ver_existencias_ms": 232
 }

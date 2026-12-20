@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { reglasDeCarga, sucursalesParaCarga } from "@/config/carga";
+import { definicionesDeColumnas, reglasDeCarga, sucursalesParaCarga } from "@/config/carga";
 import type { ConfiguracionComercio } from "@/config/esquema-comercio";
 import { aceptarSucursalesEnCarga } from "@/datos/cargas/aceptar-sucursales";
 import { aplicarCarga, type HojaDeCarga } from "@/datos/cargas/aplicar";
@@ -45,6 +45,16 @@ function hojasDeLaCarga(configuracion: ConfiguracionComercio, hojas: Readonly<Re
 
 type EstadoDeHoja = "lista" | "sin_categoria" | "sin_encabezados" | "faltan_columnas" | "sin_filas";
 
+interface DefinicionOfrecida {
+  readonly clave: string;
+  readonly etiqueta: string;
+  readonly obligatoria: boolean;
+}
+
+function definicionesOfrecidas(configuracion: ConfiguracionComercio, categoria: string): readonly DefinicionOfrecida[] {
+  return definicionesDeColumnas(configuracion, categoria).map((definicion) => ({ clave: definicion.clave, etiqueta: definicion.nombres[0] ?? definicion.clave, obligatoria: definicion.obligatoria }));
+}
+
 async function leerArchivo(archivo: File, maximoDeBytes: number): Promise<{ readonly ok: true; readonly hojas: readonly HojaLeida[]; readonly huella: string } | FalloDeAccion> {
   if (archivo.size > maximoDeBytes) {
     return rechazado("demasiado_grande");
@@ -72,13 +82,14 @@ export const leerArchivoDeCarga = definirAccion({
       const eleccion: EleccionDeHoja = { hoja: hoja.nombre, categoria: elegida === undefined ? adivinarCategoria(hoja.nombre, categorias) : elegida.categoria, columnas: elegida?.columnas };
       const { categoria, lectura } = leerHojaConfigurada(configuracion, hoja, eleccion);
       if (categoria === null || lectura === null) {
-        return { nombre: hoja.nombre, categoria: null, estado: "sin_categoria" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0 };
+        return { nombre: hoja.nombre, categoria: null, estado: "sin_categoria" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0, definiciones: [] as readonly DefinicionOfrecida[] };
       }
+      const definiciones = definicionesOfrecidas(configuracion, categoria);
       if (!lectura.ok) {
-        return { nombre: hoja.nombre, categoria, estado: "sin_encabezados" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0 };
+        return { nombre: hoja.nombre, categoria, estado: "sin_encabezados" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0, definiciones };
       }
       const estado: EstadoDeHoja = lectura.faltan.length > 0 ? "faltan_columnas" : lectura.filas.length === 0 ? "sin_filas" : "lista";
-      return { nombre: hoja.nombre, categoria, estado, filaDeEncabezados: lectura.filaDeEncabezados, columnas: lectura.columnas, faltan: lectura.faltan, filasDeDatos: lectura.filas.length };
+      return { nombre: hoja.nombre, categoria, estado, filaDeEncabezados: lectura.filaDeEncabezados, columnas: lectura.columnas, faltan: lectura.faltan, filasDeDatos: lectura.filas.length, definiciones };
     });
     return {
       ok: true,

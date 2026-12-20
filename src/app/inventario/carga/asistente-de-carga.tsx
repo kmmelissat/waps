@@ -1,10 +1,13 @@
 "use client";
 import { useReducer, useRef, useState } from "react";
 import { leerArchivoDeCarga } from "@/servidor/acciones/carga";
-import { estadoInicialDelAsistente, reducirAsistente, type LecturaDelArchivo } from "@/dominio/carga-asistente";
+import { bloqueoDeAvance, estadoInicialDelAsistente, reducirAsistente } from "@/dominio/carga-asistente";
+import { Tarjeta } from "../../_componentes/panel/piezas";
+import { Button } from "../../_componentes/ui/button";
 import { IndicadorDePasos } from "./indicador-de-pasos";
 import { PasoArchivo } from "./paso-archivo";
-import { PasoColumnas } from "./paso-columnas";
+import { PasoColumnas, valorOmitir } from "./paso-columnas";
+import { eleccionesParaElServidor, lecturaParaElAsistente, type DatosDeLectura, type EleccionesDelDueno } from "./tipos";
 
 const mensajesDeError: Readonly<Record<string, string>> = {
   no_es_xlsx: "Solo se aceptan archivos .xlsx. Si tu archivo es de otro tipo, ábrelo en Excel y guárdalo como .xlsx.",
@@ -15,6 +18,7 @@ const mensajesDeError: Readonly<Record<string, string>> = {
 };
 
 const mensajeGenerico = "No se pudo leer el archivo. Inténtalo de nuevo.";
+const mensajeAlReleer = "No se pudo aplicar el cambio. Inténtalo de nuevo.";
 
 function esXlsx(archivo: File): boolean {
   return archivo.name.toLowerCase().endsWith(".xlsx");
@@ -22,22 +26,27 @@ function esXlsx(archivo: File): boolean {
 
 export function AsistenteDeCarga() {
   const [estado, enviar] = useReducer(reducirAsistente, estadoInicialDelAsistente);
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [datos, setDatos] = useState<DatosDeLectura | null>(null);
+  const [elecciones, setElecciones] = useState<EleccionesDelDueno>({});
+  const [omitidas, setOmitidas] = useState<ReadonlySet<string>>(new Set());
   const [leyendo, setLeyendo] = useState<string | null>(null);
+  const [releyendo, setReleyendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const vigente = useRef(0);
 
-  async function leer(archivo: File) {
+  async function leer(elegido: File) {
     setError(null);
-    if (!esXlsx(archivo)) {
+    if (!esXlsx(elegido)) {
       setError(mensajesDeError.no_es_xlsx ?? mensajeGenerico);
       return;
     }
     const turno = ++vigente.current;
-    setLeyendo(archivo.name);
+    setLeyendo(elegido.name);
     try {
-      const datos = new FormData();
-      datos.append("archivo", archivo);
-      const resultado = await leerArchivoDeCarga(datos);
+      const formulario = new FormData();
+      formulario.append("archivo", elegido);
+      const resultado = await leerArchivoDeCarga(formulario);
       if (turno !== vigente.current) {
         return;
       }
@@ -45,12 +54,11 @@ export function AsistenteDeCarga() {
         setError(mensajesDeError[resultado.detalle ?? resultado.error] ?? mensajeGenerico);
         return;
       }
-      const lectura: LecturaDelArchivo = {
-        nombreArchivo: resultado.datos.nombreArchivo,
-        yaCargado: resultado.datos.yaCargado,
-        hojas: resultado.datos.hojas.map((hoja) => ({ nombre: hoja.nombre, estado: hoja.estado, categoria: hoja.categoria, omitida: false })),
-      };
-      enviar({ tipo: "archivo_leido", lectura });
+      setArchivo(elegido);
+      setDatos(resultado.datos);
+      setElecciones({});
+      setOmitidas(new Set());
+      enviar({ tipo: "archivo_leido", lectura: lecturaParaElAsistente(resultado.datos, new Set()) });
     } catch {
       if (turno === vigente.current) {
         setError(mensajeGenerico);
@@ -67,16 +75,107 @@ export function AsistenteDeCarga() {
     setLeyendo(null);
   }
 
+  async function releer(nuevas: EleccionesDelDueno, nuevasOmitidas: ReadonlySet<string>) {
+    if (archivo === null || datos === null) {
+      return;
+    }
+    setError(null);
+    const turno = ++vigente.current;
+    setReleyendo(true);
+    try {
+      const formulario = new FormData();
+      formulario.append("archivo", archivo);
+      formulario.append("elecciones", eleccionesParaElServidor(datos, nuevas));
+      const resultado = await leerArchivoDeCarga(formulario);
+      if (turno !== vigente.current) {
+        return;
+      }
+      if (!resultado.ok) {
+        setError(mensajesDeError[resultado.detalle ?? resultado.error] ?? mensajeAlReleer);
+        return;
+      }
+      setDatos(resultado.datos);
+      setElecciones(nuevas);
+      setOmitidas(nuevasOmitidas);
+      enviar({ tipo: "archivo_leido", lectura: lecturaParaElAsistente(resultado.datos, nuevasOmitidas) });
+    } catch {
+      if (turno === vigente.current) {
+        setError(mensajeAlReleer);
+      }
+    } finally {
+      if (turno === vigente.current) {
+        setReleyendo(false);
+      }
+    }
+  }
+
+  function elegirCategoria(hoja: string, valor: string) {
+    if (valor === valorOmitir) {
+      const nuevasOmitidas = new Set(omitidas).add(hoja);
+      setOmitidas(nuevasOmitidas);
+      if (datos !== null) {
+        enviar({ tipo: "archivo_leido", lectura: lecturaParaElAsistente(datos, nuevasOmitidas) });
+      }
+      return;
+    }
+    const nuevasOmitidas = new Set(omitidas);
+    nuevasOmitidas.delete(hoja);
+    void releer({ ...elecciones, [hoja]: { categoria: valor === "" ? null : valor } }, nuevasOmitidas);
+  }
+
+  function cambiarColumna(hoja: string, indice: number, clave: string | null) {
+    const actual = datos?.hojas.find((candidata) => candidata.nombre === hoja);
+    if (actual === undefined) {
+      return;
+    }
+    const columnas = actual.columnas.map((columna) => (columna.indice === indice ? clave : columna.clave));
+    void releer({ ...elecciones, [hoja]: { categoria: actual.categoria, columnas } }, omitidas);
+  }
+
+  function cambiarArchivo() {
+    vigente.current += 1;
+    setArchivo(null);
+    setDatos(null);
+    setElecciones({});
+    setOmitidas(new Set());
+    setReleyendo(false);
+    setError(null);
+    enviar({ tipo: "volver" });
+  }
+
   return (
     <div className="mt-6 flex flex-col gap-6">
       <IndicadorDePasos paso={estado.paso} />
-      {estado.paso === "columnas" && estado.lectura !== null ? (
-        <PasoColumnas lectura={estado.lectura} alCambiarArchivo={() => {
-            enviar({ tipo: "volver" });
+      {estado.paso === "columnas" && datos !== null ? (
+        <PasoColumnas
+          datos={datos}
+          omitidas={omitidas}
+          bloqueo={bloqueoDeAvance(estado)}
+          ocupado={releyendo}
+          error={error}
+          alElegirCategoria={elegirCategoria}
+          alCambiarColumna={cambiarColumna}
+          alCambiarArchivo={cambiarArchivo}
+          alContinuar={() => {
+            enviar({ tipo: "continuar" });
           }}
         />
+      ) : estado.paso === "revision" ? (
+        <Tarjeta>
+          <p className="font-semibold">Revisión</p>
+          <p className="mt-1 text-muted-foreground">La revisión de las filas llega en el siguiente paso.</p>
+          <Button
+            variant="outline"
+            className="mt-6 w-full lg:w-auto"
+            onClick={() => {
+              enviar({ tipo: "volver" });
+            }}
+          >
+            Volver a las columnas
+          </Button>
+        </Tarjeta>
       ) : (
-        <PasoArchivo leyendo={leyendo} error={error} yaCargado={estado.lectura?.yaCargado ?? null} alElegir={(archivo) => void leer(archivo)} alCancelar={cancelar} />
+        <PasoArchivo leyendo={leyendo} error={error} yaCargado={estado.lectura?.yaCargado ?? null} alElegir={(elegido) => void leer(elegido)} alCancelar={cancelar} />
       )}
     </div>
   );

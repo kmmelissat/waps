@@ -153,6 +153,15 @@ describe("leer el archivo", () => {
     expect(accesorios).toMatchObject({ nombre: "Accesorios", categoria: "accesorios", estado: "lista", filasDeDatos: 3 });
   });
 
+  it("ofrece por hoja las columnas posibles con su nombre y si son obligatorias, para el menú de emparejar", async () => {
+    const resultado = await leerArchivoDeCarga(formulario(await bytesDeLibro([hojaDeEquipos, { ...hojaDeAccesorios, nombre: "Hoja1" }])));
+    expect(resultado.ok).toBe(true);
+    if (!resultado.ok) return;
+    const [equipos, sinCategoria] = resultado.datos.hojas;
+    expect(equipos?.definiciones).toEqual(expect.arrayContaining([{ clave: "producto", etiqueta: "Producto", obligatoria: true }, { clave: "imei", etiqueta: "IMEI", obligatoria: true }, { clave: "precio", etiqueta: "Precio", obligatoria: false }]));
+    expect(sinCategoria?.definiciones).toEqual([]);
+  });
+
   it("una hoja con un nombre desconocido pide que se elija la categoría", async () => {
     const resultado = await leerArchivoDeCarga(formulario(await bytesDeLibro([{ ...hojaDeEquipos, nombre: "Hoja1" }])));
     expect(resultado.ok && resultado.datos.hojas[0]).toMatchObject({ nombre: "Hoja1", categoria: null, estado: "sin_categoria", columnas: [] });

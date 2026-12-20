@@ -1,4 +1,4 @@
-import type { filasDeCarga, leerArchivoDeCarga, previsualizarCarga } from "@/servidor/acciones/carga";
+import type { confirmarCarga, filasDeCarga, leerArchivoDeCarga, previsualizarCarga } from "@/servidor/acciones/carga";
 import type { LecturaDelArchivo } from "@/dominio/carga-asistente";
 
 type ResultadoDeLectura = Awaited<ReturnType<typeof leerArchivoDeCarga>>;
@@ -9,6 +9,9 @@ export type HojaDetallada = DatosDeLectura["hojas"][number];
 type ResultadoDeRevision = Awaited<ReturnType<typeof previsualizarCarga>>;
 type ResultadoDeFilas = Awaited<ReturnType<typeof filasDeCarga>>;
 
+type ResultadoDeConfirmar = Awaited<ReturnType<typeof confirmarCarga>>;
+
+export type ResultadoGuardado = Extract<ResultadoDeConfirmar, { readonly ok: true }>["datos"];
 export type DatosDeRevision = Extract<ResultadoDeRevision, { readonly ok: true }>["datos"];
 export type FilaRevisada = Extract<ResultadoDeFilas, { readonly ok: true }>["datos"]["filas"][number];
 export type FiltroDeFilas = "todas" | "errores" | "avisos" | "listas" | "por_confirmar";

@@ -6,7 +6,8 @@ import { IndicadorDePasos } from "./indicador-de-pasos";
 import { PasoArchivo } from "./paso-archivo";
 import { PasoColumnas, valorOmitir } from "./paso-columnas";
 import { RevisionDeCarga } from "./revision-de-carga";
-import { eleccionesParaElServidor, lecturaParaElAsistente, type DatosDeLectura, type EleccionesDelDueno } from "./tipos";
+import { ResultadoDeCarga } from "./resultado-de-carga";
+import { eleccionesParaElServidor, lecturaParaElAsistente, type DatosDeLectura, type EleccionesDelDueno, type ResultadoGuardado } from "./tipos";
 
 const mensajesDeError: Readonly<Record<string, string>> = {
   no_es_xlsx: "Solo se aceptan archivos .xlsx. Si tu archivo es de otro tipo, ábrelo en Excel y guárdalo como .xlsx.",
@@ -32,6 +33,7 @@ export function AsistenteDeCarga() {
   const [leyendo, setLeyendo] = useState<string | null>(null);
   const [releyendo, setReleyendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [guardada, setGuardada] = useState<{ readonly cargaId: string; readonly resumen: ResultadoGuardado } | null>(null);
   const vigente = useRef(0);
 
   async function leer(elegido: File) {
@@ -147,7 +149,8 @@ export function AsistenteDeCarga() {
     setOmitidas(new Set());
     setReleyendo(false);
     setError(null);
-    enviar({ tipo: "volver" });
+    setGuardada(null);
+    enviar({ tipo: "reiniciar" });
   }
 
   return (
@@ -168,7 +171,26 @@ export function AsistenteDeCarga() {
           }}
         />
       ) : estado.paso === "revision" && archivo !== null && datos !== null ? (
-        <RevisionDeCarga archivo={archivo} datos={datos} omitidas={omitidas} alRevisar={alRevisar} alVolver={volverALasColumnas} />
+        <RevisionDeCarga
+          archivo={archivo}
+          datos={datos}
+          omitidas={omitidas}
+          confirmando={estado.confirmando}
+          alRevisar={alRevisar}
+          alVolver={volverALasColumnas}
+          alConfirmar={() => {
+            enviar({ tipo: "confirmar" });
+          }}
+          alGuardada={(cargaId, resumen) => {
+            setGuardada({ cargaId, resumen });
+            enviar({ tipo: "confirmada" });
+          }}
+          alFallarAlGuardar={() => {
+            enviar({ tipo: "confirmacion_fallida" });
+          }}
+        />
+      ) : estado.paso === "resultado" && guardada !== null ? (
+        <ResultadoDeCarga cargaId={guardada.cargaId} resultado={guardada.resumen} alOtroArchivo={cambiarArchivo} />
       ) : (
         <PasoArchivo leyendo={leyendo} error={error} yaCargado={estado.lectura?.yaCargado ?? null} alElegir={(elegido) => void leer(elegido)} alCancelar={cancelar} />
       )}

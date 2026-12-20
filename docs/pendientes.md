@@ -16,6 +16,10 @@
 - Vista previa de las primeras 5 filas de cada hoja, al lado de las columnas a 1280 px (`docs/diseno-carga-excel.md`, paso 2). La dueña la dejó para después el 19/12/2026. Pide que `leerArchivoDeCarga` devuelva esas filas.
 - Revisión: falta el resumen por sucursal y producto (equipos y unidades por sucursal, valor al costo) y la búsqueda por IMEI, SKU o nombre; el servidor no calcula ninguno de los dos.
 
+## Carga desde Excel
+- Cada vez que el dueño vuelve a las columnas y continúa se crea otro borrador de la carga; quedan borradores sobrantes en la base. Reutilizar o reemplazar el borrador del mismo archivo antes de guardar.
+- Pruebas de pantalla sin cubrir del paso 7: mensajes de «ya se aplicó» y «la revisión cambió», y descargar errores de una carga ya aplicada.
+
 ## Herramientas
 - `npm run check` puede fallar en "Tipos" con `Type 'Route' does not satisfy the constraint '"/"'` cuando se agrega un `layout.tsx` nuevo y `.next/types` (del último build) quedó viejo frente a `.next/dev/types`: Next declara `LayoutProps` global dos veces. Arreglado el 18/12/2026 con aprobación de la dueña: `npm run typecheck` corre `next typegen` antes de `tsc`, así que `check` regenera los tipos de rutas cada vez.
 

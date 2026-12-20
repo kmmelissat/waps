@@ -1,14 +1,14 @@
 "use client";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { aceptarSucursalesDeCarga, descargarErroresDeCarga, filasDeCarga, previsualizarCarga } from "@/servidor/acciones/carga";
+import { aceptarSucursalesDeCarga, confirmarCarga, descargarErroresDeCarga, filasDeCarga, previsualizarCarga } from "@/servidor/acciones/carga";
 import type { RevisionDeLaCarga } from "@/dominio/carga-asistente";
 import { Tarjeta } from "../../_componentes/panel/piezas";
 import { paleta } from "../../_componentes/paleta";
 import { Button } from "../../_componentes/ui/button";
 import { descargarArchivo } from "./descarga";
 import { FilasDeCarga } from "./filas-de-carga";
-import { eleccionesParaRevisar, type DatosDeLectura, type DatosDeRevision, type FilaRevisada, type FiltroDeFilas } from "./tipos";
+import { eleccionesParaRevisar, type DatosDeLectura, type DatosDeRevision, type FilaRevisada, type FiltroDeFilas, type ResultadoGuardado } from "./tipos";
 
 const porPagina = 20;
 
@@ -24,6 +24,23 @@ const mensajesDeError: Readonly<Record<string, string>> = {
 
 const mensajeGenerico = "No se pudo revisar el archivo. Inténtalo de nuevo.";
 
+const mensajesAlGuardar: Readonly<Record<string, string>> = {
+  ya_aplicada: "Esta carga ya se aplicó. No se guardó nada de nuevo.",
+  la_revision_cambio: "Algo cambió desde la revisión, por ejemplo un IMEI que se registró mientras tanto. No se guardó nada. Vuelve a las columnas y continúa para revisar de nuevo.",
+  no_autorizado: "Solo el dueño puede cargar inventario.",
+  sin_sesion: "Tu sesión terminó. Vuelve a entrar.",
+};
+
+const mensajeAlGuardar = "No se pudo guardar. No se guardó nada; inténtalo de nuevo.";
+
+function textoDeConfirmacion(entran: number, noEntran: number): string {
+  const guardan = entran === 1 ? "Se guardará 1 fila" : `Se guardarán ${entran} filas`;
+  if (noEntran === 0) {
+    return `${guardan}. ¿Guardar?`;
+  }
+  return `${guardan} y ${noEntran} ${noEntran === 1 ? "se quedará fuera" : "se quedarán fuera"}. ¿Guardar?`;
+}
+
 function Cifra({ valor, titulo, destacada = false }: { readonly valor: number; readonly titulo: string; readonly destacada?: boolean }) {
   return (
     <div className={`flex flex-col gap-1 rounded-xl p-4 ${destacada ? "bg-primary/15" : "bg-muted"}`}>
@@ -37,15 +54,24 @@ export function RevisionDeCarga({
   archivo,
   datos,
   omitidas,
+  confirmando,
   alRevisar,
   alVolver,
+  alConfirmar,
+  alGuardada,
+  alFallarAlGuardar,
 }: {
   readonly archivo: File;
   readonly datos: DatosDeLectura;
   readonly omitidas: ReadonlySet<string>;
+  readonly confirmando: boolean;
   readonly alRevisar: (revision: RevisionDeLaCarga) => void;
   readonly alVolver: () => void;
+  readonly alConfirmar: () => void;
+  readonly alGuardada: (cargaId: string, resultado: ResultadoGuardado) => void;
+  readonly alFallarAlGuardar: () => void;
 }) {
+  const [preguntando, setPreguntando] = useState(false);
   const [revision, setRevision] = useState<DatosDeRevision | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<FiltroDeFilas>("todas");
@@ -166,6 +192,26 @@ export function RevisionDeCarga({
     }
   }
 
+  async function guardar() {
+    if (cargaId === null) {
+      return;
+    }
+    setPreguntando(false);
+    setAvisoDeAccion(null);
+    alConfirmar();
+    try {
+      const resultado = await confirmarCarga({ cargaId });
+      if (resultado.ok) {
+        alGuardada(cargaId, resultado.datos);
+        return;
+      }
+      setAvisoDeAccion(mensajesAlGuardar[resultado.detalle ?? resultado.error] ?? mensajeAlGuardar);
+    } catch {
+      setAvisoDeAccion(mensajeAlGuardar);
+    }
+    alFallarAlGuardar();
+  }
+
   async function bajarErrores() {
     if (cargaId === null) {
       return;
@@ -274,7 +320,36 @@ export function RevisionDeCarga({
             ) : null}
           </Tarjeta>
         ) : null}
-        <Button variant="outline" className="w-full" onClick={alVolver}>
+        {resumen.entran > 0 ? (
+          <Tarjeta>
+            {preguntando ? (
+              <div role="alertdialog" aria-label="Confirmar el guardado" className="flex flex-col gap-3">
+                <p className="font-medium">{textoDeConfirmacion(resumen.entran, resumen.noEntran)}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <Button variant="outline" onClick={() => {
+                      setPreguntando(false);
+                    }}>
+                    Cancelar
+                  </Button>
+                  <Button disabled={confirmando} onClick={() => void guardar()}>
+                    Guardar
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button size="lg" className="w-full" disabled={confirmando || aceptando} onClick={() => {
+                  setPreguntando(true);
+                }}>
+                {confirmando ? "Guardando…" : resumen.entran === 1 ? "Guardar 1 fila" : `Guardar ${resumen.entran} filas`}
+              </Button>
+            )}
+          </Tarjeta>
+        ) : (
+          <Tarjeta>
+            <p className="text-sm">No hay filas que guardar: ninguna entra. Corrige el archivo con los errores descargados y súbelo de nuevo.</p>
+          </Tarjeta>
+        )}
+        <Button variant="outline" className="w-full" disabled={confirmando} onClick={alVolver}>
           Volver a las columnas
         </Button>
       </div>

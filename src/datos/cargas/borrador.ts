@@ -18,6 +18,7 @@ export interface DatosDeBorrador {
   readonly subidaPorId: string;
   readonly filas: readonly FilaParaGuardar[];
   readonly resumen: ResumenDeCarga;
+  readonly hojas?: Readonly<Record<string, string>>;
 }
 
 export type ResultadoDeBorrador =
@@ -44,7 +45,7 @@ export async function crearBorradorDeCarga(ejecutor: Ejecutor, datos: DatosDeBor
         huellaArchivo: datos.huellaArchivo,
         huellaContenido: datos.huellaContenido,
         subidaPorId: datos.subidaPorId,
-        resumen: datos.resumen,
+        resumen: { ...datos.resumen, hojas: datos.hojas ?? {} },
       })
       .returning({ id: cargaInicial.id });
     if (creada === undefined) {

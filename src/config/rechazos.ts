@@ -11,6 +11,20 @@ export const textosDeRechazo: Readonly<Record<string, string>> = {
   mismo_origen_y_destino: "El origen y el destino son la misma sucursal",
   sin_permiso: "No tienes permiso para hacer este cambio",
   motivo_requerido: "Escribe el motivo de la cancelación",
+  ya_aplicada: "Esta carga ya se aplicó",
+  la_revision_cambio: "El inventario cambió desde la revisión. Revisa la carga de nuevo antes de guardar",
+};
+
+export const textosDeRechazoDeCarga: Readonly<Record<string, string>> = {
+  no_es_xlsx: "El archivo no es un Excel (.xlsx). Guárdalo como «Libro de Excel» y vuelve a subirlo",
+  ilegible: "No pudimos leer este archivo. Revisa que sea un Excel (.xlsx) y que no tenga contraseña",
+  demasiado_grande: "El archivo pesa más de lo permitido. Divídelo en partes",
+  demasiadas_filas: "El archivo trae más filas de las permitidas por carga. Divídelo en partes",
+  sin_filas: "No encontramos filas con datos",
+  hoja_sin_categoria: "Elige la categoría de cada hoja que vas a cargar",
+  faltan_columnas: "Faltan columnas obligatorias. Empareja todas las columnas que faltan",
+  ya_cargado: "Este archivo ya se cargó",
+  ...textosDeRechazo,
 };
 
 export const textoDeRechazoDesconocido = "No se pudo completar la acción";

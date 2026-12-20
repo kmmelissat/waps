@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { colorDeFondoDeLaTienda, colorDeFondoDelPanel, colorDeTexto, contraste, contrasteMinimo } from "@/dominio/marca";
+import { claveDeComparacion } from "@/dominio/carga-texto";
 import { validarMaquina } from "@/dominio/maquina-estados";
-import { tiposDeRastreo } from "@/dominio/tipos";
+import { condiciones, tiposDeRastreo } from "@/dominio/tipos";
 
 const codigo = z.string().regex(/^[a-z][a-z0-9_]*$/, "Use minúsculas, números y guion bajo");
 
@@ -35,8 +36,15 @@ const esquemaCategoria = z
       .object({ etiqueta: z.string().min(1), validacion: z.enum(["imei", "libre"]) })
       .optional(),
     campos: z.array(esquemaCampo),
+    grados: z.array(z.string().min(1)).default([]),
   })
   .superRefine((categoria, contexto) => {
+    if (categoria.rastreo === "por_cantidad" && categoria.grados.length > 0) {
+      contexto.addIssue({ code: "custom", message: `La categoría "${categoria.codigo}" se rastrea por cantidad y no lleva grados` });
+    }
+    if (!sinRepetidos(categoria.grados.map(claveDeComparacion))) {
+      contexto.addIssue({ code: "custom", message: `La categoría "${categoria.codigo}" tiene grados repetidos` });
+    }
     if (categoria.rastreo === "por_unidad" && categoria.identificador === undefined) {
       contexto.addIssue({
         code: "custom",
@@ -121,6 +129,28 @@ function sinRepetidos(valores: readonly string[]): boolean {
   return new Set(valores).size === valores.length;
 }
 
+export const clavesEstandarDeColumna = ["sku", "producto", "imei", "condicion", "grado", "sucursal", "cantidad", "costo", "precio"] as const;
+
+export const cargaPorDefecto = {
+  umbralDeCantidadAlta: 1000,
+  maximoDeFilas: 5000,
+  maximoDeBytes: 10 * 1024 * 1024,
+  columnas: {},
+  condiciones: {},
+} as const;
+
+export const esquemaCarga = z
+  .object({
+    umbralDeCantidadAlta: z.number().int().positive().default(cargaPorDefecto.umbralDeCantidadAlta),
+    maximoDeFilas: z.number().int().positive().default(cargaPorDefecto.maximoDeFilas),
+    maximoDeBytes: z.number().int().positive().default(cargaPorDefecto.maximoDeBytes),
+    columnas: z.record(z.string().min(1), z.array(z.string().min(1))).default({}),
+    condiciones: z
+      .record(z.string().min(1), z.object({ condicion: z.enum(condiciones), grado: z.string().min(1).optional() }))
+      .default({}),
+  })
+  .default({ ...cargaPorDefecto });
+
 export const esquemaConfiguracionComercio = z
   .object({
     nombre: z.string().min(1),
@@ -131,8 +161,17 @@ export const esquemaConfiguracionComercio = z
     tienda: esquemaTextosDeLaTienda,
     pagos: esquemaPagos,
     sucursales: z
-      .array(z.object({ codigo, nombre: z.string().min(1), direccion: z.string().min(1).optional(), horario: z.string().min(1).optional() }))
+      .array(
+        z.object({
+          codigo,
+          nombre: z.string().min(1),
+          direccion: z.string().min(1).optional(),
+          horario: z.string().min(1).optional(),
+          variantes: z.array(z.string().min(1)).default([]),
+        }),
+      )
       .min(1),
+    carga: esquemaCarga,
     contactos: z.array(z.object({ etiqueta: z.string().min(1), telefono: z.string().min(1) })).default([]),
     categorias: z.array(esquemaCategoria).min(1),
     estadosDePedido: esquemaMaquina,
@@ -149,6 +188,29 @@ export const esquemaConfiguracionComercio = z
     }
     if (!sinRepetidos(configuracion.categorias.map((categoria) => categoria.codigo))) {
       contexto.addIssue({ code: "custom", message: "Hay categorías con código repetido" });
+    }
+    const sucursalDeLaClave = new Map<string, string>();
+    for (const sucursal of configuracion.sucursales) {
+      for (const texto of [sucursal.nombre, ...sucursal.variantes]) {
+        const clave = claveDeComparacion(texto);
+        const otra = sucursalDeLaClave.get(clave);
+        if (otra !== undefined && otra !== sucursal.codigo) {
+          contexto.addIssue({ code: "custom", message: `«${texto}» apunta a las sucursales "${otra}" y "${sucursal.codigo}"` });
+        }
+        sucursalDeLaClave.set(clave, sucursal.codigo);
+      }
+    }
+    const grados = configuracion.categorias.flatMap((categoria) => categoria.grados.map(claveDeComparacion));
+    for (const [texto, lectura] of Object.entries(configuracion.carga.condiciones)) {
+      if (lectura.grado !== undefined && !grados.includes(claveDeComparacion(lectura.grado))) {
+        contexto.addIssue({ code: "custom", message: `La condición «${texto}» apunta al grado «${lectura.grado}», que ninguna categoría tiene` });
+      }
+    }
+    const clavesDeCampos = configuracion.categorias.flatMap((categoria) => categoria.campos.map((campo) => campo.clave));
+    for (const clave of Object.keys(configuracion.carga.columnas)) {
+      if (!(clavesEstandarDeColumna as readonly string[]).includes(clave) && !clavesDeCampos.includes(clave)) {
+        contexto.addIssue({ code: "custom", message: `La columna "${clave}" de la carga no existe: use una de ${clavesEstandarDeColumna.join(", ")} o la clave de un campo` });
+      }
     }
     for (const categoria of configuracion.categorias) {
       if (!sinRepetidos(categoria.campos.map((campo) => campo.clave))) {

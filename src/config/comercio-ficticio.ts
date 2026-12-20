@@ -18,7 +18,17 @@ export const configuracionComercioFicticio = esquemaConfiguracionComercio.parse(
   },
   contactos: [],
   sucursales: [
-    { codigo: "puerto", nombre: "Puerto" },
+    { codigo: "puerto", nombre: "Puerto", variantes: ["Bodega Puerto"] },
     { codigo: "lomas", nombre: "Lomas" },
   ],
+  carga: {
+    columnas: {
+      sku: ["Referencia"],
+      producto: ["Artículo"],
+      sucursal: ["Local"],
+      cantidad: ["Unidades"],
+      costo: ["Costo de compra"],
+      precio: ["Precio de lista"],
+    },
+  },
 });

@@ -22,8 +22,8 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
   pagos: { simulados: true },
   sucursales: [
     { codigo: "cascadas", nombre: "Las Cascadas", direccion: "Antiguo Cuscatlán · Casa matriz", horario: "Lun a sáb 10 a 7 · Dom 10 a 5" },
-    { codigo: "tecla", nombre: "Santa Tecla", direccion: "Las Ramblas, local 104C", horario: "Mar a sáb 10 a 7 · Dom 10 a 5" },
-    { codigo: "ana", nombre: "Santa Ana", direccion: "Las Ramblas", horario: "Mar a sáb 9 a 6 · Dom 10 a 5" },
+    { codigo: "tecla", nombre: "Santa Tecla", direccion: "Las Ramblas, local 104C", horario: "Mar a sáb 10 a 7 · Dom 10 a 5", variantes: ["Las Ramblas Santa Tecla", "Ramblas Santa Tecla"] },
+    { codigo: "ana", nombre: "Santa Ana", direccion: "Las Ramblas", horario: "Mar a sáb 9 a 6 · Dom 10 a 5", variantes: ["Las Ramblas Santa Ana", "Ramblas Santa Ana"] },
     { codigo: "miguel", nombre: "San Miguel", direccion: "Av. Roosevelt #307", horario: "Lun a sáb 10 a 7 · Dom 10 a 5" },
     { codigo: "ahuachapan", nombre: "Ahuachapán", direccion: "Kiosco en Prestaditos", horario: "Lun a vie 8 a 5 · Sáb 8 a 12" },
   ],
@@ -39,6 +39,7 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
       icono: "celular",
       rastreo: "por_unidad",
       identificador: { etiqueta: "IMEI", validacion: "imei" },
+      grados: ["Like New", "Bueno", "Aceptable"],
       campos: [
         { clave: "marca", etiqueta: "Marca", tipo: "texto", obligatorio: true, unico: false },
         {
@@ -83,6 +84,17 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
       ],
     },
   ],
+  carga: {
+    columnas: {
+      sku: ["Cod", "Código"],
+      producto: ["Modelo", "Descripción"],
+      condicion: ["Estado"],
+      sucursal: ["Suc", "Tienda"],
+      cantidad: ["Cant", "Existencia"],
+      costo: ["P. costo", "Costo unitario"],
+      precio: ["P. venta"],
+    },
+  },
   estadosDePedido,
   estadosDeEntrega,
   reservas: { horasParaPagar: 48 },

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { esquemaMarca, esquemaPagos, esquemaReservas, esquemaTextosDeLaTienda, horasParaPagarPorDefecto, marcaNeutra, textosNeutrosDeLaTienda } from "@/config/esquema-comercio";
+import { esquemaConfiguracionComercio, esquemaMarca, esquemaPagos, esquemaReservas, esquemaTextosDeLaTienda, horasParaPagarPorDefecto, marcaNeutra, textosNeutrosDeLaTienda, type ConfiguracionComercio } from "@/config/esquema-comercio";
 import type { Marca } from "@/dominio/marca";
 import type { Ejecutor } from "./cliente";
 import { comercio } from "./esquema";
@@ -57,6 +57,15 @@ export interface AjustesDelPanel {
 }
 
 const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, tienda: textosNeutrosDeLaTienda, camposDeCategoria: {}, pagosSimulados: false, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {} };
+
+/** Configuración · Leer la configuración completa del comercio, validada */
+export async function configuracionDelComercio(ejecutor: Ejecutor): Promise<ConfiguracionComercio> {
+  const [fila] = await ejecutor.select({ configuracion: comercio.configuracion }).from(comercio).limit(1);
+  if (fila === undefined) {
+    throw new Error("No hay un comercio configurado");
+  }
+  return esquemaConfiguracionComercio.parse(fila.configuracion);
+}
 
 /** Configuración · Leer cuántas horas tiene un cliente para pagar antes de que venza su reserva */
 export async function horasParaPagarDelComercio(ejecutor: Ejecutor): Promise<number> {

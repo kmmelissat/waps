@@ -1,0 +1,190 @@
+"use server";
+import { z } from "zod";
+import { reglasDeCarga, sucursalesParaCarga } from "@/config/carga";
+import { aplicarCarga } from "@/datos/cargas/aplicar";
+import { crearBorradorDeCarga } from "@/datos/cargas/borrador";
+import { cargaAplicadaConHuellaDeArchivo, filasDeCargaGuardada, filasQueNoEntran, obtenerCarga } from "@/datos/cargas/consultas";
+import { configuracionDelComercio } from "@/datos/comercio";
+import { adivinarCategoria } from "@/dominio/carga-hojas";
+import { definirAccion, type ResultadoDeAccion } from "../definir-accion";
+import { libroDeErrores, plantillaDeCarga } from "../carga/escribir-libro";
+import { huellaDeBytes, leerLibro, type HojaLeida } from "../carga/leer-libro";
+import { leerHojaConfigurada, revisarLibro, type EleccionDeHoja } from "../carga/revisar";
+
+type FalloDeAccion = Extract<ResultadoDeAccion<never>, { readonly ok: false }>;
+
+function rechazado(detalle: string): FalloDeAccion {
+  return { ok: false, error: "rechazado", detalle };
+}
+
+const esquemaDeElecciones = z
+  .string()
+  .transform((texto, contexto): unknown => {
+    try {
+      const valor: unknown = JSON.parse(texto);
+      return valor;
+    } catch {
+      contexto.addIssue({ code: "custom", message: "Las elecciones de hojas no son un JSON válido" });
+      return z.NEVER;
+    }
+  })
+  .pipe(z.array(z.object({ hoja: z.string().min(1), categoria: z.string().min(1).nullable(), columnas: z.array(z.string().min(1).nullable()).optional() })));
+
+const esquemaDeArchivo = z.instanceof(File);
+
+type EstadoDeHoja = "lista" | "sin_categoria" | "sin_encabezados" | "faltan_columnas" | "sin_filas";
+
+async function leerArchivo(archivo: File, maximoDeBytes: number): Promise<{ readonly ok: true; readonly hojas: readonly HojaLeida[]; readonly huella: string } | FalloDeAccion> {
+  if (archivo.size > maximoDeBytes) {
+    return rechazado("demasiado_grande");
+  }
+  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  const libro = await leerLibro(bytes, { maximoDeBytes });
+  return libro.ok ? { ok: true, hojas: libro.hojas, huella: huellaDeBytes(bytes) } : rechazado(libro.motivo);
+}
+
+/** Carga · Leer un archivo de Excel y proponer la categoría de cada hoja y el emparejamiento de sus columnas, sin guardar nada */
+export const leerArchivoDeCarga = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({ archivo: esquemaDeArchivo, elecciones: esquemaDeElecciones.optional() }),
+  async ejecutar({ entrada, db }) {
+    const configuracion = await configuracionDelComercio(db);
+    const archivo = await leerArchivo(entrada.archivo, configuracion.carga.maximoDeBytes);
+    if (!archivo.ok) {
+      return archivo;
+    }
+    const categorias = configuracion.categorias.map((categoria) => ({ codigo: categoria.codigo, nombre: categoria.nombre }));
+    const previa = await cargaAplicadaConHuellaDeArchivo(db, archivo.huella);
+    const hojas = archivo.hojas.map((hoja) => {
+      const elegida: EleccionDeHoja | undefined = entrada.elecciones?.find((eleccion) => eleccion.hoja === hoja.nombre);
+      const eleccion: EleccionDeHoja = { hoja: hoja.nombre, categoria: elegida === undefined ? adivinarCategoria(hoja.nombre, categorias) : elegida.categoria, columnas: elegida?.columnas };
+      const { categoria, lectura } = leerHojaConfigurada(configuracion, hoja, eleccion);
+      if (categoria === null || lectura === null) {
+        return { nombre: hoja.nombre, categoria: null, estado: "sin_categoria" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0 };
+      }
+      if (!lectura.ok) {
+        return { nombre: hoja.nombre, categoria, estado: "sin_encabezados" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0 };
+      }
+      const estado: EstadoDeHoja = lectura.faltan.length > 0 ? "faltan_columnas" : lectura.filas.length === 0 ? "sin_filas" : "lista";
+      return { nombre: hoja.nombre, categoria, estado, filaDeEncabezados: lectura.filaDeEncabezados, columnas: lectura.columnas, faltan: lectura.faltan, filasDeDatos: lectura.filas.length };
+    });
+    return {
+      ok: true,
+      datos: {
+        nombreArchivo: entrada.archivo.name,
+        huellaArchivo: archivo.huella,
+        yaCargado: previa === null ? null : { nombreArchivo: previa.nombreArchivo, aplicadoEn: previa.aplicadoEn?.toISOString() ?? null },
+        categorias,
+        limites: { maximoDeFilas: configuracion.carga.maximoDeFilas, maximoDeBytes: configuracion.carga.maximoDeBytes },
+        hojas,
+      },
+    };
+  },
+});
+
+/** Carga · Revisar un archivo de Excel con la categoría y las columnas elegidas y guardar la revisión como borrador, sin tocar el inventario */
+export const previsualizarCarga = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({ archivo: esquemaDeArchivo, elecciones: esquemaDeElecciones }),
+  async ejecutar({ usuario, entrada, db }) {
+    const configuracion = await configuracionDelComercio(db);
+    const archivo = await leerArchivo(entrada.archivo, configuracion.carga.maximoDeBytes);
+    if (!archivo.ok) {
+      return archivo;
+    }
+    const revision = await revisarLibro(db, configuracion, archivo.hojas, entrada.elecciones);
+    if (!revision.ok) {
+      return rechazado(revision.motivo);
+    }
+    const borrador = await crearBorradorDeCarga(db, {
+      nombreArchivo: entrada.archivo.name,
+      huellaArchivo: archivo.huella,
+      huellaContenido: revision.huellaContenido,
+      subidaPorId: usuario.id,
+      filas: revision.filas,
+      resumen: revision.resumen,
+      hojas: revision.hojas,
+    });
+    if (!borrador.ok) {
+      return rechazado(borrador.motivo);
+    }
+    return { ok: true, datos: { cargaId: borrador.cargaId, nombreArchivo: entrada.archivo.name, resumen: revision.resumen, hojas: revision.hojas } };
+  },
+});
+
+/** Carga · Ver las filas de una carga revisada, filtradas por resultado y por partes */
+export const filasDeCarga = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({
+    cargaId: z.uuid(),
+    filtro: z.enum(["todas", "errores", "avisos", "listas", "por_confirmar"]),
+    desde: z.number().int().min(0),
+    limite: z.number().int().min(1).max(100).default(20),
+  }),
+  async ejecutar({ entrada, db }) {
+    if ((await obtenerCarga(db, entrada.cargaId)) === null) {
+      return rechazado("no_encontrado");
+    }
+    return { ok: true, datos: await filasDeCargaGuardada(db, entrada) };
+  },
+});
+
+/** Carga · Confirmar una carga revisada: volver a revisarla y guardar las filas que entran, una sola vez */
+export const confirmarCarga = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({ cargaId: z.uuid() }),
+  async ejecutar({ usuario, entrada, db }) {
+    const carga = await obtenerCarga(db, entrada.cargaId);
+    if (carga === null) {
+      return rechazado("no_encontrado");
+    }
+    const configuracion = await configuracionDelComercio(db);
+    const categorias = Object.entries(carga.hojas);
+    if (categorias.some(([, categoria]) => !configuracion.categorias.some((candidata) => candidata.codigo === categoria))) {
+      return rechazado("hoja_sin_categoria");
+    }
+    const resultado = await aplicarCarga(db, {
+      cargaId: carga.id,
+      usuarioId: usuario.id,
+      hojas: Object.fromEntries(categorias.map(([hoja, categoria]) => [hoja, { categoriaCodigo: categoria, reglas: reglasDeCarga(configuracion, categoria) }])),
+      sucursales: sucursalesParaCarga(configuracion),
+      sucursalesAceptadas: new Map(),
+    });
+    return resultado.ok ? { ok: true, datos: resultado.resumen } : rechazado(resultado.motivo);
+  },
+});
+
+function enBase64(bytes: Uint8Array): string {
+  return Buffer.from(bytes).toString("base64");
+}
+
+/** Carga · Descargar el Excel con las filas que no entraron y su problema, para corregirlas y volver a subirlas */
+export const descargarErroresDeCarga = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({ cargaId: z.uuid() }),
+  async ejecutar({ entrada, db }) {
+    const carga = await obtenerCarga(db, entrada.cargaId);
+    if (carga === null) {
+      return rechazado("no_encontrado");
+    }
+    const configuracion = await configuracionDelComercio(db);
+    const bytes = await libroDeErrores(configuracion, carga.hojas, await filasQueNoEntran(db, carga.id));
+    return { ok: true, datos: { nombreDeArchivo: `${carga.nombreArchivo.replace(/\.xlsx$/i, "")}-errores.xlsx`, contenidoBase64: enBase64(bytes) } };
+  },
+});
+
+/** Carga · Descargar la plantilla de Excel armada con la configuración del comercio */
+export const descargarPlantillaDeCarga = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({}),
+  async ejecutar({ db }) {
+    const bytes = await plantillaDeCarga(await configuracionDelComercio(db));
+    return { ok: true, datos: { nombreDeArchivo: "plantilla-de-carga.xlsx", contenidoBase64: enBase64(bytes) } };
+  },
+});

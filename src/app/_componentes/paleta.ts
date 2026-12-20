@@ -1,6 +1,8 @@
 export const paleta = {
   exito: "bg-[#ddf2e8] text-[#14573b]",
   aviso: "bg-[#fcefb6] text-[#4a3b00]",
+  error: "bg-[#fde4df] text-[#8a2a14]",
+  textoDeError: "text-[#8a2a14]",
   neutro: "bg-[#ecece9] text-[#4c4d52]",
   enlace: "text-(color:--marca-enlace)",
   iconoDeAlerta: "text-[#b4472b]",

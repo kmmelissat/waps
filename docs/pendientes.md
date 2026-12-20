@@ -17,8 +17,9 @@
 - Revisión: falta el resumen por sucursal y producto (equipos y unidades por sucursal, valor al costo) y la búsqueda por IMEI, SKU o nombre; el servidor no calcula ninguno de los dos.
 
 ## Carga desde Excel
-- Cada vez que el dueño vuelve a las columnas y continúa se crea otro borrador de la carga; quedan borradores sobrantes en la base. Reutilizar o reemplazar el borrador del mismo archivo antes de guardar.
-- Pruebas de pantalla sin cubrir del paso 7: mensajes de «ya se aplicó» y «la revisión cambió», y descargar errores de una carga ya aplicada.
+- Los borradores sobrantes (cada vez que se vuelve a las columnas y se continúa se crea otro) se dejan convivir: decisión de la dueña del 20/12/2026, igual que en las pruebas de `pruebas/datos/carga-inicial.test.ts`. Si la base crece, limpiar borradores viejos con una tarea aparte.
+- Pruebas de pantalla sin cubrir del paso 7: el mensaje «Esta carga ya se aplicó» (doble clic sobre la misma carga) y descargar errores de una carga ya aplicada.
+- El aviso al salir mientras se guarda (`beforeunload`) está puesto pero no tiene prueba.
 
 ## Herramientas
 - `npm run check` puede fallar en "Tipos" con `Type 'Route' does not satisfy the constraint '"/"'` cuando se agrega un `layout.tsx` nuevo y `.next/types` (del último build) quedó viejo frente a `.next/dev/types`: Next declara `LayoutProps` global dos veces. Arreglado el 18/12/2026 con aprobación de la dueña: `npm run typecheck` corre `next typegen` antes de `tsc`, así que `check` regenera los tipos de rutas cada vez.

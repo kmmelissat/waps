@@ -155,6 +155,23 @@ for (const ancho of anchos) {
       await expect(continuar).toBeDisabled();
     });
 
+    test("el dueño llega a la carga desde Inventario y la sucursal no ve el enlace", async ({ page }) => {
+      await entrar(page, "dueno@ejemplo.test");
+      await page.goto("/inventario");
+      const enlace = page.getByRole("link", { name: "Cargar desde Excel" });
+      await expect(enlace).toBeVisible();
+      await sinScrollHorizontal(page);
+      if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
+      await page.screenshot({ path: `evidencia/inventario-${ancho}-enlace-de-carga.png`, fullPage: true });
+      await enlace.click();
+      await expect(page).toHaveURL(/\/inventario\/carga$/);
+      await page.context().clearCookies();
+      await entrar(page, "cascadas@ejemplo.test");
+      await page.goto("/inventario");
+      await expect(page.getByRole("heading", { name: "Inventario" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Cargar desde Excel" })).toHaveCount(0);
+    });
+
     test("la plantilla se descarga como .xlsx", async ({ page }) => {
       await entrar(page, "dueno@ejemplo.test");
       await page.goto("/inventario/carga");

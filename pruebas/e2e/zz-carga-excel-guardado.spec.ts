@@ -34,5 +34,43 @@ for (const ancho of anchos) {
       if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
       await page.screenshot({ path: `evidencia/carga-excel-${ancho}-paso-4.png`, fullPage: true });
     });
+
+    for (const caso of [{ nombre: "otro archivo con los mismos IMEI", mismoArchivo: false, desfase: 1000 }, { nombre: "el mismo archivo", mismoArchivo: true, desfase: 2000 }]) {
+      test(`paso 4: si ${caso.nombre} se guardó mientras tanto, no se guarda nada y se avisa`, async ({ page, context }) => {
+        await entrar(page, "dueno@ejemplo.test");
+        const base = (Date.now() % 100_000_000_000) * 5 + ancho + caso.desfase;
+        const filas = [filaDeEquipo(base), filaDeEquipo(base + 1)];
+        const archivo = await libroConHojas([{ nombre: "Equipos", encabezados: encabezadosDeEquipos, filas }]);
+        const otroArchivo = await libroConHojas([{ nombre: "Equipos", encabezados: encabezadosDeEquipos, filas: filas.map((fila) => [`ALT-${fila[0] ?? ""}`, ...fila.slice(1)]) }]);
+        await page.goto("/inventario/carga");
+        await page.locator("input[type=file]").setInputFiles({ name: `primera-${ancho}-${base}.xlsx`, mimeType: tipoXlsx, buffer: archivo });
+        await page.getByRole("button", { name: "Continuar" }).click();
+        await expect(page.getByRole("button", { name: "Guardar 2 filas" })).toBeVisible();
+
+        const otra = await context.newPage();
+        await otra.goto("/inventario/carga");
+        await otra.locator("input[type=file]").setInputFiles({ name: `segunda-${ancho}-${base}.xlsx`, mimeType: tipoXlsx, buffer: caso.mismoArchivo ? archivo : otroArchivo });
+        await otra.getByRole("button", { name: "Continuar" }).click();
+        await otra.getByRole("button", { name: "Guardar 2 filas" }).click();
+        await otra.getByRole("alertdialog").getByRole("button", { name: "Guardar" }).click();
+        await expect(otra.getByRole("heading", { name: "Se guardaron 2 filas" })).toBeVisible();
+        await otra.close();
+
+        await page.getByRole("button", { name: "Guardar 2 filas" }).click();
+        await page.getByRole("alertdialog").getByRole("button", { name: "Guardar" }).click();
+        await expect(page.getByRole("alert").filter({ hasText: "Algo cambió desde la revisión" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: /Se guardaron/ })).toHaveCount(0);
+        await sinScrollHorizontal(page);
+        if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
+        await page.getByRole("button", { name: "Revisar de nuevo" }).click();
+        if (caso.mismoArchivo) {
+          await expect(page.getByRole("alert").filter({ hasText: "Este archivo ya se cargó" })).toBeVisible();
+          return;
+        }
+        await expect(page.getByRole("button", { name: "Guardar 2 filas" })).toHaveCount(0);
+        await expect(page.getByText("No hay filas que guardar")).toBeVisible();
+        await page.screenshot({ path: `evidencia/carga-excel-${ancho}-revision-cambio.png`, fullPage: true });
+      });
+    }
   });
 }

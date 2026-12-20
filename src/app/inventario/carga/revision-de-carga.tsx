@@ -16,6 +16,7 @@ const mensajesDeError: Readonly<Record<string, string>> = {
   no_autorizado: "Solo el dueño puede cargar inventario.",
   sin_sesion: "Tu sesión terminó. Vuelve a entrar.",
   demasiado_grande: "El archivo pesa más de lo permitido. Divídelo en partes más chicas.",
+  ya_cargado: "Este archivo ya se cargó. No hay nada más que guardar; revisa el inventario.",
   hoja_sin_categoria: "Falta la categoría de una hoja. Vuelve a las columnas.",
   faltan_columnas: "Faltan columnas obligatorias. Vuelve a las columnas.",
   sin_encabezados: "No encontré los encabezados de una hoja. Vuelve a las columnas.",
@@ -26,7 +27,7 @@ const mensajeGenerico = "No se pudo revisar el archivo. Inténtalo de nuevo.";
 
 const mensajesAlGuardar: Readonly<Record<string, string>> = {
   ya_aplicada: "Esta carga ya se aplicó. No se guardó nada de nuevo.",
-  la_revision_cambio: "Algo cambió desde la revisión, por ejemplo un IMEI que se registró mientras tanto. No se guardó nada. Vuelve a las columnas y continúa para revisar de nuevo.",
+  la_revision_cambio: "Algo cambió desde la revisión, por ejemplo un IMEI que se registró mientras tanto. No se guardó nada. Revisa de nuevo para ver qué filas entran ahora.",
   no_autorizado: "Solo el dueño puede cargar inventario.",
   sin_sesion: "Tu sesión terminó. Vuelve a entrar.",
 };
@@ -72,6 +73,8 @@ export function RevisionDeCarga({
   readonly alFallarAlGuardar: () => void;
 }) {
   const [preguntando, setPreguntando] = useState(false);
+  const [intento, setIntento] = useState(0);
+  const [cambioLaRevision, setCambioLaRevision] = useState(false);
   const [revision, setRevision] = useState<DatosDeRevision | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<FiltroDeFilas>("todas");
@@ -110,9 +113,22 @@ export function RevisionDeCarga({
     return () => {
       vigente = false;
     };
-  }, [archivo, datos, omitidas, alRevisar]);
+  }, [archivo, datos, omitidas, alRevisar, intento]);
 
   const cargaId = revision?.cargaId ?? null;
+
+  useEffect(() => {
+    if (!confirmando) {
+      return;
+    }
+    function avisar(evento: BeforeUnloadEvent) {
+      evento.preventDefault();
+    }
+    window.addEventListener("beforeunload", avisar);
+    return () => {
+      window.removeEventListener("beforeunload", avisar);
+    };
+  }, [confirmando]);
 
   useEffect(() => {
     if (cargaId === null) {
@@ -205,11 +221,19 @@ export function RevisionDeCarga({
         alGuardada(cargaId, resultado.datos);
         return;
       }
+      setCambioLaRevision((resultado.detalle ?? resultado.error) === "la_revision_cambio");
       setAvisoDeAccion(mensajesAlGuardar[resultado.detalle ?? resultado.error] ?? mensajeAlGuardar);
     } catch {
       setAvisoDeAccion(mensajeAlGuardar);
     }
     alFallarAlGuardar();
+  }
+
+  function revisarDeNuevo() {
+    setCambioLaRevision(false);
+    setAvisoDeAccion(null);
+    setRevision(null);
+    setIntento((previo) => previo + 1);
   }
 
   async function bajarErrores() {
@@ -320,7 +344,13 @@ export function RevisionDeCarga({
             ) : null}
           </Tarjeta>
         ) : null}
-        {resumen.entran > 0 ? (
+        {cambioLaRevision ? (
+          <Tarjeta>
+            <Button size="lg" className="w-full" onClick={revisarDeNuevo}>
+              Revisar de nuevo
+            </Button>
+          </Tarjeta>
+        ) : resumen.entran > 0 ? (
           <Tarjeta>
             {preguntando ? (
               <div role="alertdialog" aria-label="Confirmar el guardado" className="flex flex-col gap-3">

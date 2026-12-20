@@ -1,12 +1,11 @@
 "use client";
-import { useReducer, useRef, useState } from "react";
+import { useCallback, useReducer, useRef, useState } from "react";
 import { leerArchivoDeCarga } from "@/servidor/acciones/carga";
-import { bloqueoDeAvance, estadoInicialDelAsistente, reducirAsistente } from "@/dominio/carga-asistente";
-import { Tarjeta } from "../../_componentes/panel/piezas";
-import { Button } from "../../_componentes/ui/button";
+import { bloqueoDeAvance, estadoInicialDelAsistente, reducirAsistente, type RevisionDeLaCarga } from "@/dominio/carga-asistente";
 import { IndicadorDePasos } from "./indicador-de-pasos";
 import { PasoArchivo } from "./paso-archivo";
 import { PasoColumnas, valorOmitir } from "./paso-columnas";
+import { RevisionDeCarga } from "./revision-de-carga";
 import { eleccionesParaElServidor, lecturaParaElAsistente, type DatosDeLectura, type EleccionesDelDueno } from "./tipos";
 
 const mensajesDeError: Readonly<Record<string, string>> = {
@@ -132,6 +131,14 @@ export function AsistenteDeCarga() {
     void releer({ ...elecciones, [hoja]: { categoria: actual.categoria, columnas } }, omitidas);
   }
 
+  const alRevisar = useCallback((revision: RevisionDeLaCarga) => {
+    enviar({ tipo: "revision_lista", revision });
+  }, []);
+
+  const volverALasColumnas = useCallback(() => {
+    enviar({ tipo: "volver" });
+  }, []);
+
   function cambiarArchivo() {
     vigente.current += 1;
     setArchivo(null);
@@ -160,20 +167,8 @@ export function AsistenteDeCarga() {
             enviar({ tipo: "continuar" });
           }}
         />
-      ) : estado.paso === "revision" ? (
-        <Tarjeta>
-          <p className="font-semibold">Revisión</p>
-          <p className="mt-1 text-muted-foreground">La revisión de las filas llega en el siguiente paso.</p>
-          <Button
-            variant="outline"
-            className="mt-6 w-full lg:w-auto"
-            onClick={() => {
-              enviar({ tipo: "volver" });
-            }}
-          >
-            Volver a las columnas
-          </Button>
-        </Tarjeta>
+      ) : estado.paso === "revision" && archivo !== null && datos !== null ? (
+        <RevisionDeCarga archivo={archivo} datos={datos} omitidas={omitidas} alRevisar={alRevisar} alVolver={volverALasColumnas} />
       ) : (
         <PasoArchivo leyendo={leyendo} error={error} yaCargado={estado.lectura?.yaCargado ?? null} alElegir={(elegido) => void leer(elegido)} alCancelar={cancelar} />
       )}

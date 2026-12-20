@@ -79,10 +79,10 @@ function Hoja({
           {hoja.columnas.map((columna) => (
             <li key={columna.indice} className="grid gap-3 rounded-xl bg-background p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_16rem] lg:items-center">
               <div className="flex flex-col gap-1">
-                <span className="font-medium break-words">{columna.encabezado === "" ? `Columna ${columna.indice + 1}` : columna.encabezado}</span>
+                <span className="font-medium wrap-break-word">{columna.encabezado === "" ? `Columna ${columna.indice + 1}` : columna.encabezado}</span>
                 <Marca seguridad={columna.seguridad} ignorada={columna.clave === null} repetida={columna.repetida === true} />
               </div>
-              <p className="text-sm break-words text-muted-foreground">{columna.ejemplos.length === 0 ? "Sin ejemplos" : columna.ejemplos.join(" · ")}</p>
+              <p className="text-sm wrap-break-word text-muted-foreground">{columna.ejemplos.length === 0 ? "Sin ejemplos" : columna.ejemplos.join(" · ")}</p>
               <Selector
                 etiqueta="Es"
                 etiquetaSoloEnCelular

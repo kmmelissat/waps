@@ -212,6 +212,22 @@ describe("revisar sin guardar", () => {
     expect(creados).toHaveLength(0);
   });
 
+  it("devuelve las sucursales del comercio con su nombre para mostrar las sugeridas", async () => {
+    const datos = await revisada();
+    expect(datos.sucursales.length).toBeGreaterThan(0);
+    for (const sucursal of datos.sucursales) {
+      expect(typeof sucursal.codigo).toBe("string");
+      expect(typeof sucursal.nombre).toBe("string");
+      expect(sucursal.nombre.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("se puede revisar dos veces el mismo archivo, como al volver a las columnas y continuar", async () => {
+    const primera = await revisada();
+    const segunda = await revisada();
+    expect(segunda.resumen).toEqual(primera.resumen);
+  });
+
   it("pide la categoría de todas las hojas", async () => {
     const bytes = await bytesDeLibro([hojaDeEquipos, hojaDeAccesorios]);
     const resultado = await previsualizarCarga(formulario(bytes, [{ hoja: "Equipos", categoria: "equipos" }]));

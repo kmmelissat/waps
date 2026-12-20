@@ -132,7 +132,7 @@ export const previsualizarCarga = definirAccion({
     if (!borrador.ok) {
       return rechazado(borrador.motivo);
     }
-    return { ok: true, datos: { cargaId: borrador.cargaId, nombreArchivo: entrada.archivo.name, resumen: revision.resumen, hojas: revision.hojas, sucursalesPorConfirmar: revision.sucursalesPorConfirmar } };
+    return { ok: true, datos: { cargaId: borrador.cargaId, nombreArchivo: entrada.archivo.name, resumen: revision.resumen, hojas: revision.hojas, sucursalesPorConfirmar: revision.sucursalesPorConfirmar, sucursales: configuracion.sucursales.map((sucursal) => ({ codigo: sucursal.codigo, nombre: sucursal.nombre })) } };
   },
 });
 

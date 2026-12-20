@@ -1,10 +1,17 @@
-import type { leerArchivoDeCarga } from "@/servidor/acciones/carga";
+import type { filasDeCarga, leerArchivoDeCarga, previsualizarCarga } from "@/servidor/acciones/carga";
 import type { LecturaDelArchivo } from "@/dominio/carga-asistente";
 
 type ResultadoDeLectura = Awaited<ReturnType<typeof leerArchivoDeCarga>>;
 
 export type DatosDeLectura = Extract<ResultadoDeLectura, { readonly ok: true }>["datos"];
 export type HojaDetallada = DatosDeLectura["hojas"][number];
+
+type ResultadoDeRevision = Awaited<ReturnType<typeof previsualizarCarga>>;
+type ResultadoDeFilas = Awaited<ReturnType<typeof filasDeCarga>>;
+
+export type DatosDeRevision = Extract<ResultadoDeRevision, { readonly ok: true }>["datos"];
+export type FilaRevisada = Extract<ResultadoDeFilas, { readonly ok: true }>["datos"]["filas"][number];
+export type FiltroDeFilas = "todas" | "errores" | "avisos" | "listas" | "por_confirmar";
 
 export interface EleccionDelDueno {
   readonly categoria?: string | null;
@@ -19,6 +26,12 @@ export function lecturaParaElAsistente(datos: DatosDeLectura, omitidas: Readonly
     yaCargado: datos.yaCargado,
     hojas: datos.hojas.map((hoja) => ({ nombre: hoja.nombre, estado: hoja.estado, categoria: hoja.categoria, omitida: omitidas.has(hoja.nombre) })),
   };
+}
+
+export function eleccionesParaRevisar(datos: DatosDeLectura, omitidas: ReadonlySet<string>): string {
+  return JSON.stringify(
+    datos.hojas.map((hoja) => (omitidas.has(hoja.nombre) ? { hoja: hoja.nombre, categoria: null } : { hoja: hoja.nombre, categoria: hoja.categoria, columnas: hoja.columnas.map((columna) => columna.clave) })),
+  );
 }
 
 export function eleccionesParaElServidor(datos: DatosDeLectura, elecciones: EleccionesDelDueno): string {

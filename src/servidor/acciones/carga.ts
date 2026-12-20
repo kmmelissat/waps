@@ -121,7 +121,7 @@ export const previsualizarCarga = definirAccion({
     if (!borrador.ok) {
       return rechazado(borrador.motivo);
     }
-    return { ok: true, datos: { cargaId: borrador.cargaId, nombreArchivo: entrada.archivo.name, resumen: revision.resumen, hojas: revision.hojas } };
+    return { ok: true, datos: { cargaId: borrador.cargaId, nombreArchivo: entrada.archivo.name, resumen: revision.resumen, hojas: revision.hojas, sucursalesPorConfirmar: revision.sucursalesPorConfirmar } };
   },
 });
 
@@ -197,7 +197,7 @@ export const aceptarSucursalesDeCarga = definirAccion({
       sucursales: sucursalesParaCarga(configuracion),
       nuevas: new Map(entrada.aceptaciones.map((aceptacion) => [claveDeComparacion(aceptacion.texto), aceptacion.sucursal])),
     });
-    return resultado.ok ? { ok: true, datos: { resumen: resultado.resumen } } : rechazado(resultado.motivo);
+    return resultado.ok ? { ok: true, datos: { resumen: resultado.resumen, sucursalesPorConfirmar: resultado.sucursalesPorConfirmar } } : rechazado(resultado.motivo);
   },
 });
 

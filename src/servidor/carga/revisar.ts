@@ -5,6 +5,7 @@ import { huellaDelContenido } from "@/datos/cargas/huella-de-contenido";
 import type { FilaParaGuardar } from "@/datos/cargas/borrador";
 import type { Ejecutor } from "@/datos/cliente";
 import { leerHoja, type LecturaDeHoja } from "@/dominio/carga-hojas";
+import { sucursalesSugeridasDe, type SucursalSugerida } from "@/dominio/carga-sucursales";
 import { resumirCarga, validarFilas, type FilaLeida, type FilaValidada, type ResumenDeCarga } from "@/dominio/carga-validacion";
 import type { HojaLeida } from "./leer-libro";
 
@@ -23,6 +24,7 @@ export type ResultadoDeRevision =
       readonly resumen: ResumenDeCarga;
       readonly huellaContenido: string;
       readonly hojas: Readonly<Record<string, string>>;
+      readonly sucursalesPorConfirmar: readonly SucursalSugerida[];
     }
   | { readonly ok: false; readonly motivo: MotivoDeRevisionImposible; readonly hoja?: string };
 
@@ -93,5 +95,6 @@ export async function revisarLibro(ejecutor: Ejecutor, configuracion: Configurac
     resumen: resumirCarga(validadas),
     huellaContenido: huellaDelContenido(validadas),
     hojas: Object.fromEntries(porRevisar.map((hoja) => [hoja.nombre, hoja.categoria])),
+    sucursalesPorConfirmar: sucursalesSugeridasDe(filasParaGuardar, sucursales),
   };
 }

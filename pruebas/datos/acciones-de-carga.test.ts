@@ -322,6 +322,10 @@ describe("aceptar sucursales sugeridas", () => {
   it("las sugeridas quedan por confirmar y no entran hasta que el dueño las acepta", async () => {
     const datos = await conSugeridas();
     expect(datos.resumen).toMatchObject({ porConfirmar: 2, entran: 1 });
+    expect(datos.sucursalesPorConfirmar).toEqual([
+      { texto: "Centrro", sucursal: "centro", filas: 1 },
+      { texto: "Nortee", sucursal: "norte", filas: 1 },
+    ]);
     const confirmada = await confirmarCarga({ cargaId: datos.cargaId });
     expect(confirmada.ok && confirmada.datos).toMatchObject({ entran: 1, noEntran: 2 });
   });
@@ -330,6 +334,7 @@ describe("aceptar sucursales sugeridas", () => {
     const { cargaId } = await conSugeridas();
     const resultado = await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Centrro", sucursal: "centro" }] });
     expect(resultado.ok && resultado.datos.resumen).toMatchObject({ porConfirmar: 1, entran: 2, noEntran: 1 });
+    expect(resultado.ok && resultado.datos.sucursalesPorConfirmar).toEqual([{ texto: "Nortee", sucursal: "norte", filas: 1 }]);
     const pendientes = await filasDeCarga({ cargaId, filtro: "por_confirmar", desde: 0 });
     expect(pendientes.ok && pendientes.datos.filas.map((fila) => fila.valores.sucursal)).toEqual(["Nortee"]);
     const listas = await filasDeCarga({ cargaId, filtro: "listas", desde: 0 });

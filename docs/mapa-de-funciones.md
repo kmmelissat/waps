@@ -39,6 +39,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Leer un monto de una celda y pasarlo a centavos enteros sin números decimales de computadora | `leerMontoEnCentavos` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Leer una cantidad entera de una celda: vale 5 y 5.0, no vale 5.5, un texto ni vacío | `leerCantidad` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Leer una hoja: encontrar los encabezados, emparejar las columnas y sacar las filas con su número de fila del Excel | `leerHoja` | [src/dominio/carga-hojas.ts](../src/dominio/carga-hojas.ts) |
+| Listar cada sucursal sugerida distinta de una revisión con el código propuesto y cuántas filas la escriben así | `sucursalesSugeridasDe` | [src/dominio/carga-sucursales.ts](../src/dominio/carga-sucursales.ts) |
 | Obtener la forma con la que se comparan dos textos, sin mayúsculas, tildes, guiones ni espacios dobles | `claveDeComparacion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Pasar las filas de una hoja a filas con nombre de columna y número de fila del Excel | `filasLeidasDeLaHoja` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
 | Proponer de qué categoría es una hoja según su nombre, solo cuando no hay duda | `adivinarCategoria` | [src/dominio/carga-hojas.ts](../src/dominio/carga-hojas.ts) |

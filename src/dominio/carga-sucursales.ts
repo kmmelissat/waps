@@ -75,3 +75,35 @@ export function buscarSucursal(texto: string, sucursales: readonly SucursalConoc
   }
   return parecidas.length > 1 ? { tipo: "ambigua", candidatas: parecidas } : { tipo: "desconocida" };
 }
+
+export interface SucursalSugerida {
+  readonly texto: string;
+  readonly sucursal: string;
+  readonly filas: number;
+}
+
+/** Carga · Listar cada sucursal sugerida distinta de una revisión con el código propuesto y cuántas filas la escriben así */
+export function sucursalesSugeridasDe(
+  filas: readonly { readonly valores: Readonly<Record<string, string>>; readonly problemas: readonly { readonly codigo: string }[] }[],
+  sucursales: readonly SucursalConocida[],
+): readonly SucursalSugerida[] {
+  const porClave = new Map<string, { texto: string; sucursal: string; filas: number }>();
+  for (const fila of filas) {
+    if (!fila.problemas.some((problema) => problema.codigo === "sucursal_sugerida")) {
+      continue;
+    }
+    const texto = limpiarTexto(fila.valores.sucursal ?? "");
+    const lectura = buscarSucursal(texto, sucursales);
+    if (lectura.tipo !== "sugerida") {
+      continue;
+    }
+    const clave = claveDeComparacion(texto);
+    const previa = porClave.get(clave);
+    if (previa === undefined) {
+      porClave.set(clave, { texto, sucursal: lectura.codigo, filas: 1 });
+    } else {
+      previa.filas += 1;
+    }
+  }
+  return [...porClave.values()];
+}

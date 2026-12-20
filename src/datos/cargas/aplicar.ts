@@ -38,7 +38,8 @@ function entra(resultado: string): boolean {
   return resultado === "lista" || resultado === "aviso";
 }
 
-async function revisarFilas(tx: Transaccion, filas: readonly FilaGuardada[], datos: DatosParaAplicar): Promise<Map<string, FilaValidada>> {
+/** Cargas · Volver a revisar las filas guardadas de una carga con sus valores originales, hoja por hoja */
+export async function revisarFilas(tx: Transaccion, filas: readonly FilaGuardada[], datos: DatosParaAplicar): Promise<Map<string, FilaValidada>> {
   const revisadas = new Map<string, FilaValidada>();
   const hojas = [...new Set(filas.map((fila) => fila.hoja))];
   for (const hoja of hojas) {

@@ -1,11 +1,14 @@
 "use server";
 import { z } from "zod";
 import { reglasDeCarga, sucursalesParaCarga } from "@/config/carga";
-import { aplicarCarga } from "@/datos/cargas/aplicar";
+import type { ConfiguracionComercio } from "@/config/esquema-comercio";
+import { aceptarSucursalesEnCarga } from "@/datos/cargas/aceptar-sucursales";
+import { aplicarCarga, type HojaDeCarga } from "@/datos/cargas/aplicar";
 import { crearBorradorDeCarga } from "@/datos/cargas/borrador";
 import { cargaAplicadaConHuellaDeArchivo, filasDeCargaGuardada, filasQueNoEntran, obtenerCarga } from "@/datos/cargas/consultas";
 import { configuracionDelComercio } from "@/datos/comercio";
 import { adivinarCategoria } from "@/dominio/carga-hojas";
+import { claveDeComparacion } from "@/dominio/carga-texto";
 import { definirAccion, type ResultadoDeAccion } from "../definir-accion";
 import { libroDeErrores, plantillaDeCarga } from "../carga/escribir-libro";
 import { huellaDeBytes, leerLibro, type HojaLeida } from "../carga/leer-libro";
@@ -31,6 +34,14 @@ const esquemaDeElecciones = z
   .pipe(z.array(z.object({ hoja: z.string().min(1), categoria: z.string().min(1).nullable(), columnas: z.array(z.string().min(1).nullable()).optional() })));
 
 const esquemaDeArchivo = z.instanceof(File);
+
+function hojasDeLaCarga(configuracion: ConfiguracionComercio, hojas: Readonly<Record<string, string>>): Record<string, HojaDeCarga> | null {
+  const categorias = Object.entries(hojas);
+  if (categorias.some(([, categoria]) => !configuracion.categorias.some((candidata) => candidata.codigo === categoria))) {
+    return null;
+  }
+  return Object.fromEntries(categorias.map(([hoja, categoria]) => [hoja, { categoriaCodigo: categoria, reglas: reglasDeCarga(configuracion, categoria) }]));
+}
 
 type EstadoDeHoja = "lista" | "sin_categoria" | "sin_encabezados" | "faltan_columnas" | "sin_filas";
 
@@ -143,18 +154,50 @@ export const confirmarCarga = definirAccion({
       return rechazado("no_encontrado");
     }
     const configuracion = await configuracionDelComercio(db);
-    const categorias = Object.entries(carga.hojas);
-    if (categorias.some(([, categoria]) => !configuracion.categorias.some((candidata) => candidata.codigo === categoria))) {
+    const hojas = hojasDeLaCarga(configuracion, carga.hojas);
+    if (hojas === null) {
       return rechazado("hoja_sin_categoria");
     }
     const resultado = await aplicarCarga(db, {
       cargaId: carga.id,
       usuarioId: usuario.id,
-      hojas: Object.fromEntries(categorias.map(([hoja, categoria]) => [hoja, { categoriaCodigo: categoria, reglas: reglasDeCarga(configuracion, categoria) }])),
+      hojas,
       sucursales: sucursalesParaCarga(configuracion),
-      sucursalesAceptadas: new Map(),
+      sucursalesAceptadas: new Map(Object.entries(carga.sucursalesAceptadas)),
     });
     return resultado.ok ? { ok: true, datos: resultado.resumen } : rechazado(resultado.motivo);
+  },
+});
+
+/** Carga · Aceptar las sucursales sugeridas que el dueño confirma y volver a revisar el borrador guardado, sin volver a subir el archivo */
+export const aceptarSucursalesDeCarga = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({
+    cargaId: z.uuid(),
+    aceptaciones: z.array(z.object({ texto: z.string().min(1).max(200), sucursal: z.string().min(1) })).min(1).max(200),
+  }),
+  async ejecutar({ usuario, entrada, db }) {
+    const carga = await obtenerCarga(db, entrada.cargaId);
+    if (carga === null) {
+      return rechazado("no_encontrado");
+    }
+    const configuracion = await configuracionDelComercio(db);
+    if (entrada.aceptaciones.some((aceptacion) => !configuracion.sucursales.some((candidata) => candidata.codigo === aceptacion.sucursal))) {
+      return rechazado("sucursal_desconocida");
+    }
+    const hojas = hojasDeLaCarga(configuracion, carga.hojas);
+    if (hojas === null) {
+      return rechazado("hoja_sin_categoria");
+    }
+    const resultado = await aceptarSucursalesEnCarga(db, {
+      cargaId: carga.id,
+      usuarioId: usuario.id,
+      hojas,
+      sucursales: sucursalesParaCarga(configuracion),
+      nuevas: new Map(entrada.aceptaciones.map((aceptacion) => [claveDeComparacion(aceptacion.texto), aceptacion.sucursal])),
+    });
+    return resultado.ok ? { ok: true, datos: { resumen: resultado.resumen } } : rechazado(resultado.motivo);
   },
 });
 

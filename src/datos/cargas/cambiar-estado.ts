@@ -12,6 +12,11 @@ export interface CambioDeEstadoDeCarga {
   readonly resumen?: unknown;
 }
 
+/** Cargas · Guardar el resumen y la huella de contenido de un borrador después de volver a revisarlo, sin cambiar su estado */
+export async function guardarRevisionDeCarga(ejecutor: Ejecutor, revision: { readonly id: string; readonly resumen: unknown; readonly huellaContenido: string }): Promise<void> {
+  await ejecutor.update(cargaInicial).set({ resumen: revision.resumen, huellaContenido: revision.huellaContenido }).where(and(eq(cargaInicial.id, revision.id), eq(cargaInicial.estado, "borrador")));
+}
+
 /** Cargas · Cambiar el estado de una carga inicial solo por caminos permitidos y dejarlo en su historial */
 export async function cambiarEstadoDeCarga(ejecutor: Ejecutor, cambio: CambioDeEstadoDeCarga): Promise<{ readonly ok: true } | Rechazo> {
   return ejecutor.transaction(async (tx) => {

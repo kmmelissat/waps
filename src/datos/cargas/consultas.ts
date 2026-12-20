@@ -9,6 +9,7 @@ export interface CargaGuardada {
   readonly estado: string;
   readonly nombreArchivo: string;
   readonly hojas: Readonly<Record<string, string>>;
+  readonly sucursalesAceptadas: Readonly<Record<string, string>>;
 }
 
 export type FiltroDeFilasDeCarga = "todas" | "errores" | "avisos" | "listas" | "por_confirmar";
@@ -21,7 +22,7 @@ export interface FilaDeCargaGuardada {
   readonly valores: Readonly<Record<string, string>>;
 }
 
-const esquemaDeResumen = z.object({ hojas: z.record(z.string(), z.string()).default({}) }).loose();
+export const esquemaDeResumen = z.object({ hojas: z.record(z.string(), z.string()).default({}), sucursalesAceptadas: z.record(z.string(), z.string()).default({}) }).loose();
 const esquemaDeValores = z.record(z.string(), z.string());
 const esquemaDeProblemas = z.array(z.object({ codigo: z.string(), nivel: z.enum(["error", "aviso", "info"]), mensaje: z.string() }));
 const esquemaDeEstado = z.enum(["lista", "aviso", "error", "por_confirmar", "ignorada"]);
@@ -42,7 +43,8 @@ export async function obtenerCarga(ejecutor: Ejecutor, id: string): Promise<Carg
   if (fila === undefined) {
     return null;
   }
-  return { id: fila.id, estado: fila.estado, nombreArchivo: fila.nombreArchivo, hojas: esquemaDeResumen.parse(fila.resumen).hojas };
+  const resumen = esquemaDeResumen.parse(fila.resumen);
+  return { id: fila.id, estado: fila.estado, nombreArchivo: fila.nombreArchivo, hojas: resumen.hojas, sucursalesAceptadas: resumen.sucursalesAceptadas };
 }
 
 /** Cargas · Buscar una carga ya aplicada con la misma huella de archivo */

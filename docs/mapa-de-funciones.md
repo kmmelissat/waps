@@ -24,6 +24,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
+| Aceptar las sucursales sugeridas que el dueño confirma y volver a revisar el borrador guardado, sin volver a subir el archivo | `aceptarSucursalesDeCarga` | [src/servidor/acciones/carga.ts](../src/servidor/acciones/carga.ts) |
 | Armar el texto del contenido a cargar, igual aunque cambie el orden o las mayúsculas, para reconocer una carga repetida | `contenidoCanonico` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Confirmar una carga revisada: volver a revisarla y guardar las filas que entran, una sola vez | `confirmarCarga` | [src/servidor/acciones/carga.ts](../src/servidor/acciones/carga.ts) |
 | Contar cuántos cambios de letra separan dos textos | `distanciaDeEdicion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |

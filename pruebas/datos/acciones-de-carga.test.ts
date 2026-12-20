@@ -14,7 +14,7 @@ const sesion = vi.hoisted(() => ({ actual: null as SesionUsuario | null }));
 vi.mock("@/servidor/sesion", () => ({ sesionActual: () => Promise.resolve(sesion.actual) }));
 vi.mock("@/servidor/auth", () => ({ signIn: vi.fn(), signOut: vi.fn(), auth: vi.fn(), handlers: {} }));
 
-const { leerArchivoDeCarga, previsualizarCarga, confirmarCarga, filasDeCarga, descargarErroresDeCarga, descargarPlantillaDeCarga } = await import("@/servidor/acciones/carga");
+const { leerArchivoDeCarga, previsualizarCarga, confirmarCarga, filasDeCarga, descargarErroresDeCarga, descargarPlantillaDeCarga, aceptarSucursalesDeCarga } = await import("@/servidor/acciones/carga");
 const { db, sql: conexion } = conectarBasePrueba();
 let e: Escenario;
 
@@ -299,6 +299,86 @@ describe("confirmar", () => {
     expect(await db.select().from(unidad)).toHaveLength(1);
     const [carga] = await db.select().from(cargaInicial);
     expect(carga?.estado).toBe("borrador");
+  });
+});
+
+describe("aceptar sucursales sugeridas", () => {
+  const hojaConSugerida: HojaDePrueba = {
+    nombre: "Accesorios",
+    filas: [
+      encabezadosDeAccesorios,
+      ["ACC-9", "Cargador de 20 W", "Centrro", 25, "4.50", "9.99"],
+      ["ACC-8", "Funda", "Nortee", 10, "2.00", "5.00"],
+      ["ACC-7", "Cable", "Norte", 5, "1.00", "3.00"],
+    ],
+  };
+
+  async function conSugeridas() {
+    const resultado = await previsualizarCarga(formulario(await bytesDeLibro([hojaConSugerida]), [{ hoja: "Accesorios", categoria: "accesorios" }]));
+    if (!resultado.ok) throw new Error(`no se revisó: ${resultado.error} ${resultado.detalle ?? ""}`);
+    return resultado.datos;
+  }
+
+  it("las sugeridas quedan por confirmar y no entran hasta que el dueño las acepta", async () => {
+    const datos = await conSugeridas();
+    expect(datos.resumen).toMatchObject({ porConfirmar: 2, entran: 1 });
+    const confirmada = await confirmarCarga({ cargaId: datos.cargaId });
+    expect(confirmada.ok && confirmada.datos).toMatchObject({ entran: 1, noEntran: 2 });
+  });
+
+  it("al aceptar una sucursal sus filas pasan a listas con el aviso de confirmada, sin volver a subir el archivo", async () => {
+    const { cargaId } = await conSugeridas();
+    const resultado = await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Centrro", sucursal: "centro" }] });
+    expect(resultado.ok && resultado.datos.resumen).toMatchObject({ porConfirmar: 1, entran: 2, noEntran: 1 });
+    const pendientes = await filasDeCarga({ cargaId, filtro: "por_confirmar", desde: 0 });
+    expect(pendientes.ok && pendientes.datos.filas.map((fila) => fila.valores.sucursal)).toEqual(["Nortee"]);
+    const listas = await filasDeCarga({ cargaId, filtro: "listas", desde: 0 });
+    expect(listas.ok && listas.datos.filas.some((fila) => fila.valores.sucursal === "Centrro" && fila.problemas.some((problema) => problema.codigo === "sucursal_confirmada"))).toBe(true);
+  });
+
+  it("las aceptaciones se acumulan y al confirmar la carga guarda en la sucursal elegida", async () => {
+    const { cargaId } = await conSugeridas();
+    await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Centrro", sucursal: "centro" }] });
+    const segunda = await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Nortee", sucursal: "norte" }] });
+    expect(segunda.ok && segunda.datos.resumen).toMatchObject({ porConfirmar: 0, entran: 3, noEntran: 0 });
+    const confirmada = await confirmarCarga({ cargaId });
+    expect(confirmada.ok && confirmada.datos).toMatchObject({ entran: 3, noEntran: 0 });
+    const [cargador] = await db.select().from(producto).where(eq(producto.sku, "ACC-9"));
+    const [stock] = await db.select().from(existencia).where(and(eq(existencia.productoId, cargador?.id ?? ""), eq(existencia.sucursalId, e.centroId)));
+    expect(stock?.cantidad).toBe(25);
+  });
+
+  it("aceptar no depende de mayúsculas ni de espacios de más", async () => {
+    const { cargaId } = await conSugeridas();
+    const resultado = await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "  CENTRRO ", sucursal: "centro" }] });
+    expect(resultado.ok && resultado.datos.resumen.porConfirmar).toBe(1);
+  });
+
+  it("rechaza una sucursal que el comercio no tiene y no cambia nada", async () => {
+    const { cargaId } = await conSugeridas();
+    expect(await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Centrro", sucursal: "no_existe" }] })).toMatchObject({ ok: false, error: "rechazado", detalle: "sucursal_desconocida" });
+    const pendientes = await filasDeCarga({ cargaId, filtro: "por_confirmar", desde: 0 });
+    expect(pendientes.ok && pendientes.datos.total).toBe(2);
+  });
+
+  it("solo el dueño acepta", async () => {
+    const { cargaId } = await conSugeridas();
+    sesion.actual = { id: e.usuarioId, nombre: "S", rol: "sucursal", sucursalesIds: [e.centroId] };
+    expect(await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Centrro", sucursal: "centro" }] })).toMatchObject({ ok: false, error: "no_autorizado" });
+    sesion.actual = null;
+    expect(await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Centrro", sucursal: "centro" }] })).toMatchObject({ ok: false, error: "sin_sesion" });
+  });
+
+  it("una carga que no existe es no_encontrado y una ya aplicada no se toca", async () => {
+    expect(await aceptarSucursalesDeCarga({ cargaId: crypto.randomUUID(), aceptaciones: [{ texto: "Centrro", sucursal: "centro" }] })).toMatchObject({ ok: false, error: "rechazado", detalle: "no_encontrado" });
+    const { cargaId } = await conSugeridas();
+    await confirmarCarga({ cargaId });
+    expect(await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Centrro", sucursal: "centro" }] })).toMatchObject({ ok: false, error: "rechazado", detalle: "no_es_borrador" });
+  });
+
+  it("pide al menos una aceptación", async () => {
+    const { cargaId } = await conSugeridas();
+    expect(await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [] })).toMatchObject({ ok: false, error: "entrada_invalida" });
   });
 });
 

@@ -1,11 +1,11 @@
-import { createHash } from "node:crypto";
 import { definicionesDeColumnas, reglasDeCarga, sucursalesParaCarga } from "@/config/carga";
 import type { ConfiguracionComercio } from "@/config/esquema-comercio";
 import { contextoDeCarga } from "@/datos/cargas/contexto";
+import { huellaDelContenido } from "@/datos/cargas/huella-de-contenido";
 import type { FilaParaGuardar } from "@/datos/cargas/borrador";
 import type { Ejecutor } from "@/datos/cliente";
 import { leerHoja, type LecturaDeHoja } from "@/dominio/carga-hojas";
-import { contenidoCanonico, resumirCarga, validarFilas, type FilaLeida, type FilaValidada, type ResumenDeCarga } from "@/dominio/carga-validacion";
+import { resumirCarga, validarFilas, type FilaLeida, type FilaValidada, type ResumenDeCarga } from "@/dominio/carga-validacion";
 import type { HojaLeida } from "./leer-libro";
 
 export interface EleccionDeHoja {
@@ -43,11 +43,6 @@ export function leerHojaConfigurada(configuracion: ConfiguracionComercio, hoja: 
     return { categoria: null, lectura: null };
   }
   return { categoria, lectura: leerHoja(hoja.nombre, hoja.celdas, definicionesDeColumnas(configuracion, categoria), eleccion.columnas ?? null) };
-}
-
-function huellaDelContenido(validadas: readonly FilaValidada[]): string {
-  const datos = validadas.flatMap((fila) => (fila.datos === null ? [] : [fila.datos]));
-  return createHash("sha256").update(contenidoCanonico(datos)).digest("hex");
 }
 
 /** Carga · Revisar las hojas elegidas de un libro contra las reglas del comercio y el inventario, sin guardar nada */

@@ -29,6 +29,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Confirmar una carga revisada: volver a revisarla y guardar las filas que entran, una sola vez | `confirmarCarga` | [src/servidor/acciones/carga.ts](../src/servidor/acciones/carga.ts) |
 | Contar cuántos cambios de letra separan dos textos | `distanciaDeEdicion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Contar las filas por resultado de modo que siempre sumen el total leído | `resumirCarga` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
+| Decir por qué el asistente no puede avanzar desde su paso actual, o nada si puede | `bloqueoDeAvance` | [src/dominio/carga-asistente.ts](../src/dominio/carga-asistente.ts) |
 | Dejar un identificador escrito en una celda en la forma en que se compara con el inventario | `identificadorDeCelda` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Dejar un SKU escrito en una celda en su forma de guardar, sin espacios de más y en mayúsculas | `normalizarSku` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Dejar un texto leído del archivo sin espacios de más y con las tildes en una pieza | `limpiarTexto` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
@@ -41,6 +42,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Leer una hoja: encontrar los encabezados, emparejar las columnas y sacar las filas con su número de fila del Excel | `leerHoja` | [src/dominio/carga-hojas.ts](../src/dominio/carga-hojas.ts) |
 | Listar cada sucursal sugerida distinta de una revisión con el código propuesto y cuántas filas la escriben así | `sucursalesSugeridasDe` | [src/dominio/carga-sucursales.ts](../src/dominio/carga-sucursales.ts) |
 | Obtener la forma con la que se comparan dos textos, sin mayúsculas, tildes, guiones ni espacios dobles | `claveDeComparacion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
+| Pasar el asistente de la carga desde Excel al estado siguiente según lo que ocurrió, sin tocar nada fuera de él | `reducirAsistente` | [src/dominio/carga-asistente.ts](../src/dominio/carga-asistente.ts) |
 | Pasar las filas de una hoja a filas con nombre de columna y número de fila del Excel | `filasLeidasDeLaHoja` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
 | Proponer de qué categoría es una hoja según su nombre, solo cuando no hay duda | `adivinarCategoria` | [src/dominio/carga-hojas.ts](../src/dominio/carga-hojas.ts) |
 | Proponer qué es cada columna del archivo y qué columnas obligatorias faltan | `emparejarColumnas` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |

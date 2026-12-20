@@ -208,7 +208,8 @@ Diseño en `docs/diseno-carga-excel.md`. Plan por sub-pasos:
 Plan aprobado: asistente de 4 pasos en `/inventario/carga` (solo dueño), con pasos de servidor primero. Descargas en base64 desde las acciones, sin rutas API.
 - **Paso 1** (6c05f35, sobre 926c49e del sub-paso 5): `aceptarSucursalesDeCarga` (solo dueño) guarda en `carga_inicial.resumen.sucursalesAceptadas` (sin migración) y revisa de nuevo las filas guardadas con sus valores originales, sin volver a subir el archivo. `confirmarCarga` aplica lo aceptado. La escritura del resumen vive en `cambiar-estado.ts` por la regla de arquitectura.
 - **Paso 2**: `sucursalesSugeridasDe` (dominio) lista cada sucursal sugerida distinta con su código propuesto y cuántas filas la escriben así; `previsualizarCarga` y `aceptarSucursalesDeCarga` la devuelven como `sucursalesPorConfirmar`, para que la pantalla no sume nada.
-- **Falta:** pasos 3 a 8 del plan (reductor del asistente, pantallas de los 4 pasos, estados límite, capturas a 375 y 1280 px, semilla y `npm run check`).
+- **Paso 3**: `src/dominio/carga-asistente.ts`, reductor puro de los 4 pasos (archivo, columnas, revisión, resultado) con `bloqueoDeAvance`: un archivo ya cargado bloquea el paso 1; una hoja sin categoría (salvo omitida), sin encabezados o sin columnas obligatorias bloquea el paso 2; no se confirma con 0 filas que entren; mientras se confirma no se puede volver ni confirmar otra vez; confirmada la carga ya no se vuelve. Una hoja «omitida» es una elección explícita del dueño, no un hueco.
+- **Falta:** pasos 4 a 8 del plan (pantallas de los 4 pasos, estados límite, capturas a 375 y 1280 px, semilla y `npm run check`).
 
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.

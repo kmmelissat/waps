@@ -17,6 +17,17 @@ export interface EvaluacionDeQuiebre {
   readonly cantidadSugerida: number;
 }
 
+const gravedad: Readonly<Record<EstadoDeQuiebre, number>> = { quebrado: 0, reponer_ya: 1, por_reponer: 2, bien: 3, sin_historial: 4 };
+
+/** Quiebres · Ordenar los productos del más urgente al menos urgente */
+export function compararQuiebres(a: EvaluacionDeQuiebre, b: EvaluacionDeQuiebre): number {
+  const porEstado = gravedad[a.estado] - gravedad[b.estado];
+  if (porEstado !== 0) {
+    return porEstado;
+  }
+  return (a.diasQueAlcanza ?? Number.POSITIVE_INFINITY) - (b.diasQueAlcanza ?? Number.POSITIVE_INFINITY) || 0;
+}
+
 function divisionHaciaArriba(numerador: number, denominador: number): number {
   return Math.ceil(numerador / denominador);
 }

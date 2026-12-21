@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { evaluarQuiebre, type EntradaDeQuiebre } from "@/dominio/quiebres";
+import { compararQuiebres, evaluarQuiebre, type EntradaDeQuiebre } from "@/dominio/quiebres";
 
 const base: EntradaDeQuiebre = {
   disponible: 10,
@@ -48,6 +48,22 @@ describe("evaluar un quiebre", () => {
 
   it("redondea el reorden hacia arriba con enteros, sin errores de coma flotante", () => {
     expect(evaluarQuiebre({ ...base, unidadesVendidas: 3, diasDeVentana: 30, diasDeHistorial: 30, diasDeEntregaProveedor: 30, reserva: 0, disponible: 100 }).puntoDeReorden).toBe(3);
+  });
+});
+
+describe("ordenar por urgencia", () => {
+  const con = (cambios: Partial<EntradaDeQuiebre>) => evaluarQuiebre({ ...base, ...cambios });
+
+  it("quebrado, reponer ya, por reponer, bien y sin historial, en ese orden", () => {
+    const mezcladas = [con({ disponible: 100 }), con({ diasDeHistorial: 0 }), con({ disponible: 9 }), con({ disponible: 0 }), con({ disponible: 6 })];
+    expect([...mezcladas].sort(compararQuiebres).map((evaluacion) => evaluacion.estado)).toEqual(["quebrado", "reponer_ya", "por_reponer", "bien", "sin_historial"]);
+  });
+
+  it("dentro del mismo estado va primero el que menos días alcanza, y sin ventas al final", () => {
+    const poco = con({ disponible: 100 });
+    const mucho = con({ disponible: 300 });
+    const sinVentas = con({ disponible: 100, unidadesVendidas: 0 });
+    expect([sinVentas, mucho, poco].sort(compararQuiebres)).toEqual([poco, mucho, sinVentas]);
   });
 });
 

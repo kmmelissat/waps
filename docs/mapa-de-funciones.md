@@ -175,7 +175,9 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 |---|---|---|
 | Calcular los días que alcanza el stock, el punto de reorden y cuánto reponer | `evaluarQuiebre` | [src/dominio/quiebres.ts](../src/dominio/quiebres.ts) |
 | Elegir los días del proveedor y la reserva: producto, categoría, proveedor o valores por defecto | `resolverReglaDeReorden` | [src/dominio/reglas-de-reorden.ts](../src/dominio/reglas-de-reorden.ts) |
+| Ordenar los productos del más urgente al menos urgente | `compararQuiebres` | [src/dominio/quiebres.ts](../src/dominio/quiebres.ts) |
 | Saber a qué día local pertenece un instante | `diaLocal` | [src/dominio/zona-horaria.ts](../src/dominio/zona-horaria.ts) |
+| Ver por producto y sucursal cuánto alcanza el stock y qué reponer, del más urgente al menos urgente | `leerQuiebres` | [src/datos/inventario/quiebres.ts](../src/datos/inventario/quiebres.ts) |
 
 ## Resumen
 

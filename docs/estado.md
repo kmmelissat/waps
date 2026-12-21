@@ -221,6 +221,11 @@ Plan aprobado: asistente de 4 pasos en `/inventario/carga` (solo dueño), con pa
   - **«Esta carga ya se aplicó» (`ya_aplicada`) sin prueba de pantalla:** la pantalla confirma un borrador una sola vez (cada revisión crea otro), así que desde la interfaz no se llega a ese mensaje; lo cubre `pruebas/datos/carga-inicial.test.ts` (dos y tres confirmaciones a la vez aplican una sola).
 - **Falta:** correr la demo con la carga y una revisión final de toda la carga con el dueño.
 
+## Etapa 3: quiebres y simulación (plan aprobado el 20/12/2026)
+Decisiones aprobadas (mis propuestas): una venta es un pedido que llegó a «pagado» y no se canceló ni venció; ventana de venta diaria de 28 días y cobertura de 14, ambas configurables; sin reglas por sucursal (queda para el agente) y sin pantalla para editar reglas; la simulación mide aciertos, falsas alarmas y quiebres no detectados, sin umbral. Sin migración en esta etapa.
+Sub-pasos: 1 cálculo puro, 2 configuración y regla de qué valor gana, 3 datos de solo lectura, 4 simulación con el pasado, 5 semilla con historial coherente, 6 acciones de servidor, 7 pantallas a 375 y 1280 px, 8 cierre.
+- **Sub-paso 1** (cálculo puro, `src/dominio/quiebres.ts`, `pruebas/dominio/quiebres.test.ts`): `evaluarQuiebre` devuelve estado (`sin_historial`, `quebrado`, `reponer_ya`, `por_reponer`, `bien`), días que alcanza, punto de reorden y cantidad sugerida, con enteros (sin coma flotante en el redondeo). Con menos historial que la ventana usa los días que hay; sin historial no inventa número; sin ventas es «bien». Una propiedad encontró un defecto antes de guardarlo: con cobertura 0 lo sugerido dejaba el stock justo en el reorden y seguía en alerta; ahora el objetivo siempre queda por encima del reorden. 9 casos y 5 propiedades.
+
 ## Paso 4 (plan, pendiente de revisar)
 Pantallas internas, mobile-first (375 px), sin ampliar el alcance.
 1. **Marca en la configuración**: campo `marca` en `esquema-comercio.ts` (nombre visible, colores, tipografía, tono, texto del logo). Configuración de demo en verde provisional y otra configuración ficticia con paleta distinta. Una acción pública expone la marca a las pantallas.

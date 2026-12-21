@@ -33,6 +33,43 @@ for (const ancho of anchos) {
       await sinScrollHorizontal(page);
       if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
       await page.screenshot({ path: `evidencia/carga-excel-${ancho}-paso-4.png`, fullPage: true });
+      const descarga = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Descargar errores" }).click();
+      expect((await descarga).suggestedFilename()).toBe(`guardar-${ancho}-${base}-errores.xlsx`);
+    });
+
+    test("paso 4: mientras se guarda, el navegador avisa antes de salir, y deja de avisar al terminar", async ({ page }) => {
+      await entrar(page, "dueno@ejemplo.test");
+      await page.goto("/inventario/carga");
+      const base = (Date.now() % 100_000_000_000) * 5 + ancho + 3000;
+      const archivo = await libroConHojas([{ nombre: "Equipos", encabezados: encabezadosDeEquipos, filas: [filaDeEquipo(base), filaDeEquipo(base + 1)] }]);
+      await page.locator("input[type=file]").setInputFiles({ name: `salir-${ancho}-${base}.xlsx`, mimeType: tipoXlsx, buffer: archivo });
+      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.getByRole("button", { name: "Guardar 2 filas" }).click();
+
+      const avisaAlSalir = () =>
+        page.evaluate(() => {
+          const evento = new Event("beforeunload", { cancelable: true });
+          window.dispatchEvent(evento);
+          return evento.defaultPrevented;
+        });
+      expect(await avisaAlSalir()).toBe(false);
+
+      let soltar: () => void = () => undefined;
+      const retenida = new Promise<void>((resolver) => {
+        soltar = resolver;
+      });
+      await page.route("**/inventario/carga", async (ruta) => {
+        if (ruta.request().method() === "POST" && ruta.request().headers()["next-action"] !== undefined) {
+          await retenida;
+        }
+        await ruta.continue();
+      });
+      await page.getByRole("alertdialog").getByRole("button", { name: "Guardar" }).click();
+      await expect.poll(avisaAlSalir).toBe(true);
+      soltar();
+      await expect(page.getByRole("heading", { name: "Se guardaron 2 filas" })).toBeVisible();
+      expect(await avisaAlSalir()).toBe(false);
     });
 
     for (const caso of [{ nombre: "otro archivo con los mismos IMEI", mismoArchivo: false, desfase: 1000 }, { nombre: "el mismo archivo", mismoArchivo: true, desfase: 2000 }]) {

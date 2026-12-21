@@ -174,9 +174,13 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
 | Calcular los días que alcanza el stock, el punto de reorden y cuánto reponer | `evaluarQuiebre` | [src/dominio/quiebres.ts](../src/dominio/quiebres.ts) |
+| Elegir la regla de reorden de un producto entre las leídas | `reglaDeUnProducto` | [src/datos/inventario/quiebres.ts](../src/datos/inventario/quiebres.ts) |
 | Elegir los días del proveedor y la reserva: producto, categoría, proveedor o valores por defecto | `resolverReglaDeReorden` | [src/dominio/reglas-de-reorden.ts](../src/dominio/reglas-de-reorden.ts) |
 | Ordenar los productos del más urgente al menos urgente | `compararQuiebres` | [src/dominio/quiebres.ts](../src/dominio/quiebres.ts) |
+| Reconstruir el stock y las ventas de cada día pasado por producto y sucursal | `reconstruirSeries` | [src/datos/inventario/simulacion.ts](../src/datos/inventario/simulacion.ts) |
 | Saber a qué día local pertenece un instante | `diaLocal` | [src/dominio/zona-horaria.ts](../src/dominio/zona-horaria.ts) |
+| Simular con el historial real y la regla de reorden de cada producto | `simularConHistorial` | [src/datos/inventario/simulacion.ts](../src/datos/inventario/simulacion.ts) |
+| Simular con el pasado qué habría avisado el cálculo y qué pasó | `simularQuiebres` | [src/dominio/simulacion-de-quiebres.ts](../src/dominio/simulacion-de-quiebres.ts) |
 | Ver por producto y sucursal cuánto alcanza el stock y qué reponer, del más urgente al menos urgente | `leerQuiebres` | [src/datos/inventario/quiebres.ts](../src/datos/inventario/quiebres.ts) |
 
 ## Resumen

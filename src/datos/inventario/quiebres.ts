@@ -56,13 +56,13 @@ async function primerMovimientoPorProductoYSucursal(ejecutor: Ejecutor): Promise
   return new Map(filas.map((fila) => [clave(fila.producto_id, fila.sucursal_id), new Date(fila.primero)]));
 }
 
-interface ReglasLeidas {
+export interface ReglasLeidas {
   readonly delProducto: Map<string, ReglaDeReorden>;
   readonly deLaCategoria: Map<string, ReglaDeReorden>;
   readonly dePertenencia: Map<string, { readonly categoriaId: string; readonly diasDelProveedor: number | null }>;
 }
 
-async function reglasDeReorden(ejecutor: Ejecutor): Promise<ReglasLeidas> {
+export async function reglasDeReorden(ejecutor: Ejecutor): Promise<ReglasLeidas> {
   const reglas = await ejecutor.execute<{ producto_id: string | null; categoria_id: string | null; dias: number; reserva: number }>(sql`
     select producto_id, categoria_id, dias_de_entrega_proveedor as dias, reserva from regla_de_reorden
   `);
@@ -87,6 +87,17 @@ async function reglasDeReorden(ejecutor: Ejecutor): Promise<ReglasLeidas> {
   };
 }
 
+/** Quiebres · Elegir la regla de reorden de un producto entre las leídas */
+export function reglaDeUnProducto(reglas: ReglasLeidas, productoId: string, porDefecto: ReglaDeReorden): ReglaResuelta {
+  const pertenencia = reglas.dePertenencia.get(productoId);
+  return resolverReglaDeReorden({
+    delProducto: reglas.delProducto.get(productoId) ?? null,
+    deLaCategoria: pertenencia === undefined ? null : (reglas.deLaCategoria.get(pertenencia.categoriaId) ?? null),
+    diasDelProveedor: pertenencia?.diasDelProveedor ?? null,
+    porDefecto,
+  });
+}
+
 /** Quiebres · Ver por producto y sucursal cuánto alcanza el stock y qué reponer, del más urgente al menos urgente */
 export async function leerQuiebres(
   ejecutor: Ejecutor,
@@ -101,13 +112,7 @@ export async function leerQuiebres(
   const [ventas, primeros, reglas] = await Promise.all([ventasPorProductoYSucursal(ejecutor, desde, ahora), primerMovimientoPorProductoYSucursal(ejecutor), reglasDeReorden(ejecutor)]);
   const filas = existencias.map((existencia): FilaDeQuiebre => {
     const llave = clave(existencia.productoId, existencia.sucursalId);
-    const pertenencia = reglas.dePertenencia.get(existencia.productoId);
-    const regla = resolverReglaDeReorden({
-      delProducto: reglas.delProducto.get(existencia.productoId) ?? null,
-      deLaCategoria: pertenencia === undefined ? null : (reglas.deLaCategoria.get(pertenencia.categoriaId) ?? null),
-      diasDelProveedor: pertenencia?.diasDelProveedor ?? null,
-      porDefecto: ajustes.porDefecto,
-    });
+    const regla = reglaDeUnProducto(reglas, existencia.productoId, ajustes.porDefecto);
     const primero = primeros.get(llave);
     const diasDeHistorial = primero === undefined ? 0 : Math.max(0, Math.floor((ahora.getTime() - primero.getTime()) / milisegundosPorDia));
     const unidadesVendidas = ventas.get(llave) ?? 0;

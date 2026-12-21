@@ -180,6 +180,8 @@ export const esquemaConfiguracionComercio = z
     reorden: z.object({
       diasEntregaProveedorPorDefecto: z.number().int().positive(),
       reservaPorDefecto: z.number().int().nonnegative(),
+      diasDeVentana: z.number().int().min(1).max(365).default(28),
+      diasDeCobertura: z.number().int().min(0).max(365).default(14),
     }),
   })
   .superRefine((configuracion, contexto) => {

@@ -174,6 +174,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
 | Calcular los días que alcanza el stock, el punto de reorden y cuánto reponer | `evaluarQuiebre` | [src/dominio/quiebres.ts](../src/dominio/quiebres.ts) |
+| Elegir los días del proveedor y la reserva: producto, categoría, proveedor o valores por defecto | `resolverReglaDeReorden` | [src/dominio/reglas-de-reorden.ts](../src/dominio/reglas-de-reorden.ts) |
 | Saber a qué día local pertenece un instante | `diaLocal` | [src/dominio/zona-horaria.ts](../src/dominio/zona-horaria.ts) |
 
 ## Resumen

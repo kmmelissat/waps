@@ -16,6 +16,7 @@ export const configuracionComercioFicticio = esquemaConfiguracionComercio.parse(
     titulo: "Casa para toda la temporada.",
     subtitulo: "Existencias del día en cada local, y tu pedido reservado al instante.",
   },
+  reorden: { diasEntregaProveedorPorDefecto: 10, reservaPorDefecto: 1, diasDeVentana: 21, diasDeCobertura: 30 },
   contactos: [],
   sucursales: [
     { codigo: "puerto", nombre: "Puerto", variantes: ["Bodega Puerto"] },

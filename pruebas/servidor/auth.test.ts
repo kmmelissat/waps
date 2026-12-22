@@ -8,7 +8,7 @@ vi.mock("next-auth/providers/credentials", () => ({ default: () => ({}) }));
 vi.mock("@/datos/cliente", () => ({ baseDeDatos: () => ({}) }));
 vi.mock("@/datos/usuarios", () => ({ buscarUsuarioPorCorreo: (...argumentos: unknown[]) => buscar(...argumentos) }));
 
-const { autorizar, confiarEnElHost, reiniciarIntentosDeAcceso } = await import("@/servidor/auth");
+const { autorizar, confiarEnElHost, origenDeLaPeticion, reiniciarIntentosDeAcceso } = await import("@/servidor/auth");
 
 const claveBuena = "clave-correcta-123";
 const hash = await bcrypt.hash(claveBuena, 4);
@@ -61,6 +61,26 @@ describe("acceso", () => {
   it("compara también cuando el usuario está inactivo y lo rechaza", async () => {
     buscar.mockResolvedValue({ ...usuario, activo: false });
     expect(await autorizar({ correo: "ana@x.com", clave: claveBuena }, "4.4.4.4")).toBeNull();
+  });
+});
+
+describe("origen del intento de acceso", () => {
+  const peticion = (cabeceras: Record<string, string>): Request => new Request("http://localhost/api/auth", { headers: cabeceras });
+
+  it("sin cabecera de confianza ignora x-forwarded-for y x-real-ip", () => {
+    expect(origenDeLaPeticion(peticion({ "x-forwarded-for": "9.9.9.9", "x-real-ip": "8.8.8.8" }), undefined)).toBe("local");
+  });
+
+  it("con cabecera de confianza usa solo esa", () => {
+    expect(origenDeLaPeticion(peticion({ "x-forwarded-for": "9.9.9.9", "x-real-ip": "8.8.8.8" }), "x-real-ip")).toBe("8.8.8.8");
+  });
+
+  it("con x-forwarded-for de confianza toma el último valor, que añade el proxy", () => {
+    expect(origenDeLaPeticion(peticion({ "x-forwarded-for": "1.1.1.1, 203.0.113.7" }), "x-forwarded-for")).toBe("203.0.113.7");
+  });
+
+  it("sin petición devuelve local", () => {
+    expect(origenDeLaPeticion(undefined, "x-forwarded-for")).toBe("local");
   });
 });
 

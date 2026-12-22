@@ -8,6 +8,7 @@ import { baseDeDatos } from "@/datos/cliente";
 import { buscarUsuarioPorCorreo } from "@/datos/usuarios";
 import { crearLimitador } from "@/dominio/limite-de-intentos";
 import { roles, type Rol } from "@/dominio/tipos";
+import { ipDelCliente } from "./ip-del-cliente";
 
 export interface SesionUsuario {
   readonly id: string;
@@ -80,9 +81,9 @@ export async function autorizar(entrada: unknown, origen: string): Promise<Sesio
   return { id: usuario.id, name: usuario.nombre, usuario };
 }
 
-function origenDeLaPeticion(peticion: Request | undefined): string {
-  const reenviado = peticion?.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return reenviado !== undefined && reenviado !== "" ? reenviado : (peticion?.headers.get("x-real-ip") ?? "local");
+/** Seguridad · Origen de un intento de acceso, con la misma regla de IP que el resto de la app */
+export function origenDeLaPeticion(peticion: Request | undefined, cabeceraDeConfianza: string | undefined): string {
+  return peticion === undefined ? "local" : ipDelCliente(peticion.headers, cabeceraDeConfianza);
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -94,7 +95,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       credentials: { correo: {}, clave: {} },
       authorize(entrada, peticion) {
-        return autorizar(entrada, origenDeLaPeticion(peticion));
+        return autorizar(entrada, origenDeLaPeticion(peticion, leerEntorno().CABECERA_DE_IP_DE_CONFIANZA));
       },
     }),
   ],

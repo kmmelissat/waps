@@ -1,0 +1,2 @@
+ALTER TABLE "entrega" ADD COLUMN "referencia" text;--> statement-breakpoint
+UPDATE "entrega" SET "referencia" = substr("direccion", position('. Referencia: ' in "direccion") + 14), "direccion" = substr("direccion", 1, position('. Referencia: ' in "direccion") - 1) WHERE "referencia" IS NULL AND position('. Referencia: ' in "direccion") > 0;

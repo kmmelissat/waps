@@ -30,6 +30,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Contar cuántos cambios de letra separan dos textos | `distanciaDeEdicion` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
 | Contar las filas por resultado de modo que siempre sumen el total leído | `resumirCarga` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Decir por qué el asistente no puede avanzar desde su paso actual, o nada si puede | `bloqueoDeAvance` | [src/dominio/carga-asistente.ts](../src/dominio/carga-asistente.ts) |
+| Decir si una fila coincide con lo que se busca por IMEI, SKU o nombre, sin importar mayúsculas, tildes, espacios ni guiones | `coincideConBusqueda` | [src/dominio/carga-busqueda.ts](../src/dominio/carga-busqueda.ts) |
 | Dejar un identificador escrito en una celda en la forma en que se compara con el inventario | `identificadorDeCelda` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Dejar un SKU escrito en una celda en su forma de guardar, sin espacios de más y en mayúsculas | `normalizarSku` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Dejar un texto leído del archivo sin espacios de más y con las tildes en una pieza | `limpiarTexto` | [src/dominio/carga-texto.ts](../src/dominio/carga-texto.ts) |
@@ -48,8 +49,11 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Proponer qué es cada columna del archivo y qué columnas obligatorias faltan | `emparejarColumnas` | [src/dominio/carga-columnas.ts](../src/dominio/carga-columnas.ts) |
 | Proponer un SKU a partir del nombre cuando la fila no trae uno | `skuPropuestoDe` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Reconocer a qué sucursal se refiere el texto de una celda, sin adivinar cuando hay duda | `buscarSucursal` | [src/dominio/carga-sucursales.ts](../src/dominio/carga-sucursales.ts) |
+| Resumir las filas que entran por sucursal y producto: equipos, unidades y valor al costo | `resumirPorSucursalYProducto` | [src/dominio/carga-resumen.ts](../src/dominio/carga-resumen.ts) |
+| Resumir por sucursal y producto las filas que entran de una carga revisada, con su valor al costo | `resumenPorSucursalDeCarga` | [src/servidor/acciones/carga.ts](../src/servidor/acciones/carga.ts) |
 | Revisar cada fila leída del archivo y decir si entra, si tiene un error o si falta confirmar algo | `validarFilas` | [src/dominio/carga-validacion.ts](../src/dominio/carga-validacion.ts) |
 | Revisar un archivo de Excel con la categoría y las columnas elegidas y guardar la revisión como borrador, sin tocar el inventario | `previsualizarCarga` | [src/servidor/acciones/carga.ts](../src/servidor/acciones/carga.ts) |
+| Sacar las primeras filas con datos de una hoja, con su número del Excel, para que el dueño las vea antes de revisar | `primerasFilas` | [src/dominio/carga-hojas.ts](../src/dominio/carga-hojas.ts) |
 | Ver las filas de una carga revisada, filtradas por resultado y por partes | `filasDeCarga` | [src/servidor/acciones/carga.ts](../src/servidor/acciones/carga.ts) |
 
 ## Carrito
@@ -94,7 +98,19 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 
 | Lo que hace la persona | Función | Archivo |
 |---|---|---|
+| Agregar entrega a domicilio a un pedido de mis sucursales | `agregarEntrega` | [src/servidor/acciones/entregas.ts](../src/servidor/acciones/entregas.ts) |
+| Asignar repartidor a una entrega de mis sucursales | `asignarRepartidorDeEntrega` | [src/servidor/acciones/entregas.ts](../src/servidor/acciones/entregas.ts) |
+| Avanzar, fallar o cancelar una entrega | `cambiarEstadoDeLaEntrega` | [src/servidor/acciones/entregas.ts](../src/servidor/acciones/entregas.ts) |
 | Cambiar el estado de una entrega solo por caminos permitidos | `cambiarEstadoDeEntrega` | [src/datos/pedidos/cambiar-estado.ts](../src/datos/pedidos/cambiar-estado.ts) |
+| Cambiar la dirección de una entrega de mis sucursales | `cambiarDireccionDeEntrega` | [src/servidor/acciones/entregas.ts](../src/servidor/acciones/entregas.ts) |
+| Guardar el repartidor o la dirección de una entrega sin tocar su estado | `guardarDatosDeEntrega` | [src/datos/pedidos/cambiar-estado.ts](../src/datos/pedidos/cambiar-estado.ts) |
+| Saber qué cambios de estado ofrecer a una persona en una entrega | `accionesDeEntrega` | [src/dominio/entregas.ts](../src/dominio/entregas.ts) |
+| Saber si el pedido ya permite salir a entregarlo o darlo por entregado | `pedidoListoParaSalir` | [src/dominio/entregas.ts](../src/dominio/entregas.ts) |
+| Saber si una entrega está detenida porque el pedido aún no está preparado | `esperaQueElPedidoEsteListo` | [src/dominio/entregas.ts](../src/dominio/entregas.ts) |
+| Saber si una persona puede asignar repartidor a una entrega | `sePuedeAsignar` | [src/dominio/entregas.ts](../src/dominio/entregas.ts) |
+| Saber si una persona puede cambiar la dirección de una entrega | `sePuedeCambiarDireccion` | [src/dominio/entregas.ts](../src/dominio/entregas.ts) |
+| Ver en qué va mi entrega con el enlace que me compartieron, sin iniciar sesión | `seguimientoDeEntrega` | [src/servidor/acciones/entregas.ts](../src/servidor/acciones/entregas.ts) |
+| Ver las entregas que me tocan, listas para mostrar | `entregasDelPanel` | [src/servidor/acciones/entregas.ts](../src/servidor/acciones/entregas.ts) |
 
 ## Inventario
 

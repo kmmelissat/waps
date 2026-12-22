@@ -8,6 +8,15 @@ describe("límite de intentos", () => {
     expect([0, 100, 200, 300].map((t) => limitador.intentar("a", t))).toEqual([true, true, true, false]);
   });
 
+  it("superado solo cuenta lo registrado, no las consultas", () => {
+    const limitador = crearLimitador({ maximo: 2, ventanaMs: 1000 });
+    for (let i = 0; i < 5; i++) expect(limitador.superado("a", i)).toBe(false);
+    limitador.registrar("a", 10);
+    limitador.registrar("a", 20);
+    expect(limitador.superado("a", 30)).toBe(true);
+    expect(limitador.superado("a", 1011)).toBe(false);
+  });
+
   it("cada cliente tiene su propia cuenta", () => {
     const limitador = crearLimitador({ maximo: 1, ventanaMs: 1000 });
     expect(limitador.intentar("a", 0)).toBe(true);

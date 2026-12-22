@@ -1,5 +1,7 @@
 export interface Limitador {
   readonly intentar: (clave: string, ahoraMs: number) => boolean;
+  readonly superado: (clave: string, ahoraMs: number) => boolean;
+  readonly registrar: (clave: string, ahoraMs: number) => void;
   readonly reiniciar: () => void;
 }
 
@@ -25,18 +27,28 @@ export function crearLimitador(configuracion: { readonly maximo: number; readonl
     }
   }
 
+  function vigentesDe(clave: string, ahoraMs: number): number[] {
+    if (intentos.size > clavesParaLimpiar) {
+      limpiar(ahoraMs);
+    }
+    return (intentos.get(clave) ?? []).filter((instante) => instante > ahoraMs - configuracion.ventanaMs);
+  }
+
   return {
     intentar(clave, ahoraMs) {
-      if (intentos.size > clavesParaLimpiar) {
-        limpiar(ahoraMs);
-      }
-      const vigentes = (intentos.get(clave) ?? []).filter((instante) => instante > ahoraMs - configuracion.ventanaMs);
+      const vigentes = vigentesDe(clave, ahoraMs);
       if (vigentes.length >= configuracion.maximo) {
         intentos.set(clave, vigentes);
         return false;
       }
       intentos.set(clave, [...vigentes, ahoraMs]);
       return true;
+    },
+    superado(clave, ahoraMs) {
+      return vigentesDe(clave, ahoraMs).length >= configuracion.maximo;
+    },
+    registrar(clave, ahoraMs) {
+      intentos.set(clave, [...vigentesDe(clave, ahoraMs), ahoraMs]);
     },
     reiniciar() {
       intentos.clear();

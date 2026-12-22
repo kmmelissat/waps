@@ -6,6 +6,7 @@ import { contactosDelComercio, marcaDelComercio } from "@/servidor/acciones/pane
 import { quienSoy } from "@/servidor/acciones/sesion";
 import { BotonSalir } from "../../boton-salir";
 import { paleta } from "../paleta";
+import { AsistenteDelPanel } from "./asistente-del-panel";
 import { fuenteDelPanel } from "./fuente-del-panel";
 import { InsigniaDemoDelPanel, LogoDelPanel } from "./logo-del-panel";
 
@@ -127,6 +128,7 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
           </Link>
         ))}
       </nav>
+      {rolActual === "dueno" && activo !== "agente" && activo !== "cuenta" ? <AsistenteDelPanel seccion={activo} /> : null}
     </div>
   );
 }

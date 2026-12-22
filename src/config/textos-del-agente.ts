@@ -17,14 +17,16 @@ export const textosDeLaPantallaDelAgente = {
   volver: "Volver",
   confirmarTitulo: "¿Aprobar esta propuesta?",
   repetida: "Ya estaba decidida: no se hizo nada de nuevo.",
-  revisarAhora: "Revisar ahora",
-  revisando: "Revisando…",
-  revisionFallo: "La revisión no se pudo completar. Intenta de nuevo.",
-  revisionSinCambios: "Revisé todo y no hay propuestas nuevas.",
-  asistenteDesconectado: "El asistente no está conectado, así que no puede responder preguntas. La revisión y las propuestas sí funcionan.",
+  revisarAhora: "Buscar propuestas nuevas",
+  revisando: "Buscando…",
+  revisionFallo: "No se pudo completar la búsqueda. Intenta de nuevo.",
+  revisionSinCambios: "No hay propuestas nuevas.",
+  asistenteDesconectado: "El asistente no está conectado, así que no puede responder preguntas. Las propuestas sí funcionan.",
   chatTitulo: "Pregunta al agente",
   chatAyuda: "Solo consulta existencias, pedidos atrasados, descuadres y propuestas. No cambia nada.",
-  chatVacio: "Por ejemplo: ¿qué debo reponer primero? ¿Qué pedidos llevan más tiempo sin avanzar?",
+  chatVacio: "Prueba con una de estas preguntas:",
+  abrirAsistente: "Preguntar al agente",
+  cerrarAsistente: "Cerrar",
   chatEtiqueta: "Tu pregunta",
   chatEnviar: "Enviar",
   chatPensando: "Pensando…",
@@ -36,12 +38,13 @@ export function textoDeRevision(datos: { readonly guardadas: number; readonly re
   if (datos.guardadas === 0) {
     return textosDeLaPantallaDelAgente.revisionSinCambios;
   }
-  return datos.guardadas === 1 ? "Revisé todo y hay 1 propuesta nueva." : `Revisé todo y hay ${datos.guardadas} propuestas nuevas.`;
+  return datos.guardadas === 1 ? "Hay 1 propuesta nueva." : `Hay ${datos.guardadas} propuestas nuevas.`;
 }
 
 export const textosDeRechazoDeLaRevision: Readonly<Record<string, string>> = {
   demasiadas_solicitudes: "Pediste muchas revisiones seguidas. Espera unos minutos e intenta de nuevo.",
-  revision_en_curso: "Ya hay una revisión en curso. Espera a que termine y vuelve a mirar las propuestas.",
+  revision_en_curso: "Ya hay una búsqueda en curso. Espera a que termine y vuelve a mirar las propuestas.",
+  revision_fallida: "No se pudo completar la búsqueda. Intenta de nuevo.",
 };
 
 export const textosDeRechazoDelChat: Readonly<Record<string, string>> = {
@@ -49,6 +52,9 @@ export const textosDeRechazoDelChat: Readonly<Record<string, string>> = {
   sin_modelo: "El asistente no está conectado: no hay un modelo de IA configurado para este comercio.",
   demasiadas_solicitudes: "Hiciste muchas consultas seguidas. Espera unos minutos e intenta de nuevo.",
   sin_precio: "El modelo configurado no tiene precio, así que no se usa.",
+  fallo_del_modelo: "El servicio de IA no respondió. Puede ser que el modelo configurado ya no exista o que la clave no sirva. Avisa a quien administra la app.",
+  fallo_del_presupuesto: "No se pudo comprobar el tope de gasto del chat. Intenta de nuevo en un momento.",
+  fallo_de_herramienta: "No se pudieron leer los datos para responder. Intenta de nuevo.",
   sin_presupuesto: "Se alcanzó el tope de gasto del chat por hoy.",
   plazo_agotado: "La respuesta tardó demasiado. Intenta con una pregunta más corta.",
   tope_de_pasos: "La pregunta necesitó demasiados pasos. Intenta con una más concreta.",

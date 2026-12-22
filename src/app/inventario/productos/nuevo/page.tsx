@@ -17,7 +17,7 @@ export default async function PaginaDeProductoNuevo() {
   return (
     <PanelShell activo="inventario">
       <TituloDePagina titulo={textos.tituloDeNuevo} texto={textos.textoDeNuevo}>
-        <Link href="/inventario/productos" className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
+        <Link href="/inventario" className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
           {textos.volver}
         </Link>
       </TituloDePagina>

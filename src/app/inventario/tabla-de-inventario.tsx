@@ -1,9 +1,11 @@
 "use client";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Pencil, Search } from "lucide-react";
 import { useState } from "react";
+import { centavos, formatearUsd } from "@/dominio/dinero";
 import { MiniaturaDeProducto, Tarjeta } from "../_componentes/panel/piezas";
 import { paleta } from "../_componentes/paleta";
 import { MoverExistencias } from "./mover-existencias";
+import { PanelDelProducto, type PestanaDelProducto } from "./panel-del-producto";
 
 interface Sucursal {
   readonly id: string;
@@ -35,13 +37,40 @@ interface Datos {
   readonly productos: readonly Producto[];
 }
 
+interface Ficha {
+  readonly id: string;
+  readonly sku: string;
+  readonly precioCentavos: number;
+  readonly activo: boolean;
+}
+
 type Nivel = "cero" | "poco" | "normal";
 
 const filtrosDeNivel = [
-  { clave: "todo", etiqueta: "Todo" },
+  { clave: "todo", etiqueta: "Todas las existencias" },
   { clave: "poco", etiqueta: "Por agotarse" },
   { clave: "cero", etiqueta: "Agotados" },
 ] as const;
+
+const selector = "h-12 w-full appearance-none rounded-xl border border-border bg-white pr-10 pl-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+function Selector({ etiqueta, valor, alCambiar, children }: { readonly etiqueta: string; readonly valor: string; readonly alCambiar: (valor: string) => void; readonly children: React.ReactNode }) {
+  return (
+    <label className="relative block">
+      <span className="sr-only">{etiqueta}</span>
+      <select
+        value={valor}
+        onChange={(evento) => {
+          alCambiar(evento.target.value);
+        }}
+        className={selector}
+      >
+        {children}
+      </select>
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+    </label>
+  );
+}
 
 function nivelDe(disponible: number, umbral: number): Nivel {
   return disponible === 0 ? "cero" : disponible <= umbral ? "poco" : "normal";
@@ -60,7 +89,31 @@ function Aviso({ nivel }: { readonly nivel: Nivel }) {
   );
 }
 
-export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
+function BotonEditar({ ficha, nombre, alAbrir }: { readonly ficha: Ficha | undefined; readonly nombre: string; readonly alAbrir: (id: string, pestana: PestanaDelProducto) => void }) {
+  if (ficha === undefined) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        alAbrir(ficha.id, "editar");
+      }}
+      className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-white"
+    >
+      <Pencil aria-hidden="true" className="size-4" />
+      <span className="sr-only">Editar {nombre}</span>
+    </button>
+  );
+}
+
+export function TablaDeInventario({ datos, fichas, esDueno }: { readonly datos: Datos; readonly fichas: readonly Ficha[]; readonly esDueno: boolean }) {
+  const fichaDe = (sku: string) => fichas.find((f) => f.sku === sku);
+  const [panel, setPanel] = useState<{ readonly id: string; readonly pestana: PestanaDelProducto } | null>(null);
+  const abrirPanel = (id: string, pestana: PestanaDelProducto) => {
+    setPanel({ id, pestana });
+  };
+  const productoDelPanel = panel === null ? undefined : datos.productos.find((p) => fichaDe(p.sku)?.id === panel.id);
   const unaSola = datos.sucursales.length === 1 ? datos.sucursales[0] : undefined;
   const [sucursalId, setSucursalId] = useState(unaSola?.id ?? "todas");
   const [busqueda, setBusqueda] = useState("");
@@ -91,36 +144,11 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
   const alternar = (sku: string) => {
     setAbiertos((actuales) => (actuales.includes(sku) ? actuales.filter((s) => s !== sku) : [...actuales, sku]));
   };
-  const chip = "min-h-11 rounded-xl border border-border bg-white px-4 text-sm font-semibold transition-colors aria-pressed:bg-foreground aria-pressed:text-background";
-
   return (
     <div>
       <MoverExistencias productos={datos.productos} sucursales={datos.sucursales} destinos={datos.destinos} />
-      <div className="mt-5 grid gap-3 lg:grid-cols-[260px_340px] lg:items-center">
-        {unaSola === undefined ? (
-          <label className="relative block">
-            <span className="sr-only">Sucursal</span>
-            <select
-              value={sucursalId}
-              onChange={(evento) => {
-                setSucursalId(evento.target.value);
-                setAbiertos([]);
-              }}
-              className="h-12 w-full appearance-none rounded-xl border border-border bg-white pr-11 pl-5 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <option value="todas">Todas las sucursales</option>
-              {datos.sucursales.map((sucursal) => (
-                <option key={sucursal.id} value={sucursal.id}>
-                  {sucursal.nombre}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" />
-          </label>
-        ) : (
-          <p className="flex h-12 items-center rounded-xl border border-border bg-white px-5 text-sm font-semibold">{unaSola.nombre}</p>
-        )}
-        <label className="relative block">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_200px_200px]">
+        <label className="relative block sm:col-span-2 lg:col-span-1">
           <span className="sr-only">Buscar producto o SKU</span>
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -133,36 +161,46 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
             className="h-12 w-full rounded-xl border border-border bg-white pr-4 pl-12 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
         </label>
-      </div>
-      <div role="group" aria-label="Estado de existencias" className="mt-3 flex flex-wrap gap-2">
-        {filtrosDeNivel.map((filtro) => (
-          <button
-            key={filtro.clave}
-            type="button"
-            aria-pressed={nivel === filtro.clave}
-            onClick={() => {
-              setNivel(filtro.clave);
+        {unaSola === undefined ? (
+          <Selector
+            etiqueta="Sucursal"
+            valor={sucursalId}
+            alCambiar={(valor) => {
+              setSucursalId(valor);
+              setAbiertos([]);
             }}
-            className={chip}
           >
-            {filtro.etiqueta}
-          </button>
-        ))}
-      </div>
-      <div role="group" aria-label="Categoría" className="mt-2 flex flex-wrap gap-2">
-        {["todas", ...categorias].map((clave) => (
-          <button
-            key={clave}
-            type="button"
-            aria-pressed={categoria === clave}
-            onClick={() => {
-              setCategoria(clave);
-            }}
-            className={chip}
-          >
-            {clave === "todas" ? "Todas las categorías" : clave}
-          </button>
-        ))}
+            <option value="todas">Todas las sucursales</option>
+            {datos.sucursales.map((sucursal) => (
+              <option key={sucursal.id} value={sucursal.id}>
+                {sucursal.nombre}
+              </option>
+            ))}
+          </Selector>
+        ) : (
+          <p className="flex h-12 items-center rounded-xl border border-border bg-white px-4 text-sm font-semibold">{unaSola.nombre}</p>
+        )}
+        <Selector etiqueta="Categoría" valor={categoria} alCambiar={setCategoria}>
+          <option value="todas">Todas las categorías</option>
+          {categorias.map((clave) => (
+            <option key={clave} value={clave}>
+              {clave}
+            </option>
+          ))}
+        </Selector>
+        <Selector
+          etiqueta="Existencias"
+          valor={nivel}
+          alCambiar={(valor) => {
+            setNivel(filtrosDeNivel.find((f) => f.clave === valor)?.clave ?? "todo");
+          }}
+        >
+          {filtrosDeNivel.map((filtro) => (
+            <option key={filtro.clave} value={filtro.clave}>
+              {filtro.etiqueta}
+            </option>
+          ))}
+        </Selector>
       </div>
       <p className="mt-5 mb-3 text-sm text-muted-foreground" aria-live="polite">
         {visibles.length} {visibles.length === 1 ? "producto" : "productos"}
@@ -205,6 +243,16 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
                   <th scope="col" className="px-4 py-3 text-right font-semibold">
                     {sucursalElegida === undefined ? "Total" : "Disponible"}
                   </th>
+                  {esDueno ? (
+                    <>
+                      <th scope="col" className="px-3 py-3 text-right font-semibold">
+                        Precio
+                      </th>
+                      <th scope="col" className="px-3 py-3 text-right font-semibold">
+                        <span className="sr-only">Editar</span>
+                      </th>
+                    </>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -217,7 +265,19 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
                         <div className="flex items-center gap-3">
                           <MiniaturaDeProducto foto={producto.foto} icono={datos.iconos[producto.categoria]} nombre={producto.nombre} />
                           <div>
-                            <b className="block text-sm font-semibold">{producto.nombre}</b>
+                            {fichaDe(producto.sku) === undefined ? (
+                              <b className="block text-sm font-semibold">{producto.nombre}</b>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  abrirPanel(fichaDe(producto.sku)?.id ?? "", "resumen");
+                                }}
+                                className="block min-h-6 text-left text-sm font-semibold underline-offset-4 hover:underline"
+                              >
+                                {producto.nombre}
+                              </button>
+                            )}
                             <small className="text-xs text-muted-foreground">
                               {producto.sku} · {producto.categoria}
                             </small>
@@ -243,6 +303,16 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
                         </>
                       )}
                       <td className="px-4 py-3.5 text-right text-lg font-bold tabular-nums">{disponible}</td>
+                      {esDueno ? (
+                        <>
+                          <td className="px-3 py-3.5 text-right text-sm font-semibold tabular-nums">
+                            {fichaDe(producto.sku) === undefined ? "" : formatearUsd(centavos(fichaDe(producto.sku)?.precioCentavos ?? 0))}
+                          </td>
+                          <td className="px-3 py-3.5 text-right">
+                            <BotonEditar ficha={fichaDe(producto.sku)} nombre={producto.nombre} alAbrir={abrirPanel} />
+                          </td>
+                        </>
+                      ) : null}
                     </tr>
                   );
                 })}
@@ -300,6 +370,23 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
                     ) : (
                       <div className="flex min-h-16 items-center gap-3 p-4">{cabecera}</div>
                     )}
+                    {esDueno && fichaDe(producto.sku) !== undefined ? (
+                      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2">
+                        <span className="text-sm font-semibold tabular-nums">{formatearUsd(centavos(fichaDe(producto.sku)?.precioCentavos ?? 0))}</span>
+                        <span className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              abrirPanel(fichaDe(producto.sku)?.id ?? "", "resumen");
+                            }}
+                            className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 text-sm font-semibold"
+                          >
+                            Ver detalle<span className="sr-only"> de {producto.nombre}</span>
+                          </button>
+                          <BotonEditar ficha={fichaDe(producto.sku)} nombre={producto.nombre} alAbrir={abrirPanel} />
+                        </span>
+                      </div>
+                    ) : null}
                   </Tarjeta>
                 </li>
               );
@@ -307,6 +394,23 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
           </ul>
         </>
       )}
+      {panel !== null && productoDelPanel !== undefined ? (
+        <PanelDelProducto
+          key={panel.id}
+          productoId={panel.id}
+          nombre={productoDelPanel.nombre}
+          sku={productoDelPanel.sku}
+          categoria={productoDelPanel.categoria}
+          foto={productoDelPanel.foto}
+          icono={datos.iconos[productoDelPanel.categoria]}
+          disponible={productoDelPanel.disponible}
+          pestanaInicial={panel.pestana}
+          refresco={datos}
+          alCerrar={() => {
+            setPanel(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

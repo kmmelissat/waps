@@ -6,6 +6,7 @@ import type { EntradaDelAgente } from "@/dominio/agente/detectores";
 import { responderAlDueno, type FuentesDeLectura } from "@/servidor/agente/chat";
 import { largoMaximoDeTextoLibre } from "@/servidor/agente/herramientas-de-lectura";
 import { crearClienteFalso } from "@/servidor/agente/modelo/falso";
+import type { MotivoSinRespuesta } from "@/servidor/agente/modelo/conversar";
 import type { RespuestaDelModelo } from "@/servidor/agente/modelo/interfaz";
 
 const precio = { entrada: 1, entradaEnCache: 0.1, salida: 5 };
@@ -112,6 +113,26 @@ describe("avisar que el asistente no está conectado", () => {
   it("los dos motivos de falta de conexión lo dicen igual de claro", () => {
     expect(textosDeRechazoDelChat.sin_cliente).toMatch(/asistente no está conectado/i);
     expect(textosDeRechazoDelChat.sin_modelo).toMatch(/asistente no está conectado/i);
+  });
+
+  it("todo motivo por el que el modelo no responde tiene su propio texto", () => {
+    const motivos = {
+      sin_cliente: true,
+      sin_modelo: true,
+      sin_precio: true,
+      sin_presupuesto: true,
+      fallo_del_presupuesto: true,
+      plazo_agotado: true,
+      tope_de_pasos: true,
+      tope_de_herramientas: true,
+      respuesta_cortada: true,
+      respuesta_demasiado_larga: true,
+      fallo_del_modelo: true,
+      fallo_de_herramienta: true,
+    } satisfies Record<MotivoSinRespuesta, true>;
+    for (const motivo of Object.keys(motivos)) {
+      expect(textosDeRechazoDelChat[motivo], motivo).toBeDefined();
+    }
   });
 
   it("hay un texto para el límite de frecuencia y para la revisión en curso", () => {

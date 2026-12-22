@@ -155,4 +155,8 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
   estadosDeEntrega,
   reservas: { horasParaPagar: 48 },
   reorden: { diasEntregaProveedorPorDefecto: 7, reservaPorDefecto: 2, diasDeVentana: 28, diasDeCobertura: 14 },
+  agente: {
+    modelo: "gpt-5.4-nano",
+    precios: { "gpt-5.4-nano": { entrada: 0.2, entradaEnCache: 0.02, salida: 1.25 } },
+  },
 });

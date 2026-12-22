@@ -86,7 +86,7 @@ export function FormularioDeProducto({ categorias, proveedores, inicial }: Props
       const resultado = editando ? await editarProducto({ ...comun, id: inicial.id }) : await crearProducto({ ...comun, categoriaId });
       if (resultado.ok) {
         setAviso(editando ? textos.guardado : textos.creado);
-        router.push("/inventario/productos");
+        router.push("/inventario");
         router.refresh();
         return;
       }

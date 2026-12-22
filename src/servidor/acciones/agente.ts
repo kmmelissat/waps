@@ -111,6 +111,17 @@ export const listarPropuestas = definirAccion({
   },
 });
 
+/** Agente · Saber si el asistente puede responder preguntas, solo para el dueño */
+export const estadoDelAsistente = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({}),
+  async ejecutar({ db }) {
+    const agente = await configuracionDelAgenteDelComercio(db);
+    return { ok: true, datos: { conectado: agente.modelo !== undefined && crearClienteSegunEntorno(leerEntorno(), agente) !== null } };
+  },
+});
+
 /** Agente · Aprobar una propuesta y ejecutarla en la misma transacción, solo el dueño */
 export const aprobarPropuesta = definirAccion({
   roles: ["dueno"],

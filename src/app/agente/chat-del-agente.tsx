@@ -13,7 +13,13 @@ interface Turno {
 
 const largoMaximo = 2000;
 
-export function ChatDelAgente({ conectado }: { readonly conectado: boolean }) {
+interface PropiedadesDelChat {
+  readonly conectado: boolean;
+  readonly sugerencias: readonly string[];
+  readonly enPanel?: boolean;
+}
+
+export function ChatDelAgente({ conectado, sugerencias, enPanel = false }: PropiedadesDelChat) {
   const [turnos, setTurnos] = useState<readonly Turno[]>([]);
   const [pregunta, setPregunta] = useState("");
   const [enCurso, iniciar] = useTransition();
@@ -25,7 +31,11 @@ export function ChatDelAgente({ conectado }: { readonly conectado: boolean }) {
 
   function enviar(evento: React.SyntheticEvent) {
     evento.preventDefault();
-    const texto = pregunta.trim();
+    preguntar(pregunta);
+  }
+
+  function preguntar(contenido: string) {
+    const texto = contenido.trim();
     if (texto === "" || enCurso || !conectado) return;
     const historial = turnos.filter((turno) => turno.error !== true).map(({ rol, texto: contenido }) => ({ rol, texto: contenido }));
     setTurnos([...turnos, { rol: "usuario", texto }]);
@@ -41,20 +51,34 @@ export function ChatDelAgente({ conectado }: { readonly conectado: boolean }) {
     });
   }
 
-  return (
-    <section aria-labelledby="titulo-chat">
-      <h2 id="titulo-chat" className="text-xl font-bold tracking-tight">
-        {textos.chatTitulo}
-      </h2>
-      <Tarjeta className="mt-4 flex flex-col gap-4">
+  const cuerpo = (
+    <>
         <p className="text-sm text-muted-foreground">{textos.chatAyuda}</p>
         {conectado ? null : (
           <p role="status" className="rounded-xl bg-muted p-3 text-sm font-medium">
             {textos.asistenteDesconectado}
           </p>
         )}
-        <div className="flex max-h-[28rem] min-h-40 flex-col gap-3 overflow-y-auto" aria-live="polite">
-          {turnos.length === 0 ? <p className="text-sm text-muted-foreground">{textos.chatVacio}</p> : null}
+        <div className={`flex min-h-40 flex-col gap-3 overflow-y-auto ${enPanel ? "flex-1" : "max-h-[28rem]"}`} aria-live="polite">
+          {turnos.length === 0 ? (
+            <div className="grid gap-2">
+              <p className="text-sm text-muted-foreground">{textos.chatVacio}</p>
+              <ul className="grid gap-2">
+                {sugerencias.map((sugerencia) => (
+                  <li key={sugerencia}>
+                    <button
+                      type="button"
+                      disabled={!conectado || enCurso}
+                      onClick={() => { preguntar(sugerencia); }}
+                      className="min-h-11 w-full rounded-xl border border-border bg-background px-4 py-2 text-left text-sm transition-colors hover:bg-muted disabled:opacity-50"
+                    >
+                      {sugerencia}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {turnos.map((turno, indice) => (
             <div
               key={indice}
@@ -89,7 +113,18 @@ export function ChatDelAgente({ conectado }: { readonly conectado: boolean }) {
             {textos.chatEnviar}
           </Button>
         </form>
-      </Tarjeta>
+    </>
+  );
+
+  if (enPanel) {
+    return <div className="flex min-h-0 flex-1 flex-col gap-4">{cuerpo}</div>;
+  }
+  return (
+    <section aria-labelledby="titulo-chat">
+      <h2 id="titulo-chat" className="text-xl font-bold tracking-tight">
+        {textos.chatTitulo}
+      </h2>
+      <Tarjeta className="mt-4 flex flex-col gap-4">{cuerpo}</Tarjeta>
     </section>
   );
 }

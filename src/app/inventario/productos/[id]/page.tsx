@@ -22,7 +22,7 @@ export default async function PaginaDeEditarProducto({ params }: { readonly para
   return (
     <PanelShell activo="inventario">
       <TituloDePagina titulo={textos.tituloDeEditar} texto={textos.textoDeEditar}>
-        <Link href="/inventario/productos" className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
+        <Link href="/inventario" className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
           {textos.volver}
         </Link>
       </TituloDePagina>

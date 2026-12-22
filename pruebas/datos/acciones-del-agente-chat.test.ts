@@ -71,6 +71,25 @@ describe("chat y revisión manual del agente", () => {
     expect(await preguntarAlAgente({ pregunta: "hola", historial: [] })).toEqual({ ok: false, error: "rechazado", detalle: "sin_modelo" });
   });
 
+  it("el estado del asistente refleja si hay cliente y modelo, y solo lo ve el dueño", async () => {
+    const { estadoDelAsistente } = await import("@/servidor/acciones/agente");
+    como("dueno");
+    estado.cliente = null;
+    expect(await estadoDelAsistente({})).toEqual({ ok: true, datos: { conectado: false } });
+    estado.cliente = crearClienteFalso([]);
+    expect(await estadoDelAsistente({})).toEqual({ ok: true, datos: { conectado: true } });
+    await guardarComercio(false);
+    expect(await estadoDelAsistente({})).toEqual({ ok: true, datos: { conectado: false } });
+    como("sucursal");
+    expect((await estadoDelAsistente({})).ok).toBe(false);
+  });
+
+  it("la configuración de la demo trae un modelo con precio para que el asistente conecte", () => {
+    const { modelo, precios } = configuracionTiendaCelulares.agente;
+    expect(modelo).toBeDefined();
+    expect(precios[modelo ?? ""]).toBeDefined();
+  });
+
   it("una pregunta mal formada no llega al modelo", async () => {
     como("dueno");
     const cliente = crearClienteFalso([texto("no debería")]);

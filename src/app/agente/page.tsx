@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { sugerenciasPorSeccion } from "@/config/sugerencias-del-agente";
 import { textosDeLaPantallaDelAgente as textos } from "@/config/textos-del-agente";
 import { listarPropuestas } from "@/servidor/acciones/agente";
 import { PanelShell } from "../_componentes/panel/panel-shell";
@@ -62,7 +63,7 @@ export default async function PaginaDelAgente() {
           </section>
           </div>
           <div className="lg:sticky lg:top-6">
-            <ChatDelAgente conectado={lista.datos.asistenteConectado} />
+            <ChatDelAgente conectado={lista.datos.asistenteConectado} sugerencias={sugerenciasPorSeccion.agente} />
           </div>
         </div>
       )}

@@ -6,7 +6,6 @@ import { TituloDePagina } from "./_componentes/panel/piezas";
 import { PedidosRecientes } from "./_componentes/panel/resumen/pedidos-recientes";
 import { PorReponer } from "./_componentes/panel/resumen/por-reponer";
 import { QueHacerHoy } from "./_componentes/panel/resumen/que-hacer-hoy";
-import { UnidadesPorSucursal } from "./_componentes/panel/resumen/unidades-por-sucursal";
 import { VentasDelMes } from "./_componentes/panel/resumen/ventas-del-mes";
 
 export const dynamic = "force-dynamic";
@@ -49,9 +48,6 @@ export default async function PaginaDeResumen() {
           </div>
           <div className="order-3 lg:order-none">
             <PorReponer productos={r.porReponer} />
-          </div>
-          <div className="order-5 lg:order-none">
-            <UnidadesPorSucursal sucursales={r.porSucursal} />
           </div>
         </div>
       </div>

@@ -34,7 +34,7 @@ describe("resumen de ventas", () => {
   });
 });
 
-const fila = (sku: string, sucursalId: string, disponible: number, reservada = 0) => ({ sku, producto: `Producto ${sku}`, categoria: "Celulares", sucursalId, disponible, reservada });
+const fila = (sku: string, sucursalId: string, disponible: number, reservada = 0) => ({ productoId: `id-${sku}`, sku, producto: `Producto ${sku}`, categoria: "Celulares", sucursalId, disponible, reservada });
 
 describe("existencias del panel", () => {
   const productos = agruparExistencias([fila("A", "s1", 3, 1), fila("A", "s2", 2), fila("B", "s1", 0), fila("B", "s2", 0), fila("C", "s1", 1), fila("C", "s2", 0)]);

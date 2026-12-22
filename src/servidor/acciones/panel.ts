@@ -302,11 +302,12 @@ export const inventarioPorProducto = definirAccion({
   entrada: z.object({}),
   async ejecutar({ usuario, db }) {
     const alcance = usuario.rol === "dueno" ? "todas" : usuario.sucursalesIds;
-    const [existencias, sucursales] = await Promise.all([consultarExistencias(db, alcance, new Date()), listarSucursales(db, alcance)]);
+    const [existencias, sucursales, todas] = await Promise.all([consultarExistencias(db, alcance, new Date()), listarSucursales(db, alcance), listarSucursales(db, "todas")]);
     const ajustes = await ajustesDelPanelDelComercio(db);
     return {
       ok: true,
       datos: {
+        destinos: todas.map((sucursal) => ({ id: sucursal.id, nombre: sucursal.nombre })),
         umbral: ajustes.umbralPorAgotarse,
         iconos: ajustes.iconosDeCategoria,
         sucursales: sucursales.map((sucursal) => ({ id: sucursal.id, nombre: sucursal.nombre, corto: sucursal.codigo.slice(0, 3).toUpperCase() })),

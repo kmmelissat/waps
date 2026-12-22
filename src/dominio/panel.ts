@@ -1,4 +1,5 @@
 export interface ExistenciaPlana {
+  readonly productoId: string;
   readonly sku: string;
   readonly producto: string;
   readonly categoria: string;
@@ -8,6 +9,7 @@ export interface ExistenciaPlana {
 }
 
 export interface ProductoAgrupado {
+  readonly productoId: string;
   readonly sku: string;
   readonly nombre: string;
   readonly categoria: string;
@@ -37,6 +39,7 @@ export function agruparExistencias(filas: readonly ExistenciaPlana[]): ProductoA
       throw new RangeError("Un producto sin filas");
     }
     return {
+      productoId: primera.productoId,
       sku: primera.sku,
       nombre: primera.producto,
       categoria: primera.categoria,

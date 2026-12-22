@@ -3,6 +3,7 @@ import { ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
 import { IconoDeCategoria, Tarjeta } from "../_componentes/panel/piezas";
 import { paleta } from "../_componentes/paleta";
+import { MoverExistencias } from "./mover-existencias";
 
 interface Sucursal {
   readonly id: string;
@@ -16,6 +17,7 @@ interface Existencia {
 }
 
 interface Producto {
+  readonly productoId: string;
   readonly sku: string;
   readonly nombre: string;
   readonly categoria: string;
@@ -28,6 +30,7 @@ interface Datos {
   readonly umbral: number;
   readonly iconos: Readonly<Record<string, string>>;
   readonly sucursales: readonly Sucursal[];
+  readonly destinos: readonly { readonly id: string; readonly nombre: string }[];
   readonly productos: readonly Producto[];
 }
 
@@ -91,7 +94,8 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
 
   return (
     <div>
-      <div className="mt-7 grid gap-3 lg:grid-cols-[260px_340px] lg:items-center">
+      <MoverExistencias productos={datos.productos} sucursales={datos.sucursales} destinos={datos.destinos} />
+      <div className="mt-5 grid gap-3 lg:grid-cols-[260px_340px] lg:items-center">
         {unaSola === undefined ? (
           <label className="relative block">
             <span className="sr-only">Sucursal</span>

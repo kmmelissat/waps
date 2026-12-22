@@ -50,6 +50,13 @@
       "when": 1797917627510,
       "tag": "0006_entrega_referencia",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797918693538,
+      "tag": "0007_easy_squirrel_girl",
+      "breakpoints": true
     }
   ]
 }

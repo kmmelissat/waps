@@ -49,6 +49,8 @@ describe("ajustarExistencia", () => {
     como("dueno");
     expect(await ajustarExistencia(ajuste(e.centroId))).toEqual({ ok: true, datos: null });
     expect(await cantidadEn(e.centroId)).toBe(8);
+    const [movimiento] = await db.select().from(movimientoInventario).where(eq(movimientoInventario.tipo, "ajuste"));
+    expect(movimiento?.usuarioId).toBe(e.usuarioId);
   });
 
   it("la sucursal ajusta solo en la suya", async () => {
@@ -85,6 +87,7 @@ describe("trasladarExistencia", () => {
     const deTraslado = movimientos.filter((m) => m.tipo.startsWith("traslado"));
     expect(deTraslado).toHaveLength(2);
     expect(deTraslado[0]?.trasladoId).toBe(deTraslado[1]?.trasladoId);
+    expect(deTraslado.every((m) => m.usuarioId === e.usuarioId)).toBe(true);
   });
 
   it("la sucursal saca solo de la suya, pero puede enviar a otra", async () => {

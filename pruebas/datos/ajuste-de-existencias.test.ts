@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { ajustarPorCantidad } from "@/datos/inventario/ajustar";
 import { conciliar } from "@/datos/inventario/conciliar";
-import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
+import { registrarEntradaPorCantidad, trasladarPorCantidad } from "@/datos/inventario/por-cantidad";
 import { existencia, movimientoInventario } from "@/datos/esquema";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { conectarBasePrueba, crearEscenario, limpiarBase, type Escenario } from "../ayudas/base";
@@ -43,6 +43,20 @@ describe("ajuste de existencias por cantidad", () => {
     const [movimiento] = await db.select().from(movimientoInventario).where(eq(movimientoInventario.tipo, "ajuste"));
     expect(movimiento?.cantidad).toBe(4);
     expect(await conciliar(db)).toEqual([]);
+  });
+
+  it("guarda quién hizo el ajuste y el traslado", async () => {
+    expect(await ajustarPorCantidad(db, { productoId: e.accesorioId, sucursalId: e.centroId, cantidadNueva: 8, motivo: "Conteo", usuarioId: e.usuarioId })).toEqual({ ok: true });
+    expect(await trasladarPorCantidad(db, { productoId: e.accesorioId, origenId: e.centroId, destinoId: e.norteId, cantidad: cantidadPositiva(2), usuarioId: e.usuarioId })).toEqual({ ok: true });
+    const movimientos = await db.select().from(movimientoInventario).where(inArray(movimientoInventario.tipo, ["ajuste", "traslado_salida", "traslado_entrada"]));
+    expect(movimientos).toHaveLength(3);
+    expect(movimientos.every((m) => m.usuarioId === e.usuarioId)).toBe(true);
+  });
+
+  it("sin usuario el movimiento queda sin autor", async () => {
+    await ajustar(7, "Sin sesión");
+    const [movimiento] = await db.select().from(movimientoInventario).where(eq(movimientoInventario.tipo, "ajuste"));
+    expect(movimiento?.usuarioId).toBeNull();
   });
 
   it("exige motivo y no deja nada si falta", async () => {

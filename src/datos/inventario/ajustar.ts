@@ -8,6 +8,7 @@ export interface DatosDeAjuste {
   readonly sucursalId: string;
   readonly cantidadNueva: number;
   readonly motivo: string;
+  readonly usuarioId?: string;
 }
 
 /** Inventario · Ajustar la existencia de un producto por cantidad con su motivo */
@@ -56,6 +57,7 @@ export async function ajustarPorCantidad(ejecutor: Ejecutor, ajuste: DatosDeAjus
       sucursalId: ajuste.sucursalId,
       cantidad: ajuste.cantidadNueva - actual.cantidad,
       motivo,
+      usuarioId: ajuste.usuarioId ?? null,
     });
     return { ok: true } as const;
   });

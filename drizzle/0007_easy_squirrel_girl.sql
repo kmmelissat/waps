@@ -1,0 +1,2 @@
+ALTER TABLE "movimiento_inventario" ADD COLUMN "usuario_id" uuid;--> statement-breakpoint
+ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_usuario_id_usuario_id_fk" FOREIGN KEY ("usuario_id") REFERENCES "public"."usuario"("id") ON DELETE no action ON UPDATE no action;

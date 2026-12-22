@@ -28,6 +28,7 @@ export interface DatosDeTraslado {
   readonly origenId: string;
   readonly destinoId: string;
   readonly cantidad: CantidadPositiva;
+  readonly usuarioId?: string;
 }
 
 async function sumarExistencia(tx: Transaccion, productoId: string, sucursalId: string, cantidad: CantidadPositiva) {
@@ -182,6 +183,7 @@ export async function trasladarPorCantidad(
         sucursalId: traslado.origenId,
         cantidad: -Number(traslado.cantidad),
         trasladoId,
+        usuarioId: traslado.usuarioId ?? null,
       },
       {
         tipo: "traslado_entrada",
@@ -189,6 +191,7 @@ export async function trasladarPorCantidad(
         sucursalId: traslado.destinoId,
         cantidad: traslado.cantidad,
         trasladoId,
+        usuarioId: traslado.usuarioId ?? null,
       },
     ]);
     return { ok: true } as const;

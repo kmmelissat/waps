@@ -25,8 +25,8 @@ export const ajustarExistencia = definirAccion({
   roles: ["dueno", "sucursal"],
   sucursales: (entrada) => [entrada.sucursalId],
   entrada: entradaDeAjuste,
-  async ejecutar({ entrada, db }) {
-    const resultado = await ajustarPorCantidad(db, entrada);
+  async ejecutar({ usuario, entrada, db }) {
+    const resultado = await ajustarPorCantidad(db, { ...entrada, usuarioId: usuario.id });
     return resultado.ok ? { ok: true, datos: null } : { ok: false, error: "rechazado", detalle: resultado.motivo };
   },
 });
@@ -36,8 +36,8 @@ export const trasladarExistencia = definirAccion({
   roles: ["dueno", "sucursal"],
   sucursales: (entrada) => [entrada.origenId],
   entrada: entradaDeTraslado,
-  async ejecutar({ entrada, db }) {
-    const resultado = await trasladarPorCantidad(db, { ...entrada, cantidad: cantidadPositiva(entrada.cantidad) });
+  async ejecutar({ usuario, entrada, db }) {
+    const resultado = await trasladarPorCantidad(db, { ...entrada, cantidad: cantidadPositiva(entrada.cantidad), usuarioId: usuario.id });
     return resultado.ok ? { ok: true, datos: null } : { ok: false, error: "rechazado", detalle: resultado.motivo };
   },
 });

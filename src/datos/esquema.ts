@@ -228,6 +228,7 @@ export const movimientoInventario = pgTable(
     trasladoId: uuid("traslado_id"),
     cargaId: uuid("carga_id").references(() => cargaInicial.id),
     motivo: text("motivo"),
+    usuarioId: uuid("usuario_id").references(() => usuario.id),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   },
   (tabla) => [

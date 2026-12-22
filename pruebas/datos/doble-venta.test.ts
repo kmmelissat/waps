@@ -91,7 +91,7 @@ describe("no se vende dos veces: productos por cantidad", () => {
     const [lineaId] = await lineas(1);
     const r = await apartar(lineaId ?? "", 3);
     if (!r.ok) throw new Error("debía reservar");
-    const resultados = await Promise.all(Array.from({ length: 10 }, () => consumirReserva(db, r.reservaId)));
+    const resultados = await Promise.all(Array.from({ length: 10 }, () => consumirReserva(db, r.reservaId, null)));
     expect(resultados.filter((x) => x.ok)).toHaveLength(1);
     const estado = await estadoDeExistencia();
     expect(estado?.cantidad).toBe(7);
@@ -143,7 +143,7 @@ describe("no se vende dos veces: equipos con IMEI", () => {
 
     const segunda = await reservarUnidad(db, unidadId, lineaId ?? "");
     if (!segunda.ok) throw new Error("debía reservar de nuevo");
-    await consumirReserva(db, segunda.reservaId);
+    await consumirReserva(db, segunda.reservaId, null);
     expect((await reservarUnidad(db, unidadId, lineaId ?? "")).ok).toBe(false);
     expect(await conciliar(db)).toEqual([]);
   });

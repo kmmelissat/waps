@@ -91,6 +91,7 @@ export async function recibirOrdenDeCompra(ejecutor: Ejecutor, recepcion: Recepc
         cantidad: cantidadPositiva(orden.cantidad),
         costoUnitarioCentavos: centavosNoNegativos(orden.costoUnitarioCentavos),
         motivo: "Recepción de orden de compra",
+        usuarioId: recepcion.persona.id,
       });
       if (!entrada.ok) {
         return entrada;
@@ -107,6 +108,8 @@ export async function recibirOrdenDeCompra(ejecutor: Ejecutor, recepcion: Recepc
           identificador,
           condicion: "nuevo",
           costoCentavos: centavosNoNegativos(orden.costoUnitarioCentavos),
+          motivo: "Recepción de orden de compra",
+          usuarioId: recepcion.persona.id,
         });
         if (!entrada.ok) {
           return entrada;

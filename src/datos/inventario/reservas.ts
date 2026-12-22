@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { CantidadPositiva } from "@/dominio/tipos";
 import type { Ejecutor } from "../cliente";
-import { existencia, movimientoInventario, reserva, unidad } from "../esquema";
+import { existencia, movimientoInventario, pedido, pedidoLinea, reserva, unidad } from "../esquema";
 import { rechazo, type Rechazo } from "./resultado";
 
 export interface DatosDeReservaPorCantidad {
@@ -106,7 +106,7 @@ export async function liberarReserva(ejecutor: Ejecutor, reservaId: string): Pro
 }
 
 /** Pedidos · Confirmar la venta de lo reservado y dar salida al inventario */
-export async function consumirReserva(ejecutor: Ejecutor, reservaId: string): Promise<{ readonly ok: true } | Rechazo> {
+export async function consumirReserva(ejecutor: Ejecutor, reservaId: string, usuarioId: string | null): Promise<{ readonly ok: true } | Rechazo> {
   return ejecutor.transaction(async (tx) => {
     const [consumida] = await tx
       .update(reserva)
@@ -131,13 +131,23 @@ export async function consumirReserva(ejecutor: Ejecutor, reservaId: string): Pr
         .set({ estado: "vendida", actualizadoEn: sql`now()` })
         .where(eq(unidad.id, consumida.unidadId));
     }
+    const [delPedido] = await tx
+      .select({ id: pedido.id, codigo: pedido.codigo })
+      .from(pedidoLinea)
+      .innerJoin(pedido, eq(pedido.id, pedidoLinea.pedidoId))
+      .where(eq(pedidoLinea.id, consumida.pedidoLineaId));
+    if (delPedido === undefined) {
+      throw new Error(`La reserva ${reservaId} no tiene pedido`);
+    }
     await tx.insert(movimientoInventario).values({
       tipo: "salida",
       productoId: consumida.productoId,
       sucursalId: consumida.sucursalId,
       unidadId: consumida.unidadId,
       cantidad: -consumida.cantidad,
-      motivo: "venta",
+      pedidoId: delPedido.id,
+      usuarioId,
+      motivo: `Venta del pedido ${delPedido.codigo}`,
     });
     return { ok: true } as const;
   });

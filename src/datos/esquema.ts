@@ -251,6 +251,7 @@ export const movimientoInventario = pgTable(
     costoUnitarioCentavos: integer("costo_unitario_centavos"),
     trasladoId: uuid("traslado_id"),
     cargaId: uuid("carga_id").references(() => cargaInicial.id),
+    pedidoId: uuid("pedido_id").references(() => pedido.id),
     motivo: text("motivo"),
     usuarioId: uuid("usuario_id").references(() => usuario.id),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
@@ -258,6 +259,7 @@ export const movimientoInventario = pgTable(
   (tabla) => [
     index("movimiento_producto_sucursal").on(tabla.productoId, tabla.sucursalId),
     index("movimiento_carga").on(tabla.cargaId),
+    index("movimiento_creado_en").on(tabla.creadoEn),
     check("movimiento_tipo_valido", valoresPermitidos(tabla.tipo, tiposDeMovimiento)),
     check("movimiento_cantidad_distinta_de_cero", sql`${tabla.cantidad} <> 0`),
     check(

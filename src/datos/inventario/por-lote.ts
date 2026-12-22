@@ -24,6 +24,7 @@ export interface RegistroDeEntradaDeCarga {
 }
 
 const filasPorBloque = 500;
+const motivoDeCarga = "Carga inicial";
 
 function enBloques<T>(elementos: readonly T[]): T[][] {
   const bloques: T[][] = [];
@@ -61,6 +62,7 @@ export async function registrarEntradasDeCarga(
   tx: Transaccion,
   cargaId: string,
   entradas: readonly EntradaDeCarga[],
+  usuarioId?: string,
 ): Promise<ReadonlyMap<string, RegistroDeEntradaDeCarga>> {
   await comprobarRastreoEIdentificadores(tx, entradas);
   const registros = new Map<string, RegistroDeEntradaDeCarga>();
@@ -91,6 +93,8 @@ export async function registrarEntradasDeCarga(
           cantidad: 1,
           costoUnitarioCentavos: entrada.costoCentavos,
           cargaId,
+          motivo: motivoDeCarga,
+          usuarioId: usuarioId ?? null,
         })),
       )
       .returning({ id: movimientoInventario.id, unidadId: movimientoInventario.unidadId });
@@ -112,6 +116,8 @@ export async function registrarEntradasDeCarga(
       cantidad: cantidadPositiva(entrada.cantidad),
       costoUnitarioCentavos: centavosNoNegativos(entrada.costoCentavos),
       cargaId,
+      motivo: motivoDeCarga,
+      ...(usuarioId === undefined ? {} : { usuarioId }),
     });
     if (!resultado.ok) {
       throw new Error(`No se pudo recibir la fila ${entrada.clave}: ${resultado.motivo}`);

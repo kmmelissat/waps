@@ -57,7 +57,7 @@ describe("fechar los movimientos de la semilla", () => {
     const fechaDe = (motivo: string) => movimientos.find((m) => m.motivo === motivo)?.creadoEn.getTime();
     expect(fechaDe("carga inicial")).toBe(haceDias(20.5).getTime());
     expect(fechaDe("reposición")).toBe(haceDias(8.5).getTime());
-    expect(fechaDe("venta")).toBe(haceDias(3.5).getTime());
+    expect(movimientos.find((m) => m.tipo === "salida")?.creadoEn.getTime()).toBe(haceDias(3.5).getTime());
 
     const [serie] = await reconstruirSeries(db, { sucursalesIds: "todas", hasta: ahora, dias: 25 });
     const [real] = await db.select().from(existencia).where(eq(existencia.productoId, e.accesorioId));

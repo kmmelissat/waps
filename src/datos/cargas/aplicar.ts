@@ -158,7 +158,7 @@ export async function aplicarCarga(ejecutor: Ejecutor, datos: DatosParaAplicar):
         costoCentavos: datosDeFila.costoCentavos,
       };
     });
-    const registros = await registrarEntradasDeCarga(tx, datos.cargaId, entradas);
+    const registros = await registrarEntradasDeCarga(tx, datos.cargaId, entradas, datos.usuarioId);
     await guardarResultados(tx, revisadas, registros);
 
     const resumen: ResumenAplicado = {

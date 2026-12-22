@@ -14,6 +14,7 @@ export interface DatosDeEntrada {
   readonly costoUnitarioCentavos: CentavosNoNegativos;
   readonly motivo?: string;
   readonly cargaId?: string;
+  readonly usuarioId?: string;
 }
 
 export interface DatosDeSalida {
@@ -21,6 +22,7 @@ export interface DatosDeSalida {
   readonly sucursalId: string;
   readonly cantidad: CantidadPositiva;
   readonly motivo?: string;
+  readonly usuarioId?: string;
 }
 
 export interface DatosDeTraslado {
@@ -122,6 +124,7 @@ export async function recibirPorCantidadEn(
       costoUnitarioCentavos: entrada.costoUnitarioCentavos,
       motivo: entrada.motivo ?? null,
       cargaId: entrada.cargaId ?? null,
+      usuarioId: entrada.usuarioId ?? null,
     })
     .returning({ id: movimientoInventario.id });
   if (movimiento === undefined) {
@@ -156,6 +159,7 @@ export async function registrarSalidaPorCantidad(
       sucursalId: salida.sucursalId,
       cantidad: -Number(salida.cantidad),
       motivo: salida.motivo ?? null,
+      usuarioId: salida.usuarioId ?? null,
     });
     return { ok: true } as const;
   });

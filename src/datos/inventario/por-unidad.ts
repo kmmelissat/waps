@@ -12,6 +12,8 @@ export interface DatosDeUnidad {
   readonly identificador: string;
   readonly condicion: Condicion;
   readonly costoCentavos: CentavosNoNegativos;
+  readonly motivo?: string;
+  readonly usuarioId?: string;
 }
 
 /** Inventario · Recibir un equipo con su IMEI o serie */
@@ -34,7 +36,8 @@ export async function registrarEntradaDeUnidad(
     if (!identificadorCumpleValidacion(categoriaDelProducto.validacion, datos.identificador)) {
       return rechazo("identificador_invalido");
     }
-    const [creada] = await tx.insert(unidad).values(datos).returning({ id: unidad.id });
+    const { motivo, usuarioId, ...datosDeLaUnidad } = datos;
+    const [creada] = await tx.insert(unidad).values(datosDeLaUnidad).returning({ id: unidad.id });
     if (creada === undefined) {
       throw new Error("No se pudo crear la unidad");
     }
@@ -45,6 +48,8 @@ export async function registrarEntradaDeUnidad(
       unidadId: creada.id,
       cantidad: 1,
       costoUnitarioCentavos: datos.costoCentavos,
+      motivo: motivo ?? null,
+      usuarioId: usuarioId ?? null,
     });
     return { ok: true, unidadId: creada.id } as const;
   });
@@ -55,6 +60,7 @@ export async function trasladarUnidad(
   ejecutor: Ejecutor,
   unidadId: string,
   destinoId: string,
+  usuarioId?: string,
 ): Promise<{ readonly ok: true } | Rechazo> {
   return ejecutor.transaction(async (tx) => {
     const [anterior] = await tx
@@ -81,6 +87,7 @@ export async function trasladarUnidad(
         unidadId,
         cantidad: -1,
         trasladoId,
+        usuarioId: usuarioId ?? null,
       },
       {
         tipo: "traslado_entrada",
@@ -89,6 +96,7 @@ export async function trasladarUnidad(
         unidadId,
         cantidad: 1,
         trasladoId,
+        usuarioId: usuarioId ?? null,
       },
     ]);
     return { ok: true } as const;

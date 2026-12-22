@@ -56,9 +56,10 @@ async function aplicarEfectoEnReservas(
   tx: Transaccion,
   efecto: "liberar" | "consumir",
   reservaIds: readonly string[],
+  usuarioId: string | null,
 ): Promise<void> {
   for (const reservaId of reservaIds) {
-    const resultado = efecto === "liberar" ? await liberarReserva(tx, reservaId) : await consumirReserva(tx, reservaId);
+    const resultado = efecto === "liberar" ? await liberarReserva(tx, reservaId) : await consumirReserva(tx, reservaId, usuarioId);
     if (!resultado.ok) {
       throw new Error(`No se pudo ${efecto} la reserva ${reservaId}: ${resultado.motivo}`);
     }
@@ -108,7 +109,7 @@ async function cambiar(
       motivo: motivo === "" ? null : motivo,
     });
     if (efecto !== undefined && reservas !== undefined) {
-      await aplicarEfectoEnReservas(tx, efecto, reservas.activas);
+      await aplicarEfectoEnReservas(tx, efecto, reservas.activas, cambio.usuarioId);
     }
     return { ok: true } as const;
   });

@@ -21,7 +21,7 @@ export async function fecharMovimientos(
       from reserva r
       join pedido_linea pl on pl.id = r.pedido_linea_id
       join transicion_de_estado t on t.entidad = 'pedido' and t.entidad_id = pl.pedido_id and t.a = 'entregado'
-      where m.tipo = 'salida' and m.motivo = 'venta'
+      where m.tipo = 'salida' and (m.pedido_id is not null or m.motivo = 'venta')
         and r.estado = 'consumida'
         and r.actualizado_en = m.creado_en
         and r.producto_id = m.producto_id

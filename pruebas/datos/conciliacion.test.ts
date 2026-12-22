@@ -106,7 +106,7 @@ describe("conciliación de existencias", () => {
             }
             case "consumir": {
               const id = reservas[op.indice % Math.max(reservas.length, 1)];
-              if (id !== undefined) await consumirReserva(db, id);
+              if (id !== undefined) await consumirReserva(db, id, null);
               break;
             }
             case "equipo":

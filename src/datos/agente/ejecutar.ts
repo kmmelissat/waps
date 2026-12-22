@@ -57,7 +57,7 @@ async function compra(tx: Transaccion, propuestaId: string, datos: unknown, apro
   return { ok: true, resultado: { ordenId: orden.ordenId } };
 }
 
-async function traslado(tx: Transaccion, datos: unknown): Promise<ResultadoDeEjecucion> {
+async function traslado(tx: Transaccion, datos: unknown, aprobadorId: string): Promise<ResultadoDeEjecucion> {
   const analizado = esquemaPropuesta.safeParse(datos);
   if (!analizado.success || analizado.data.tipo !== "traslado") {
     return fallo("datos_invalidos");
@@ -72,7 +72,7 @@ async function traslado(tx: Transaccion, datos: unknown): Promise<ResultadoDeEje
     return fallo("no_encontrado");
   }
   if (rastreo.rastreo === "por_cantidad") {
-    const movido = await trasladarPorCantidad(tx, { productoId, origenId, destinoId, cantidad: cantidadPositiva(cantidad) });
+    const movido = await trasladarPorCantidad(tx, { productoId, origenId, destinoId, cantidad: cantidadPositiva(cantidad), usuarioId: aprobadorId });
     return movido.ok ? { ok: true, resultado: { trasladadas: cantidad } } : fallo(movido.motivo);
   }
   const disponibles = await tx
@@ -86,7 +86,7 @@ async function traslado(tx: Transaccion, datos: unknown): Promise<ResultadoDeEje
     return fallo("sin_stock");
   }
   for (const { id } of disponibles) {
-    const movido = await trasladarUnidad(tx, id, destinoId);
+    const movido = await trasladarUnidad(tx, id, destinoId, aprobadorId);
     if (!movido.ok) {
       return fallo(movido.motivo);
     }
@@ -149,7 +149,7 @@ export async function ejecutarPropuesta(
     case "compra":
       return compra(tx, propuesta.id, propuesta.datos, aprobadorId, ahora);
     case "traslado":
-      return traslado(tx, propuesta.datos);
+      return traslado(tx, propuesta.datos, aprobadorId);
     case "cancelar_pedido":
       return cancelarPedido(tx, propuesta.datos, aprobadorId);
     case "reasignar_entrega":

@@ -45,7 +45,7 @@ export default async function PaginaDeResumen() {
         </div>
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <div className="order-2 lg:order-none">
-            <VentasDelMes resumen={r} />
+            <VentasDelMes resumen={r} conReportes={yo.ok && yo.datos.rol === "dueno"} />
           </div>
           <div className="order-3 lg:order-none">
             <PorReponer productos={r.porReponer} />

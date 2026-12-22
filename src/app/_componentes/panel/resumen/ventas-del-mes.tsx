@@ -1,4 +1,5 @@
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
+import Link from "next/link";
 import { paleta } from "../../paleta";
 import { Tarjeta } from "../piezas";
 import type { DatosDelResumen } from "./tipos";
@@ -15,7 +16,7 @@ function Cifra({ etiqueta, valor, nota }: { readonly etiqueta: string; readonly 
   );
 }
 
-export function VentasDelMes({ resumen }: { readonly resumen: DatosDelResumen }) {
+export function VentasDelMes({ resumen, conReportes = false }: { readonly resumen: DatosDelResumen; readonly conReportes?: boolean }) {
   const { ventas } = resumen;
   const sube = ventas.variacion !== null && ventas.variacion >= 0;
   return (
@@ -65,6 +66,12 @@ export function VentasDelMes({ resumen }: { readonly resumen: DatosDelResumen })
           <Cifra etiqueta="Por agotarse" valor={resumen.porAgotarse} nota={`Quedan ${resumen.umbral} o menos`} />
           <Cifra etiqueta="Sin existencias" valor={resumen.agotados} nota="Productos agotados" />
         </dl>
+        {conReportes ? (
+          <Link href="/reportes" className="mt-2 -mb-3 inline-flex min-h-11 items-center gap-0.5 rounded-[8px] text-sm font-medium text-foreground transition-colors hover:text-muted-foreground">
+            Ver reportes de ventas
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </Link>
+        ) : null}
       </Tarjeta>
     </section>
   );

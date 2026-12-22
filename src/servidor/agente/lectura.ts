@@ -1,4 +1,4 @@
-import { revisionDelAgente } from "@/config/revision-del-agente";
+import { revisionDelAgente } from "@/config/agente";
 import { cantidadesEnCamino, gastoComprometidoEnCompras } from "@/datos/agente/ordenes";
 import { consultarPedidosAtrasados } from "@/datos/agente/atrasados";
 import type { Ejecutor } from "@/datos/cliente";

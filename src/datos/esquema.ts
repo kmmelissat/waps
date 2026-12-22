@@ -14,6 +14,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { canalesDePedidoInterno, formasDePago } from "@/config/pedido-interno";
 import { condiciones, rolesGuardados, tiposDeRastreo } from "@/dominio/tipos";
 
 const marcasDeTiempo = {
@@ -285,9 +286,19 @@ export const pedido = pgTable(
     creadoPorId: uuid("creado_por_id").references(() => usuario.id),
     tokenDeSeguimiento: text("token_de_seguimiento").unique(),
     claveDeCreacion: text("clave_de_creacion").unique(),
+    canal: text("canal"),
+    formaDePago: text("forma_de_pago"),
+    descuentoCentavos: integer("descuento_centavos").notNull().default(0),
+    motivoDeDescuento: text("motivo_de_descuento"),
     ...marcasDeTiempo,
   },
-  (tabla) => [index("pedido_sucursal_estado").on(tabla.sucursalId, tabla.estado)],
+  (tabla) => [
+    index("pedido_sucursal_estado").on(tabla.sucursalId, tabla.estado),
+    check("pedido_descuento_no_negativo", sql`${tabla.descuentoCentavos} >= 0`),
+    check("pedido_descuento_con_motivo", sql`${tabla.descuentoCentavos} = 0 or length(trim(coalesce(${tabla.motivoDeDescuento}, ''))) > 0`),
+    check("pedido_canal_valido", sql`${tabla.canal} is null or ${valoresPermitidos(tabla.canal, canalesDePedidoInterno)}`),
+    check("pedido_forma_de_pago_valida", sql`${tabla.formaDePago} is null or ${valoresPermitidos(tabla.formaDePago, formasDePago)}`),
+  ],
 );
 
 export const pedidoLinea = pgTable(

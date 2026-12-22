@@ -3,7 +3,7 @@ import { MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { largoMaximoDeDireccion, largoMaximoDeMotivo, largoMinimoDeDireccion, textosDeLaPantallaDeEntregas as textos, textosDeRechazoDeEntrega } from "@/config/entregas";
+import { largoMaximoDeDireccion, largoMaximoDeMotivo, largoMaximoDeReferencia, largoMinimoDeDireccion, textosDeLaPantallaDeEntregas as textos, textosDeRechazoDeEntrega } from "@/config/entregas";
 import { asignarRepartidorDeEntrega, cambiarDireccionDeEntrega, cambiarEstadoDeLaEntrega } from "@/servidor/acciones/entregas";
 import { paleta } from "../_componentes/paleta";
 import { Button } from "../_componentes/ui/button";
@@ -25,6 +25,7 @@ export interface EntregaEnPantalla {
   readonly cliente: string;
   readonly telefono: string | null;
   readonly direccion: string | null;
+  readonly referencia: string | null;
   readonly sucursal: string;
   readonly repartidorId: string | null;
   readonly repartidor: string | null;
@@ -56,6 +57,7 @@ export function TarjetaDeEntrega({ entrega, repartidores }: { readonly entrega: 
   const [motivo, setMotivo] = useState("");
   const [repartidorId, setRepartidorId] = useState("");
   const [direccion, setDireccion] = useState<string | null>(null);
+  const [referencia, setReferencia] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enCurso, iniciarTransicion] = useTransition();
@@ -124,6 +126,7 @@ export function TarjetaDeEntrega({ entrega, repartidores }: { readonly entrega: 
           <span className="min-w-0">{entrega.direccion}</span>
         </p>
       )}
+      {entrega.referencia === null ? null : <p className="mt-1 break-words text-sm text-muted-foreground">Referencia: {entrega.referencia}</p>}
       {entrega.repartidor === null ? null : (
         <p className="mt-1 text-sm text-muted-foreground">
           {textos.repartidor}: {entrega.repartidor}
@@ -206,7 +209,7 @@ export function TarjetaDeEntrega({ entrega, repartidores }: { readonly entrega: 
       )}
 
       {!entrega.sePuedeCambiarDireccion ? null : direccion === null ? (
-        <button type="button" className={`mt-1 ${claseDeEnlace}`} onClick={() => { setDireccion(entrega.direccion ?? ""); }}>
+        <button type="button" className={`mt-1 ${claseDeEnlace}`} onClick={() => { setDireccion(entrega.direccion ?? ""); setReferencia(entrega.referencia ?? ""); }}>
           {textos.cambiarDireccion}
         </button>
       ) : (
@@ -215,7 +218,7 @@ export function TarjetaDeEntrega({ entrega, repartidores }: { readonly entrega: 
           onSubmit={(evento) => {
             evento.preventDefault();
             enviar(
-              () => cambiarDireccionDeEntrega({ entregaId: entrega.id, direccion }),
+              () => cambiarDireccionDeEntrega({ entregaId: entrega.id, direccion, referencia }),
               () => {
                 setDireccion(null);
               },
@@ -225,6 +228,10 @@ export function TarjetaDeEntrega({ entrega, repartidores }: { readonly entrega: 
           <label className="grid gap-1.5 text-sm font-semibold">
             {textos.direccion}
             <textarea value={direccion} onChange={(evento) => { setDireccion(evento.target.value); }} required minLength={largoMinimoDeDireccion} maxLength={largoMaximoDeDireccion} rows={3} className={`py-3 ${claseDeCampo}`} />
+          </label>
+          <label className="grid gap-1.5 text-sm font-semibold">
+            {textos.referencia}
+            <input value={referencia} onChange={(evento) => { setReferencia(evento.target.value); }} maxLength={largoMaximoDeReferencia} className={`h-12 ${claseDeCampo}`} />
           </label>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={() => { setDireccion(null); }}>

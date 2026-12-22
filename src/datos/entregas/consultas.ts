@@ -11,6 +11,7 @@ export interface FilaDeEntrega {
   readonly id: string;
   readonly estado: string;
   readonly direccion: string;
+  readonly referencia: string | null;
   readonly token: string;
   readonly repartidorId: string | null;
   readonly repartidor: string | null;
@@ -41,6 +42,7 @@ export async function listarEntregas(ejecutor: Ejecutor, filtro: { readonly de: 
       id: entrega.id,
       estado: entrega.estado,
       direccion: entrega.direccion,
+      referencia: entrega.referencia,
       token: entrega.tokenDeSeguimiento,
       repartidorId: entrega.repartidorId,
       repartidor: usuario.nombre,

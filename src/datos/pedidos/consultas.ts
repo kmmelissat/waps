@@ -284,7 +284,7 @@ export interface PedidoDeCliente {
   readonly clienteNombre: string;
   readonly creadoEn: Date;
   readonly sucursal: { readonly codigo: string; readonly nombre: string };
-  readonly entrega: { readonly direccion: string; readonly estado: string } | null;
+  readonly entrega: { readonly direccion: string; readonly referencia: string | null; readonly estado: string } | null;
   readonly lineas: readonly { readonly producto: string; readonly cantidad: number; readonly precioUnitario: Centavos; readonly subtotal: Centavos }[];
   readonly total: Centavos;
   readonly historial: readonly { readonly a: string; readonly motivo: string | null; readonly creadoEn: Date }[];
@@ -352,7 +352,7 @@ export async function obtenerPedidoDeCliente(
     const precioUnitario = centavos(fila.precio);
     return { producto: fila.producto, cantidad: fila.cantidad, precioUnitario, subtotal: totalDeLinea({ precioUnitario, cantidad: cantidad(fila.cantidad) }) };
   });
-  const [paquete] = await ejecutor.select({ direccion: entrega.direccion, estado: entrega.estado }).from(entrega).where(eq(entrega.pedidoId, cabecera.id));
+  const [paquete] = await ejecutor.select({ direccion: entrega.direccion, referencia: entrega.referencia, estado: entrega.estado }).from(entrega).where(eq(entrega.pedidoId, cabecera.id));
   const historial = await ejecutor
     .select({ de: transicionDeEstado.de, a: transicionDeEstado.a, usuarioId: transicionDeEstado.usuarioId, motivo: transicionDeEstado.motivo, creadoEn: transicionDeEstado.creadoEn })
     .from(transicionDeEstado)
@@ -366,7 +366,7 @@ export async function obtenerPedidoDeCliente(
     clienteNombre: cabecera.clienteNombre,
     creadoEn: cabecera.creadoEn,
     sucursal: { codigo: cabecera.sucursalCodigo, nombre: cabecera.sucursalNombre },
-    entrega: paquete === undefined ? null : { direccion: paquete.direccion, estado: paquete.estado },
+    entrega: paquete === undefined ? null : { direccion: paquete.direccion, referencia: paquete.referencia, estado: paquete.estado },
     lineas,
     total: totalDelPedido(lineas.map((linea) => ({ precioUnitario: linea.precioUnitario, cantidad: cantidad(linea.cantidad) }))),
     historial: historial.map((cambio) => ({ a: cambio.a, motivo: cambio.motivo, creadoEn: cambio.creadoEn })),

@@ -16,6 +16,7 @@ export type LineaSolicitada =
 
 export interface EntregaDePedido {
   readonly direccion: string;
+  readonly referencia?: string | null;
   readonly token: string;
 }
 
@@ -183,7 +184,7 @@ export async function crearPedido(
       if (datos.entrega !== undefined) {
         const [paquete] = await tx
           .insert(entrega)
-          .values({ pedidoId: creado.id, direccion: datos.entrega.direccion, estado: estadosDeEntrega.inicial, tokenDeSeguimiento: datos.entrega.token })
+          .values({ pedidoId: creado.id, direccion: datos.entrega.direccion, referencia: datos.entrega.referencia ?? null, estado: estadosDeEntrega.inicial, tokenDeSeguimiento: datos.entrega.token })
           .returning({ id: entrega.id });
         if (paquete === undefined) {
           throw new Error("No se pudo crear la entrega del pedido");

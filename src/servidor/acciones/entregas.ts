@@ -6,6 +6,7 @@ import {
   etiquetasDeEntrega,
   largoMaximoDeDireccion,
   largoMaximoDeMotivo,
+  largoMaximoDeReferencia,
   largoMinimoDeDireccion,
   maximoDeEntregasTerminadas,
   reglasDeEntrega as reglas,
@@ -25,6 +26,7 @@ import { dentroDelLimite } from "../limites";
 
 const rolesDeTienda = ["dueno", "sucursal"] as const;
 const direccion = z.string().trim().min(largoMinimoDeDireccion, "Escribe la dirección completa").max(largoMaximoDeDireccion);
+const referencia = z.string().trim().max(largoMaximoDeReferencia).optional();
 
 function respuesta<Datos>(resultado: ResultadoDeEntrega, datos: Datos): ResultadoDeAccion<Datos> {
   return resultado.ok ? { ok: true, datos } : { ok: false, error: "rechazado", detalle: resultado.motivo };
@@ -51,6 +53,7 @@ function paraMostrar(fila: FilaDeEntrega, usuario: SesionUsuario) {
     cliente: fila.cliente,
     telefono: oculta ? null : fila.telefono,
     direccion: oculta ? null : fila.direccion,
+    referencia: oculta ? null : fila.referencia,
     sucursal: fila.sucursal,
     repartidorId: fila.repartidorId,
     repartidor: fila.repartidor,
@@ -101,7 +104,7 @@ export const entregasDelPanel = definirAccion({
 export const agregarEntrega = definirAccion({
   roles: rolesDeTienda,
   sucursales: "filtra_por_usuario",
-  entrada: z.object({ pedidoId: z.uuid(), direccion }),
+  entrada: z.object({ pedidoId: z.uuid(), direccion, referencia }),
   async ejecutar({ usuario, entrada, db }) {
     const persona = { id: usuario.id, rol: usuario.rol, sucursalesIds: usuario.sucursalesIds };
     return respuesta(await crearEntrega(db, { ...entrada, persona }), null);
@@ -123,7 +126,7 @@ export const asignarRepartidorDeEntrega = definirAccion({
 export const cambiarDireccionDeEntrega = definirAccion({
   roles: rolesDeTienda,
   sucursales: "filtra_por_usuario",
-  entrada: z.object({ entregaId: z.uuid(), direccion }),
+  entrada: z.object({ entregaId: z.uuid(), direccion, referencia }),
   async ejecutar({ usuario, entrada, db }) {
     const persona = { id: usuario.id, rol: usuario.rol, sucursalesIds: usuario.sucursalesIds };
     return respuesta(await cambiarDireccion(db, { ...entrada, persona }), null);

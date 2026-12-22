@@ -100,6 +100,7 @@ export default async function PedidoDeLaTienda({
               <div className="mt-3 rounded-xl border border-border px-4 py-4 text-sm">
                 <b className="block font-semibold">{pedido.entrega.etiqueta}</b>
                 <span className="block text-muted-foreground">{pedido.entrega.direccion}</span>
+                {pedido.entrega.referencia === null ? null : <span className="block text-muted-foreground">Referencia: {pedido.entrega.referencia}</span>}
                 <span className="mt-2 block text-muted-foreground">Sale desde {pedido.sucursal.nombre}.</span>
               </div>
             )}

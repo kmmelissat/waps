@@ -129,7 +129,7 @@ export function cambiarEstadoDeEntrega(ejecutor: Ejecutor, cambio: CambioDeEstad
 export async function guardarDatosDeEntrega(
   ejecutor: Ejecutor,
   entregaId: string,
-  datos: { readonly repartidorId?: string | null; readonly direccion?: string },
+  datos: { readonly repartidorId?: string | null; readonly direccion?: string; readonly referencia?: string | null },
 ): Promise<void> {
   await ejecutor
     .update(entrega)

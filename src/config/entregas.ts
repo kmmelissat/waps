@@ -21,6 +21,7 @@ export const estadosDeEntregaTerminadaParaElRepartidor: readonly string[] = ["en
 export const maximoDeEntregasTerminadas = 20;
 export const largoMinimoDeDireccion = 5;
 export const largoMaximoDeDireccion = 1300;
+export const largoMaximoDeReferencia = 300;
 export const largoMaximoDeMotivo = 300;
 
 export const etiquetasDeEntrega: Readonly<Record<string, string>> = {
@@ -66,6 +67,7 @@ export const textosDeLaPantallaDeEntregas = {
   agregar: "Agregar entrega a un pedido",
   pedido: "Pedido",
   direccion: "Dirección",
+  referencia: "Referencia (opcional)",
   guardarEntrega: "Agregar entrega",
   cambiarDireccion: "Cambiar dirección",
   guardarDireccion: "Guardar dirección",

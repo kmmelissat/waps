@@ -120,7 +120,7 @@ export const crearPedidoDeLaTienda = definirAccionPublica({
           tokenDeSeguimiento: token,
           ...(datos.direccion === null
             ? {}
-            : { entrega: { direccion: datos.referencia === null ? datos.direccion : `${datos.direccion}. Referencia: ${datos.referencia}`, token: generarToken() } }),
+            : { entrega: { direccion: datos.direccion, referencia: datos.referencia, token: generarToken() } }),
         });
         if (resultado.ok) {
           return { ok: true, datos: { codigo: resultado.codigo, token } };
@@ -164,7 +164,7 @@ export const pedidoDeLaTienda = definirAccionPublica({
         vencido: pedido.vencido,
         cliente: pedido.clienteNombre,
         sucursal: { nombre: pedido.sucursal.nombre, direccion: ficha?.direccion ?? null, horario: ficha?.horario ?? null },
-        entrega: pedido.entrega === null ? null : { direccion: pedido.entrega.direccion, estado: pedido.entrega.estado, etiqueta: etiquetasDeEntregaParaElCliente[pedido.entrega.estado] ?? pedido.entrega.estado },
+        entrega: pedido.entrega === null ? null : { direccion: pedido.entrega.direccion, referencia: pedido.entrega.referencia, estado: pedido.entrega.estado, etiqueta: etiquetasDeEntregaParaElCliente[pedido.entrega.estado] ?? pedido.entrega.estado },
         lineas: pedido.lineas.map((linea) => ({ nombre: linea.producto, cantidad: linea.cantidad, precio: dinero(linea.precioUnitario), subtotal: dinero(linea.subtotal) })),
         total: dinero(pedido.total),
         pasos:

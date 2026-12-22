@@ -320,6 +320,7 @@ export const entrega = pgTable("entrega", {
     .references(() => pedido.id),
   repartidorId: uuid("repartidor_id").references(() => usuario.id),
   direccion: text("direccion").notNull(),
+  referencia: text("referencia"),
   estado: text("estado").notNull(),
   tokenDeSeguimiento: text("token_de_seguimiento").notNull().unique(),
   ...marcasDeTiempo,

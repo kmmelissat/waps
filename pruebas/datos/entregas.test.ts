@@ -177,6 +177,18 @@ describe("crear entregas y cambiar la dirección", () => {
     const [creada] = await db.select().from(entrega).where(eq(entrega.pedidoId, pedidoId));
     expect(creada).toMatchObject({ estado: "pendiente", direccion: "Colonia Escalón 5", repartidorId: null });
     expect(creada?.tokenDeSeguimiento.length).toBeGreaterThanOrEqual(40);
+    expect(creada?.referencia).toBeNull();
+  });
+
+  it("guarda la referencia aparte de la dirección y deja nula la que viene vacía", async () => {
+    const con = await pedidoNuevo(false);
+    expect(await crearEntrega(db, { pedidoId: con.pedidoId, direccion: "Calle 1", referencia: "  Portón negro  ", persona: dueno })).toEqual({ ok: true });
+    const sin = await pedidoNuevo(false);
+    expect(await crearEntrega(db, { pedidoId: sin.pedidoId, direccion: "Calle 2", referencia: "   ", persona: dueno })).toEqual({ ok: true });
+    const [conReferencia] = await db.select().from(entrega).where(eq(entrega.pedidoId, con.pedidoId));
+    const [sinReferencia] = await db.select().from(entrega).where(eq(entrega.pedidoId, sin.pedidoId));
+    expect(conReferencia).toMatchObject({ direccion: "Calle 1", referencia: "Portón negro" });
+    expect(sinReferencia).toMatchObject({ direccion: "Calle 2", referencia: null });
   });
 
   it("no agrega entrega a un pedido cancelado ni de otra sucursal", async () => {
@@ -191,6 +203,10 @@ describe("crear entregas y cambiar la dirección", () => {
     const { entregaId, pedidoId } = await pedidoNuevo();
     expect(await cambiarDireccion(db, { entregaId, direccion: "Calle Nueva 3", persona: dueno })).toEqual({ ok: true });
     expect((await estadoDeEntrega(entregaId))?.direccion).toBe("Calle Nueva 3");
+    expect(await cambiarDireccion(db, { entregaId, direccion: "Calle Nueva 4", referencia: "Casa azul", persona: dueno })).toEqual({ ok: true });
+    expect(await estadoDeEntrega(entregaId)).toMatchObject({ direccion: "Calle Nueva 4", referencia: "Casa azul" });
+    expect(await cambiarDireccion(db, { entregaId, direccion: "Calle Nueva 4", persona: dueno })).toEqual({ ok: true });
+    expect((await estadoDeEntrega(entregaId))?.referencia).toBeNull();
     await asignarRepartidor(db, { entregaId, repartidorId: luis.id, persona: dueno });
     await avanzarPedido(pedidoId, "pagado", "preparado");
     await cambiarEntrega(db, { entregaId, a: "en_camino", persona: luis });

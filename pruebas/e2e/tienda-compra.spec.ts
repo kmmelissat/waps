@@ -100,7 +100,8 @@ for (const ancho of anchos) {
 
       await expect(page.getByRole("heading", { level: 2, name: "Entrega local" })).toBeVisible();
       await expect(page.getByText("Preparando tu entrega")).toBeVisible();
-      await expect(page.getByText(/Calle Los Pinos 12, Santa Tecla. Referencia: Portón negro/)).toBeVisible();
+      await expect(page.getByText("Calle Los Pinos 12, Santa Tecla", { exact: true })).toBeVisible();
+      await expect(page.getByText("Referencia: Portón negro", { exact: true })).toBeVisible();
       await page.screenshot({ path: `evidencia/compra-${ancho}-entrega-local.png`, fullPage: true });
 
       await page.getByRole("button", { name: "Cancelar pedido" }).click();

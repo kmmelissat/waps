@@ -145,8 +145,8 @@ describe("crear un pedido desde la tienda", () => {
     expect(fila?.sucursalId).toBe(e.norteId);
     const [paquete] = await db.select().from(entrega).where(eq(entrega.pedidoId, fila?.id ?? ""));
     expect(paquete).toMatchObject({ estado: "pendiente", repartidorId: null });
-    expect(paquete?.direccion).toContain("Calle Los Pinos 12, Santa Tecla");
-    expect(paquete?.direccion).toContain("Portón negro");
+    expect(paquete?.direccion).toBe("Calle Los Pinos 12, Santa Tecla");
+    expect(paquete?.referencia).toBe("Portón negro");
     expect(paquete?.tokenDeSeguimiento).not.toBe(creado.token);
     const historial = await db.select().from(transicionDeEstado).where(and(eq(transicionDeEstado.entidad, "entrega"), eq(transicionDeEstado.entidadId, paquete?.id ?? "")));
     expect(historial.map((h) => [h.de, h.a])).toEqual([[null, "pendiente"]]);
@@ -277,7 +277,8 @@ describe("ver el pedido con el enlace", () => {
     const creado = await crear({ modalidad: "entrega", sucursalId: undefined, direccion: "Calle Los Pinos 12", referencia: "Portón negro" });
     const vista = await pedidoDeLaTienda({ codigo: creado.codigo, token: creado.token });
     expect(vista.ok && vista.datos.entrega?.estado).toBe("pendiente");
-    expect(vista.ok && vista.datos.entrega?.direccion).toContain("Calle Los Pinos 12");
+    expect(vista.ok && vista.datos.entrega?.direccion).toBe("Calle Los Pinos 12");
+    expect(vista.ok && vista.datos.entrega?.referencia).toBe("Portón negro");
   });
 
   it("después de pagar el pago ya no se ofrece y el historial suma el cambio", async () => {

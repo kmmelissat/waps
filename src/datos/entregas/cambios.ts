@@ -30,6 +30,11 @@ export type ResultadoDeEntrega = { readonly ok: true } | { readonly ok: false; r
 const hecho = { ok: true } as const;
 const rechazo = (motivo: MotivoDeRechazoDeEntrega) => ({ ok: false, motivo }) as const;
 
+function referenciaLimpia(referencia: string | null | undefined): string | null {
+  const limpia = referencia?.trim() ?? "";
+  return limpia === "" ? null : limpia;
+}
+
 interface Bloqueada {
   readonly pedidoId: string;
   readonly situacion: SituacionDeEntrega;
@@ -152,7 +157,7 @@ export async function cambiarEntrega(
 /** Entregas · Corregir la dirección de una entrega antes de que salga */
 export async function cambiarDireccion(
   ejecutor: Ejecutor,
-  datos: { readonly entregaId: string; readonly direccion: string; readonly persona: PersonaDeEntregas },
+  datos: { readonly entregaId: string; readonly direccion: string; readonly referencia?: string | null | undefined; readonly persona: PersonaDeEntregas },
 ): Promise<ResultadoDeEntrega> {
   return ejecutor.transaction(async (tx) => {
     const bloqueada = await bloquear(tx, datos.entregaId, datos.persona);
@@ -162,7 +167,7 @@ export async function cambiarDireccion(
     if (!sePuedeCambiarDireccion(bloqueada.situacion, reglas)) {
       return rechazo(datos.persona.rol === "repartidor" ? "sin_permiso" : "transicion_no_permitida");
     }
-    await guardarDatosDeEntrega(tx, datos.entregaId, { direccion: datos.direccion.trim() });
+    await guardarDatosDeEntrega(tx, datos.entregaId, { direccion: datos.direccion.trim(), referencia: referenciaLimpia(datos.referencia) });
     return hecho;
   });
 }
@@ -170,7 +175,7 @@ export async function cambiarDireccion(
 /** Entregas · Agregar la entrega a domicilio de un pedido abierto que no la tenía */
 export async function crearEntrega(
   ejecutor: Ejecutor,
-  datos: { readonly pedidoId: string; readonly direccion: string; readonly persona: PersonaDeEntregas },
+  datos: { readonly pedidoId: string; readonly direccion: string; readonly referencia?: string | null | undefined; readonly persona: PersonaDeEntregas },
 ): Promise<ResultadoDeEntrega> {
   return ejecutor.transaction(async (tx) => {
     const [delPedido] = await tx
@@ -189,6 +194,7 @@ export async function crearEntrega(
       .values({
         pedidoId: datos.pedidoId,
         direccion: datos.direccion.trim(),
+        referencia: referenciaLimpia(datos.referencia),
         estado: estadosDeEntrega.inicial,
         tokenDeSeguimiento: randomBytes(32).toString("base64url"),
       })

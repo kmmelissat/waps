@@ -107,6 +107,15 @@ export const direccionesDeEntregaDePrueba: readonly string[] = [
   "Soyapango, colonia Santa Lucía, pasaje 6 casa 22",
 ];
 
+export const referenciasDeEntregaDePrueba: readonly (string | null)[] = [
+  "Portón negro, junto a la panadería",
+  null,
+  "Casa de dos pisos con rejas blancas",
+  "Frente al parque, timbre del segundo piso",
+  null,
+  "Esquina con tienda de abarrotes",
+];
+
 export const motivosDeEntregaFallidaDePrueba: readonly string[] = [
   "Nadie atendió en la dirección",
   "El cliente pidió reprogramar para mañana",

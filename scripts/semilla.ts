@@ -40,6 +40,7 @@ import {
   motivosDeEntregaFallidaDePrueba,
   otrosEquiposDePrueba,
   pesoDeSucursalesDePrueba,
+  referenciasDeEntregaDePrueba,
   skusMasVendidos,
   telefonoDeClienteDePrueba,
   usuariosDePrueba,
@@ -398,8 +399,9 @@ for (const [estadoDePedido, destinos] of Object.entries(destinosPorEstadoDePedid
     const destino = destinos[indice];
     if (destino === undefined) continue;
     const direccion = direccionesDeEntregaDePrueba[numeroDeEntrega % direccionesDeEntregaDePrueba.length] ?? "Dirección de ejemplo";
+    const referencia = referenciasDeEntregaDePrueba[numeroDeEntrega % referenciasDeEntregaDePrueba.length] ?? null;
     numeroDeEntrega += 1;
-    resolverEntrega(await crearEntrega(db, { pedidoId: candidato.id, direccion, persona: personaDeEntregas }), "crear una entrega");
+    resolverEntrega(await crearEntrega(db, { pedidoId: candidato.id, direccion, referencia, persona: personaDeEntregas }), "crear una entrega");
     const [creada] = await db.select({ id: entrega.id }).from(entrega).where(eq(entrega.pedidoId, candidato.id));
     if (creada === undefined) throw new Error("No se creó la entrega");
     if (destino === "pendiente") continue;

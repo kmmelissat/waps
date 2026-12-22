@@ -5,7 +5,9 @@ import {
   estadoDePedidoVencido,
   estadosDeCarga,
   estadosDeEntrega,
+  estadosDeOrdenDeCompra,
   estadosDePedido,
+  estadosDePropuesta,
 } from "@/config/estados";
 import { aMermaid } from "@/dominio/maquina-estados";
 
@@ -42,6 +44,22 @@ const generado = [
   "```",
   "",
   "Una carga `borrador` se revisa y se confirma una sola vez: confirmar la pasa a `aplicada` en la misma transacción que guarda el inventario.",
+  "",
+  "## Propuestas del agente",
+  "",
+  "```mermaid",
+  aMermaid(estadosDePropuesta),
+  "```",
+  "",
+  "Solo el dueño aprueba o rechaza. Aprobar y ejecutar ocurren en la misma transacción desde los datos guardados; si la ejecución se rechaza (por ejemplo `sin_stock`), la propuesta pasa a `fallida` con el motivo y no queda nada a medias. Una propuesta sin decidir vence a las 48 horas.",
+  "",
+  "## Órdenes de compra",
+  "",
+  "```mermaid",
+  aMermaid(estadosDeOrdenDeCompra),
+  "```",
+  "",
+  "Aprobar una compra solo crea el registro `pedida`; la compra al proveedor se hace fuera de la app. Recibirla registra la entrada de inventario en la misma transacción.",
   "",
 ].join("\n");
 

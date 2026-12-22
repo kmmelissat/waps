@@ -69,6 +69,39 @@ export const estadosDeCarga: MaquinaEstados = {
   },
 };
 
+export const estadoDePropuestaAbierta = "propuesta";
+export const estadoDePropuestaAprobada = "aprobada";
+export const estadoDePropuestaEjecutada = "ejecutada";
+export const estadoDePropuestaRechazada = "rechazada";
+export const estadoDePropuestaVencida = "vencida";
+export const estadoDePropuestaFallida = "fallida";
+export const horasDeVigenciaDePropuesta = 48;
+
+export const estadosDePropuesta: MaquinaEstados = {
+  inicial: estadoDePropuestaAbierta,
+  transiciones: {
+    [estadoDePropuestaAbierta]: [estadoDePropuestaAprobada, estadoDePropuestaRechazada, estadoDePropuestaVencida],
+    [estadoDePropuestaAprobada]: [estadoDePropuestaEjecutada, estadoDePropuestaFallida],
+    [estadoDePropuestaEjecutada]: [],
+    [estadoDePropuestaRechazada]: [],
+    [estadoDePropuestaVencida]: [],
+    [estadoDePropuestaFallida]: [],
+  },
+};
+
+export const estadoDeOrdenPedida = "pedida";
+export const estadoDeOrdenRecibida = "recibida";
+export const estadoDeOrdenCancelada = "cancelada";
+
+export const estadosDeOrdenDeCompra: MaquinaEstados = {
+  inicial: estadoDeOrdenPedida,
+  transiciones: {
+    [estadoDeOrdenPedida]: [estadoDeOrdenRecibida, estadoDeOrdenCancelada],
+    [estadoDeOrdenRecibida]: [],
+    [estadoDeOrdenCancelada]: [],
+  },
+};
+
 export const etiquetasDeEntregaParaElCliente: Readonly<Record<string, string>> = {
   pendiente: "Preparando tu entrega",
   asignada: "Repartidor asignado",

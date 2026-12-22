@@ -52,6 +52,21 @@ export function estadosDeOrigenPermitidos(
   }
 }
 
+/** Acceso · Saber si una persona puede ver las propuestas del agente */
+export function puedeVerPropuestas(rol: Rol): boolean {
+  return rol === "dueno";
+}
+
+/** Acceso · Saber si una persona puede aprobar o rechazar propuestas del agente */
+export function puedeDecidirPropuestas(rol: Rol): boolean {
+  return rol === "dueno";
+}
+
+/** Acceso · Saber si una persona puede recibir o cancelar órdenes de compra */
+export function puedeGestionarOrdenesDeCompra(rol: Rol): boolean {
+  return rol === "dueno";
+}
+
 /** Acceso · Saber si una persona puede operar en una sucursal */
 export function puedeOperarEnSucursal(usuario: UsuarioConAlcance, sucursalId: string): boolean {
   switch (usuario.rol) {

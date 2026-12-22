@@ -51,6 +51,16 @@ function invalidos(): Record<string, string> {
     transicion_entidad_valida: `insert into transicion_de_estado (entidad, entidad_id, a) values ('factura', gen_random_uuid(), 'x')`,
     carga_inicial_estado_valido: `insert into carga_inicial (nombre_archivo, huella_archivo, huella_contenido, estado, subida_por_id) values ('x.xlsx','h1','c1','revisada','${e.usuarioId}')`,
     carga_inicial_fila_resultado_valido: `with c as (insert into carga_inicial (nombre_archivo, huella_archivo, huella_contenido, subida_por_id) values ('x.xlsx','h2','c2','${e.usuarioId}') returning id) insert into carga_inicial_fila (carga_id, hoja, numero, datos_originales, resultado) select id, 'H', 1, '{}', 'rara' from c`,
+    corrida_agente_valores_no_negativos: `insert into corrida_agente (tokens_de_entrada, motivo_sin_ia) values (-1, 'x')`,
+    corrida_agente_sin_ia_con_motivo: `insert into corrida_agente (uso_ia) values (false)`,
+    propuesta_agente_tipo_valido: `insert into propuesta_agente (corrida_id, tipo, clave, datos, explicacion, propuesta_por_id, vence_en) values ('${CORRIDA}','robo','k','{}','x','${e.usuarioId}', now())`,
+    propuesta_agente_estado_valido: `insert into propuesta_agente (corrida_id, tipo, estado, clave, datos, explicacion, propuesta_por_id, vence_en) values ('${CORRIDA}','aviso','dormida','k','{}','x','${e.usuarioId}', now())`,
+    propuesta_agente_decision_registrada: `insert into propuesta_agente (corrida_id, tipo, estado, clave, datos, explicacion, propuesta_por_id, vence_en) values ('${CORRIDA}','aviso','aprobada','k','{}','x','${e.usuarioId}', now())`,
+    propuesta_agente_fallo_con_motivo: `insert into propuesta_agente (corrida_id, tipo, estado, clave, datos, explicacion, propuesta_por_id, vence_en) values ('${CORRIDA}','aviso','fallida','k','{}','x','${e.usuarioId}', now())`,
+    orden_de_compra_estado_valido: `insert into orden_de_compra (proveedor_id, producto_id, sucursal_id, cantidad, costo_unitario_centavos, costo_estimado_centavos, estado, fecha_esperada, creada_por_id) values ('${e.proveedorId}','${e.accesorioId}','${e.centroId}',1,1,1,'perdida',now(),'${e.usuarioId}')`,
+    orden_de_compra_cantidad_positiva: `insert into orden_de_compra (proveedor_id, producto_id, sucursal_id, cantidad, costo_unitario_centavos, costo_estimado_centavos, fecha_esperada, creada_por_id) values ('${e.proveedorId}','${e.accesorioId}','${e.centroId}',0,1,1,now(),'${e.usuarioId}')`,
+    orden_de_compra_costos_no_negativos: `insert into orden_de_compra (proveedor_id, producto_id, sucursal_id, cantidad, costo_unitario_centavos, costo_estimado_centavos, fecha_esperada, creada_por_id) values ('${e.proveedorId}','${e.accesorioId}','${e.centroId}',1,-1,1,now(),'${e.usuarioId}')`,
+    orden_de_compra_recibida_con_fecha: `insert into orden_de_compra (proveedor_id, producto_id, sucursal_id, cantidad, costo_unitario_centavos, costo_estimado_centavos, estado, fecha_esperada, creada_por_id) values ('${e.proveedorId}','${e.accesorioId}','${e.centroId}',1,1,1,'recibida',now(),'${e.usuarioId}')`,
     regla_de_reorden_un_solo_alcance: `insert into regla_de_reorden (dias_de_entrega_proveedor) values (3)`,
     regla_de_reorden_valores_validos: `insert into regla_de_reorden (producto_id, dias_de_entrega_proveedor) values ('${e.accesorioId}', 0)`,
   };
@@ -59,8 +69,10 @@ function invalidos(): Record<string, string> {
 const PEDIDO = "00000000-0000-0000-0000-0000000000a1";
 const UNIDAD = "00000000-0000-0000-0000-0000000000b1";
 const LINEA = "00000000-0000-0000-0000-0000000000c1";
+const CORRIDA = "00000000-0000-0000-0000-0000000000d1";
 
 async function prepararFilasAuxiliares() {
+  await conexion.unsafe(`insert into corrida_agente (id, motivo_sin_ia) values ('${CORRIDA}','prueba')`);
   await conexion.unsafe(
     `insert into pedido (id, codigo, sucursal_id, cliente_nombre, estado) values ('${PEDIDO}','P-1','${e.centroId}','Cliente Uno','reservado')`,
   );

@@ -13,7 +13,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import { condiciones, roles, tiposDeRastreo } from "@/dominio/tipos";
+import { condiciones, rolesGuardados, tiposDeRastreo } from "@/dominio/tipos";
 
 const marcasDeTiempo = {
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
@@ -41,7 +41,10 @@ export type EstadoDeReserva = (typeof estadosDeReserva)[number];
 export const tiposDeCampo = ["texto", "numero", "opcion", "fecha"] as const;
 export const estadosDeCargaInicial = ["borrador", "aplicada", "descartada"] as const;
 export const resultadosDeFilaDeCarga = ["lista", "aviso", "error", "por_confirmar", "ignorada"] as const;
-export const entidadesConHistorial = ["pedido", "entrega", "carga"] as const;
+export const entidadesConHistorial = ["pedido", "entrega", "carga", "propuesta", "orden_de_compra"] as const;
+export const tiposDePropuesta = ["compra", "traslado", "aviso", "cancelar_pedido", "reasignar_entrega"] as const;
+export const estadosDePropuestaGuardados = ["propuesta", "aprobada", "ejecutada", "rechazada", "vencida", "fallida"] as const;
+export const estadosDeOrdenDeCompraGuardados = ["pedida", "recibida", "cancelada"] as const;
 
 export const comercio = pgTable("comercio", {
   id: id(),
@@ -72,7 +75,7 @@ export const usuario = pgTable(
     activo: boolean("activo").notNull().default(true),
     ...marcasDeTiempo,
   },
-  (tabla) => [check("usuario_rol_valido", valoresPermitidos(tabla.rol, roles))],
+  (tabla) => [check("usuario_rol_valido", valoresPermitidos(tabla.rol, rolesGuardados))],
 );
 
 export const usuarioSucursal = pgTable(
@@ -399,5 +402,105 @@ export const reglaDeReorden = pgTable(
       sql`(${tabla.productoId} is null) <> (${tabla.categoriaId} is null)`,
     ),
     check("regla_de_reorden_valores_validos", sql`${tabla.diasDeEntregaProveedor} > 0 and ${tabla.reserva} >= 0`),
+  ],
+);
+
+export const corridaAgente = pgTable(
+  "corrida_agente",
+  {
+    id: id(),
+    inicio: timestamp("inicio", { withTimezone: true }).notNull().defaultNow(),
+    fin: timestamp("fin", { withTimezone: true }),
+    completa: boolean("completa"),
+    llamadasAlModelo: integer("llamadas_al_modelo").notNull().default(0),
+    llamadasAHerramientas: integer("llamadas_a_herramientas").notNull().default(0),
+    tokensDeEntrada: integer("tokens_de_entrada").notNull().default(0),
+    tokensDeSalida: integer("tokens_de_salida").notNull().default(0),
+    costoCentavos: integer("costo_centavos").notNull().default(0),
+    usoIa: boolean("uso_ia").notNull().default(false),
+    motivoSinIa: text("motivo_sin_ia"),
+  },
+  (tabla) => [
+    index("corrida_agente_inicio").on(tabla.inicio),
+    check(
+      "corrida_agente_valores_no_negativos",
+      sql`${tabla.llamadasAlModelo} >= 0 and ${tabla.llamadasAHerramientas} >= 0 and ${tabla.tokensDeEntrada} >= 0 and ${tabla.tokensDeSalida} >= 0 and ${tabla.costoCentavos} >= 0`,
+    ),
+    check("corrida_agente_sin_ia_con_motivo", sql`${tabla.usoIa} or ${tabla.motivoSinIa} is not null`),
+  ],
+);
+
+export const propuestaAgente = pgTable(
+  "propuesta_agente",
+  {
+    id: id(),
+    corridaId: uuid("corrida_id")
+      .notNull()
+      .references(() => corridaAgente.id),
+    tipo: text("tipo").notNull(),
+    estado: text("estado").notNull().default("propuesta"),
+    clave: text("clave").notNull(),
+    datos: jsonb("datos").notNull(),
+    explicacion: text("explicacion").notNull(),
+    productoId: uuid("producto_id").references(() => producto.id),
+    sucursalOrigenId: uuid("sucursal_origen_id").references(() => sucursal.id),
+    sucursalDestinoId: uuid("sucursal_destino_id").references(() => sucursal.id),
+    propuestaPorId: uuid("propuesta_por_id")
+      .notNull()
+      .references(() => usuario.id),
+    decididaPorId: uuid("decidida_por_id").references(() => usuario.id),
+    decididaEn: timestamp("decidida_en", { withTimezone: true }),
+    resultado: jsonb("resultado"),
+    motivoDeFallo: text("motivo_de_fallo"),
+    venceEn: timestamp("vence_en", { withTimezone: true }).notNull(),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    uniqueIndex("propuesta_agente_abierta_unica").on(tabla.clave).where(sql`${tabla.estado} = 'propuesta'`),
+    index("propuesta_agente_estado").on(tabla.estado, tabla.venceEn),
+    index("propuesta_agente_corrida").on(tabla.corridaId),
+    check("propuesta_agente_tipo_valido", valoresPermitidos(tabla.tipo, tiposDePropuesta)),
+    check("propuesta_agente_estado_valido", valoresPermitidos(tabla.estado, estadosDePropuestaGuardados)),
+    check(
+      "propuesta_agente_decision_registrada",
+      sql`${tabla.estado} not in ('aprobada', 'ejecutada', 'rechazada') or (${tabla.decididaPorId} is not null and ${tabla.decididaEn} is not null)`,
+    ),
+    check("propuesta_agente_fallo_con_motivo", sql`${tabla.estado} <> 'fallida' or ${tabla.motivoDeFallo} is not null`),
+  ],
+);
+
+export const ordenDeCompra = pgTable(
+  "orden_de_compra",
+  {
+    id: id(),
+    propuestaId: uuid("propuesta_id")
+      .unique()
+      .references(() => propuestaAgente.id),
+    proveedorId: uuid("proveedor_id")
+      .notNull()
+      .references(() => proveedor.id),
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => producto.id),
+    sucursalId: uuid("sucursal_id")
+      .notNull()
+      .references(() => sucursal.id),
+    cantidad: integer("cantidad").notNull(),
+    costoUnitarioCentavos: integer("costo_unitario_centavos").notNull(),
+    costoEstimadoCentavos: integer("costo_estimado_centavos").notNull(),
+    estado: text("estado").notNull().default("pedida"),
+    fechaEsperada: timestamp("fecha_esperada", { withTimezone: true }).notNull(),
+    recibidaEn: timestamp("recibida_en", { withTimezone: true }),
+    creadaPorId: uuid("creada_por_id")
+      .notNull()
+      .references(() => usuario.id),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    index("orden_de_compra_producto_sucursal").on(tabla.productoId, tabla.sucursalId, tabla.estado),
+    check("orden_de_compra_estado_valido", valoresPermitidos(tabla.estado, estadosDeOrdenDeCompraGuardados)),
+    check("orden_de_compra_cantidad_positiva", sql`${tabla.cantidad} > 0`),
+    check("orden_de_compra_costos_no_negativos", sql`${tabla.costoUnitarioCentavos} >= 0 and ${tabla.costoEstimadoCentavos} >= 0`),
+    check("orden_de_compra_recibida_con_fecha", sql`(${tabla.estado} = 'recibida') = (${tabla.recibidaEn} is not null)`),
   ],
 );

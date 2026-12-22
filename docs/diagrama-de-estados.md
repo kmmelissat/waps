@@ -52,3 +52,34 @@ stateDiagram-v2
 ```
 
 Una carga `borrador` se revisa y se confirma una sola vez: confirmar la pasa a `aplicada` en la misma transacción que guarda el inventario.
+
+## Propuestas del agente
+
+```mermaid
+stateDiagram-v2
+  [*] --> propuesta
+  propuesta --> aprobada
+  propuesta --> rechazada
+  propuesta --> vencida
+  aprobada --> ejecutada
+  aprobada --> fallida
+  ejecutada --> [*]
+  rechazada --> [*]
+  vencida --> [*]
+  fallida --> [*]
+```
+
+Solo el dueño aprueba o rechaza. Aprobar y ejecutar ocurren en la misma transacción desde los datos guardados; si la ejecución se rechaza (por ejemplo `sin_stock`), la propuesta pasa a `fallida` con el motivo y no queda nada a medias. Una propuesta sin decidir vence a las 48 horas.
+
+## Órdenes de compra
+
+```mermaid
+stateDiagram-v2
+  [*] --> pedida
+  pedida --> recibida
+  pedida --> cancelada
+  recibida --> [*]
+  cancelada --> [*]
+```
+
+Aprobar una compra solo crea el registro `pedida`; la compra al proveedor se hace fuera de la app. Recibirla registra la entrada de inventario en la misma transacción.

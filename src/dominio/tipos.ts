@@ -15,6 +15,9 @@ export type Imei = Marcado<string, "Imei">;
 export const roles = ["dueno", "sucursal", "repartidor"] as const;
 export type Rol = (typeof roles)[number];
 
+export const rolDelAgente = "agente";
+export const rolesGuardados = [...roles, rolDelAgente] as const;
+
 export const tiposDeRastreo = ["por_unidad", "por_cantidad"] as const;
 export type TipoDeRastreo = (typeof tiposDeRastreo)[number];
 

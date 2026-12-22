@@ -21,7 +21,7 @@ function encabezadosDe(configuracion: ConfiguracionComercio, categoria: string):
 }
 
 function enColumnas(columnas: readonly (readonly string[])[]): Fila[] {
-  const alto = Math.max(0, ...columnas.map((columna) => columna.length));
+  const alto = columnas.reduce((mayor, columna) => (columna.length > mayor ? columna.length : mayor), 0);
   return Array.from({ length: alto }, (_, fila) => filaDeTexto(columnas.map((columna) => columna[fila] ?? "")));
 }
 

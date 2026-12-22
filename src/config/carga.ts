@@ -4,6 +4,13 @@ import type { DefinicionDeColumna } from "@/dominio/carga-columnas";
 import type { ReglasDeCarga } from "@/dominio/carga-validacion";
 import type { ConfiguracionComercio } from "./esquema-comercio";
 
+export const limitesDeLectura = {
+  maximoDeBytesDescomprimidos: 50 * 1024 * 1024,
+  maximoDeEntradas: 200,
+  maximoDeFilasPorHoja: 20000,
+  maximoDeColumnasPorHoja: 100,
+} as const;
+
 type CategoriaConfigurada = ConfiguracionComercio["categorias"][number];
 
 const nombresBase: Readonly<Record<string, readonly string[]>> = {

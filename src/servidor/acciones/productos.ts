@@ -17,6 +17,7 @@ import {
 import { maximoDeColores, maximoDeEspecificaciones } from "@/dominio/ficha-de-producto";
 import { atributosDeFormulario, centavosDeTexto, textoDeCentavos, tipoDeImagen } from "@/dominio/producto";
 import { definirAccion } from "../definir-accion";
+import { fotoPrincipalPorSku } from "../foto-principal-de-producto";
 
 const proveedorOpcional = z
   .string()
@@ -79,7 +80,8 @@ export const listarProductosDelCatalogo = definirAccion({
   sucursales: "no_aplica",
   entrada: z.object({}),
   async ejecutar({ db }) {
-    return { ok: true, datos: await listarProductosParaAdministrar(db, new Date()) };
+    const [productos, fotoDe] = await Promise.all([listarProductosParaAdministrar(db, new Date()), fotoPrincipalPorSku(db)]);
+    return { ok: true, datos: productos.map((producto) => ({ ...producto, foto: fotoDe(producto.sku) })) };
   },
 });
 
@@ -118,7 +120,8 @@ export const fichaDelProducto = definirAccion({
   sucursales: "no_aplica",
   entrada: z.object({ id: z.uuid() }),
   async ejecutar({ entrada, db }) {
-    return { ok: true, datos: await fichaDeProducto(db, entrada.id, new Date()) };
+    const [ficha, producto, fotoDe] = await Promise.all([fichaDeProducto(db, entrada.id, new Date()), leerProductoParaEditar(db, entrada.id), fotoPrincipalPorSku(db)]);
+    return { ok: true, datos: { ...ficha, fotoDeArchivo: producto === null || ficha.fotos.length > 0 ? null : fotoDe(producto.sku) } };
   },
 });
 

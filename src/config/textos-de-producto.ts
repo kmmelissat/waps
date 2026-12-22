@@ -54,6 +54,7 @@ export const textosDeProducto = {
   fotos: "Fotos",
   ayudaDeLasFotos: "JPG, PNG o WebP de hasta 4 MB, máximo 8. La primera es la principal.",
   sinFotos: "Todavía no hay fotos.",
+  fotoDeArchivo: "Esta es la foto que se ve hoy, tomada de un archivo del catálogo. Si subes una aquí, la reemplaza.",
   fotoGeneral: "Todos los colores",
   subirFoto: "Subir foto",
   subiendo: "Subiendo…",

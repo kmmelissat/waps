@@ -1,7 +1,7 @@
 "use client";
 import { ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
-import { IconoDeCategoria, Tarjeta } from "../_componentes/panel/piezas";
+import { MiniaturaDeProducto, Tarjeta } from "../_componentes/panel/piezas";
 import { paleta } from "../_componentes/paleta";
 import { MoverExistencias } from "./mover-existencias";
 
@@ -21,6 +21,7 @@ interface Producto {
   readonly sku: string;
   readonly nombre: string;
   readonly categoria: string;
+  readonly foto: string | null;
   readonly porSucursal: Readonly<Record<string, Existencia>>;
   readonly disponible: number;
   readonly reservada: number;
@@ -214,7 +215,7 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
                     <tr key={producto.sku} className={`border-t border-border ${disponible === 0 ? "text-muted-foreground" : ""}`}>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                          <IconoDeCategoria icono={datos.iconos[producto.categoria]} />
+                          <MiniaturaDeProducto foto={producto.foto} icono={datos.iconos[producto.categoria]} nombre={producto.nombre} />
                           <div>
                             <b className="block text-sm font-semibold">{producto.nombre}</b>
                             <small className="text-xs text-muted-foreground">
@@ -256,7 +257,7 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
               const abierto = abiertos.includes(producto.sku);
               const cabecera = (
                 <>
-                  <IconoDeCategoria icono={datos.iconos[producto.categoria]} />
+                  <MiniaturaDeProducto foto={producto.foto} icono={datos.iconos[producto.categoria]} nombre={producto.nombre} />
                   <span className="block min-w-0 flex-1">
                     <span className="block text-sm leading-snug font-semibold">{producto.nombre}</span>
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">

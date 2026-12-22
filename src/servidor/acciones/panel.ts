@@ -14,6 +14,7 @@ import { agruparExistencias, antiguedad, fechaCorta, plazoRestante, plazoVencido
 import { contarAgotados } from "@/dominio/quiebres";
 import { diasDeHistorialDeVentas, resumirVentas } from "@/dominio/ventas";
 import { definirAccion, definirAccionPublica } from "../definir-accion";
+import { fotoPrincipalPorSku } from "../foto-principal-de-producto";
 
 const milisegundosPorDia = 86_400_000;
 
@@ -305,7 +306,12 @@ export const inventarioPorProducto = definirAccion({
   entrada: z.object({}),
   async ejecutar({ usuario, db }) {
     const alcance = usuario.rol === "dueno" ? "todas" : usuario.sucursalesIds;
-    const [existencias, sucursales, todas] = await Promise.all([consultarExistencias(db, alcance, new Date()), listarSucursales(db, alcance), listarSucursales(db, "todas")]);
+    const [existencias, sucursales, todas, fotoDe] = await Promise.all([
+      consultarExistencias(db, alcance, new Date()),
+      listarSucursales(db, alcance),
+      listarSucursales(db, "todas"),
+      fotoPrincipalPorSku(db),
+    ]);
     const ajustes = await ajustesDelPanelDelComercio(db);
     return {
       ok: true,
@@ -314,7 +320,7 @@ export const inventarioPorProducto = definirAccion({
         umbral: ajustes.umbralPorAgotarse,
         iconos: ajustes.iconosDeCategoria,
         sucursales: sucursales.map((sucursal) => ({ id: sucursal.id, nombre: sucursal.nombre, corto: sucursal.codigo.slice(0, 3).toUpperCase() })),
-        productos: agruparExistencias(existencias),
+        productos: agruparExistencias(existencias).map((producto) => ({ ...producto, foto: fotoDe(producto.sku) })),
       },
     };
   },

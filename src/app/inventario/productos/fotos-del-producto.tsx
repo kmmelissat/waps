@@ -11,11 +11,12 @@ interface Props {
   readonly productoId: string;
   readonly colores: readonly { readonly nombre: string; readonly hex: string }[];
   readonly fotos: readonly { readonly id: string; readonly color: string | null }[];
+  readonly fotoDeArchivo: string | null;
 }
 
 const selector = "h-11 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function FotosDelProducto({ productoId, colores, fotos }: Props) {
+export function FotosDelProducto({ productoId, colores, fotos, fotoDeArchivo }: Props) {
   const router = useRouter();
   const [colorNuevo, setColorNuevo] = useState("");
   const [archivo, setArchivo] = useState<File | null>(null);
@@ -59,8 +60,18 @@ export function FotosDelProducto({ productoId, colores, fotos }: Props) {
         <p className="mt-1 text-xs text-muted-foreground">{textos.ayudaDeLasFotos}</p>
       </div>
 
+      {fotos.length === 0 && fotoDeArchivo !== null ? (
+        <div className="flex items-center gap-4 rounded-2xl bg-muted/50 p-2.5">
+          <span className="relative block size-24 shrink-0 overflow-hidden rounded-xl bg-white">
+            <Image src={fotoDeArchivo} alt="Foto actual" fill sizes="96px" className="object-contain p-1" />
+          </span>
+          <p className="text-sm text-muted-foreground">{textos.fotoDeArchivo}</p>
+        </div>
+      ) : null}
       {fotos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{textos.sinFotos}</p>
+        fotoDeArchivo === null ? (
+          <p className="text-sm text-muted-foreground">{textos.sinFotos}</p>
+        ) : null
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {fotos.map((foto, posicion) => (

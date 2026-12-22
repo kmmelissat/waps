@@ -334,6 +334,17 @@ export async function fotosDeProductoConColor(ejecutor: Ejecutor, productoId: st
   return ejecutor.select({ id: productoFoto.id, color: productoFoto.color }).from(productoFoto).where(eq(productoFoto.productoId, productoId)).orderBy(asc(productoFoto.orden), asc(productoFoto.creadoEn));
 }
 
+/** Productos · Leer el id de la primera foto subida de cada producto, por SKU */
+export async function primerasFotosPorSku(ejecutor: Ejecutor): Promise<ReadonlyMap<string, string>> {
+  const filas = await ejecutor.execute<{ sku: string; foto_id: string }>(sql`
+    select distinct on (f.producto_id) p.sku, f.id as foto_id
+    from producto_foto f
+    join producto p on p.id = f.producto_id
+    order by f.producto_id, f.orden, f.creado_en
+  `);
+  return new Map([...filas].map((fila) => [fila.sku.toLowerCase(), fila.foto_id] as const));
+}
+
 /** Productos · Quitar una foto de un producto */
 export async function quitarFotoDeProducto(ejecutor: Ejecutor, productoId: string, fotoId: string): Promise<Resultado> {
   const borradas = await ejecutor

@@ -1,5 +1,6 @@
 import { Gamepad2, Headphones, Laptop, Package, Plug, Smartphone, Speaker, Tablet, Watch, Camera, type LucideIcon } from "lucide-react";
 import { ChevronRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { coloresDeEstadoDePedido, coloresDeTipoDeProducto } from "../paleta";
@@ -66,6 +67,17 @@ export const iconos: Readonly<Record<string, LucideIcon>> = {
   audifonos: Headphones,
   accesorio: Plug,
 };
+
+export function MiniaturaDeProducto({ foto, icono, nombre }: { readonly foto: string | null; readonly icono: string | undefined; readonly nombre: string }) {
+  if (foto === null) {
+    return <IconoDeCategoria icono={icono} />;
+  }
+  return (
+    <span className="relative inline-block size-12 shrink-0 overflow-hidden rounded-xl border border-border bg-white">
+      <Image src={foto} alt={nombre} fill unoptimized={foto.startsWith("/api/")} sizes="48px" className="object-contain p-0.5" />
+    </span>
+  );
+}
 
 export function IconoDeCategoria({ icono, tamano = "md" }: { readonly icono: string | undefined; readonly tamano?: "md" | "lg" }) {
   const Icono = (icono === undefined ? undefined : iconos[icono]) ?? Package;

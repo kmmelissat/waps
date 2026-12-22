@@ -29,7 +29,7 @@ export default async function PaginaDeEditarProducto({ params }: { readonly para
       {producto.ok && datos.ok ? (
         <>
           <FormularioDeProducto categorias={datos.datos.categorias} proveedores={datos.datos.proveedores} inicial={producto.datos} />
-          <FotosDelProducto productoId={id} colores={producto.datos.colores} fotos={ficha.ok ? ficha.datos.fotos : []} />
+          <FotosDelProducto productoId={id} colores={producto.datos.colores} fotos={ficha.ok ? ficha.datos.fotos : []} fotoDeArchivo={ficha.ok ? ficha.datos.fotoDeArchivo : null} />
         </>
       ) : (
         <p className="mt-8 rounded-xl bg-white p-4 text-muted-foreground">Solo el dueño puede editar productos.</p>

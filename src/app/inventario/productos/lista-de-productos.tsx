@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { textosDeProducto as textos } from "@/config/textos-de-producto";
 import { centavos, formatearUsd } from "@/dominio/dinero";
-import { Tarjeta } from "../../_componentes/panel/piezas";
+import { MiniaturaDeProducto, Tarjeta } from "../../_componentes/panel/piezas";
 import { buttonVariants } from "../../_componentes/ui/button";
 
 interface Producto {
@@ -14,6 +14,7 @@ interface Producto {
   readonly categoria: string;
   readonly precioCentavos: number;
   readonly activo: boolean;
+  readonly foto: string | null;
 }
 
 export function ListaDeProductos({ productos }: { readonly productos: readonly Producto[] }) {
@@ -46,11 +47,14 @@ export function ListaDeProductos({ productos }: { readonly productos: readonly P
           {visibles.map((p) => (
             <li key={p.id}>
               <Tarjeta className="flex flex-wrap items-center justify-between gap-3 p-4!">
-                <div className="min-w-0 flex-1 basis-56">
-                  <b className="block truncate text-sm font-semibold">{p.nombre}</b>
-                  <small className="text-xs text-muted-foreground">
-                    {p.sku} · {p.categoria}
-                  </small>
+                <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+                  <MiniaturaDeProducto foto={p.foto} icono={undefined} nombre={p.nombre} />
+                  <div className="min-w-0">
+                    <b className="block truncate text-sm font-semibold">{p.nombre}</b>
+                    <small className="text-xs text-muted-foreground">
+                      {p.sku} · {p.categoria}
+                    </small>
+                  </div>
                 </div>
                 <span className="text-sm font-semibold tabular-nums">{formatearUsd(centavos(p.precioCentavos))}</span>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${p.activo ? "bg-muted" : "bg-muted text-muted-foreground"}`}>

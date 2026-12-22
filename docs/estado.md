@@ -19,7 +19,7 @@ Actualizado el 21/12/2026. Para continuar en otra sesión: leer `AGENTS.md`, `do
 - Línea base de tiempos guardada en `d466e16`: mediana de 9 corridas sin la primera (en frío), con las diez mediciones. La primera corrida tras arrancar puede dar ADVERTENCIA; `ui.carga_login_ms` se comparó con el commit de los 49 ms y es ruido (51 ms contra 49.5 ms con el mismo código). No se vuelve a tocar sin aprobación del dueño.
 - `7a31b26`: el hook bloquea `rm -r` y `rm -rf` con `deny` (y `permissions.deny`). `rm` sin `-r`, `mv`, `cp`, `find -delete` y `git clean` siguen en `ask`, que en modo automático puede no preguntar.
 - Arreglo 7: `6994e79` SQL crudo en la única puerta, `22c9eaf` `soloDesde` obligatorio en `cambiarEstadoDePedido`, `e0117c0` prueba de que las acciones vencen antes de cambiar el estado.
-- 21/12/2026, límite de acceso que cuenta solo los intentos fallidos: `0541d90` (el limitador consulta y registra por separado) y `c632b2a` (`autorizar` registra solo los fallos). Lo anterior (agente, entregas, carga desde Excel) quedó junto en `ae967f7`.
+- 21/12/2026, límite de acceso que cuenta solo los intentos fallidos: `0541d90` (el limitador consulta y registra por separado) y `c632b2a` (`autorizar` registra solo los fallos). Lo anterior (agente, entregas, carga desde Excel) quedó junto en `ae967f7`. Documentos: `6750082` (mapa y estado) y `b762bc6` (estado sin «sin commit»).
 - Antes: `1b44f58` a `1612a2b` (arreglos de la revisión y documentos de estado).
 
 ## Falta

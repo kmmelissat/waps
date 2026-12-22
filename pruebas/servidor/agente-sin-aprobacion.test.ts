@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { esquemaAgente } from "@/config/agente";
@@ -129,7 +130,7 @@ describe("el agente no ejecuta nada sin aprobación", () => {
     const intentos = [
       { id: intrusa, rol: "sucursal" as const },
       { id: intrusa, rol: "dueno" as const },
-      { id: "no-existe", rol: "dueno" as const },
+      { id: randomUUID(), rol: "dueno" as const },
     ];
     for (const persona of intentos) {
       for (const decision of ["aprobar", "rechazar"] as const) {
@@ -144,7 +145,7 @@ describe("el agente no ejecuta nada sin aprobación", () => {
 
   it("rechazar, dejar vencer o que no exista la propuesta no ejecuta nada", async () => {
     const id = await propuestaDeCompraAbierta();
-    expect(await decidirPropuesta(db, { propuestaId: "no-existe", persona: dueno(), decision: "aprobar", ahora })).toEqual({ ok: false, motivo: "no_encontrado" });
+    expect(await decidirPropuesta(db, { propuestaId: randomUUID(), persona: dueno(), decision: "aprobar", ahora })).toEqual({ ok: false, motivo: "no_encontrado" });
     const [fila] = await db.select({ venceEn: propuestaAgente.venceEn }).from(propuestaAgente).where(eq(propuestaAgente.id, id));
     const despuesDeVencer = new Date((fila?.venceEn ?? ahora).getTime() + 1000);
     const vencida = await decidirPropuesta(db, { propuestaId: id, persona: dueno(), decision: "aprobar", ahora: despuesDeVencer });
@@ -186,7 +187,9 @@ describe("la misma propuesta no se ejecuta dos veces", () => {
     const id = await propuestaDeCompraAbierta();
     const resultados = await Promise.all(Array.from({ length: 20 }, () => decidirPropuesta(db, { propuestaId: id, persona: dueno(), decision: "aprobar", ahora })));
     expect(resultados.filter((r) => r.ok)).toHaveLength(1);
-    expect(resultados.filter((r) => !r.ok).every((r) => !r.ok && ["ya_aplicada", "transicion_no_permitida"].includes(r.motivo))).toBe(true);
+    const motivos = resultados.flatMap((r) => (r.ok ? [] : [r.motivo]));
+    expect(motivos).toHaveLength(19);
+    expect(motivos.every((m) => ["ya_aplicada", "transicion_no_permitida"].includes(m))).toBe(true);
     expect(await db.select().from(ordenDeCompra)).toHaveLength(1);
   });
 

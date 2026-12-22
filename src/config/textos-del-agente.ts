@@ -17,7 +17,41 @@ export const textosDeLaPantallaDelAgente = {
   volver: "Volver",
   confirmarTitulo: "¿Aprobar esta propuesta?",
   repetida: "Ya estaba decidida: no se hizo nada de nuevo.",
+  revisarAhora: "Revisar ahora",
+  revisando: "Revisando…",
+  revisionFallo: "La revisión no se pudo completar. Intenta de nuevo.",
+  revisionSinCambios: "Revisé todo y no hay propuestas nuevas.",
+  chatTitulo: "Pregunta al agente",
+  chatAyuda: "Solo consulta existencias, pedidos atrasados, descuadres y propuestas. No cambia nada.",
+  chatVacio: "Por ejemplo: ¿qué debo reponer primero? ¿Qué pedidos llevan más tiempo sin avanzar?",
+  chatEtiqueta: "Tu pregunta",
+  chatEnviar: "Enviar",
+  chatPensando: "Pensando…",
+  chatTuYo: "Tú",
+  chatAgente: "Agente",
 } as const;
+
+export function textoDeRevision(datos: { readonly guardadas: number; readonly repetidas: number; readonly vencidas: number }): string {
+  if (datos.guardadas === 0) {
+    return textosDeLaPantallaDelAgente.revisionSinCambios;
+  }
+  return datos.guardadas === 1 ? "Revisé todo y hay 1 propuesta nueva." : `Revisé todo y hay ${datos.guardadas} propuestas nuevas.`;
+}
+
+export const textosDeRechazoDelChat: Readonly<Record<string, string>> = {
+  sin_cliente: "El agente no está conectado todavía. Falta la clave del servicio de IA.",
+  sin_modelo: "El agente no tiene un modelo configurado.",
+  sin_precio: "El modelo configurado no tiene precio, así que no se usa.",
+  sin_presupuesto: "Se alcanzó el tope de gasto del chat por hoy.",
+  plazo_agotado: "La respuesta tardó demasiado. Intenta con una pregunta más corta.",
+  tope_de_pasos: "La pregunta necesitó demasiados pasos. Intenta con una más concreta.",
+  tope_de_herramientas: "La pregunta necesitó demasiadas consultas. Intenta con una más concreta.",
+  respuesta_cortada: "La respuesta quedó incompleta. Intenta de nuevo.",
+  respuesta_demasiado_larga: "La respuesta salió demasiado larga. Pide algo más concreto.",
+  respuesta_vacia: "El agente no devolvió respuesta. Intenta de nuevo.",
+  pregunta_invalida: "Escribe una pregunta de hasta 2000 caracteres.",
+};
+export const textoDeRechazoDelChatDesconocido = "No pudimos responder. Intenta de nuevo.";
 
 export const etiquetasDeTipoDePropuesta: Readonly<Record<string, string>> = {
   compra: "Compra",

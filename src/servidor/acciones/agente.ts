@@ -2,7 +2,12 @@
 import { z } from "zod";
 import { estadoDePropuestaAbierta } from "@/config/estados";
 import { consecuenciaDeAprobar, etiquetasDeEstadoDePropuesta, etiquetasDeTipoDePropuesta, textosDeRechazoDePropuesta } from "@/config/textos-del-agente";
-import { ajustesDelPanelDelComercio } from "@/datos/comercio";
+import { leerEntorno } from "@/config/entorno";
+import { ajustesDelPanelDelComercio, configuracionDelComercio } from "@/datos/comercio";
+import { largoMaximoDePregunta, responderAlDueno, turnosMaximosDeHistorial } from "../agente/chat";
+import { leerEntradaDelAgente } from "../agente/lectura";
+import { crearClienteSegunEntorno } from "../agente/modelo/openai";
+import { ejecutarRevisionDiaria } from "../agente/revision";
 import { decidirPropuesta } from "@/datos/agente/decidir";
 import { listarPropuestas as leerPropuestas, vencerPropuestas, type FilaDePropuesta } from "@/datos/agente/propuestas";
 import { esquemaPropuesta } from "@/dominio/agente/propuestas";
@@ -111,6 +116,60 @@ export const aprobarPropuesta = definirAccion({
       return { ok: false, error: "rechazado", detalle: resultado.motivo };
     }
     return { ok: true, datos: { estado: resultado.estado } };
+  },
+});
+
+const microdolaresPorCentavo = 10_000;
+
+/** Agente · Preguntarle al agente con herramientas de solo lectura, solo el dueño */
+export const preguntarAlAgente = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({
+    pregunta: z.string().trim().min(1).max(largoMaximoDePregunta),
+    historial: z.array(z.object({ rol: z.enum(["usuario", "agente"]), texto: z.string().max(largoMaximoDePregunta * 4) })).max(turnosMaximosDeHistorial * 2),
+  }),
+  async ejecutar({ usuario, entrada, db }) {
+    const ahora = new Date();
+    const { agente } = await configuracionDelComercio(db);
+    const respuesta = await responderAlDueno({
+      agente,
+      cliente: crearClienteSegunEntorno(leerEntorno(), agente),
+      pregunta: entrada.pregunta,
+      historial: entrada.historial,
+      saldoEnMicrodolares: agente.gastoDiarioDeChatPorUsuarioEnCentavos * microdolaresPorCentavo,
+      fuentes: {
+        leerEntrada: () => leerEntradaDelAgente(db, ahora),
+        leerPropuestas: async () => {
+          const abiertas = await leerPropuestas(db, { persona: { rol: usuario.rol }, estados: [estadoDePropuestaAbierta] });
+          return abiertas.ok ? abiertas.propuestas.map((fila) => ({ tipo: fila.tipo, explicacion: fila.explicacion, venceEn: fila.venceEn.toISOString() })) : [];
+        },
+      },
+    });
+    return respuesta.ok ? { ok: true, datos: { texto: respuesta.texto } } : { ok: false, error: "rechazado", detalle: respuesta.motivo };
+  },
+});
+
+/** Agente · Correr la revisión diaria ahora mismo, solo el dueño */
+export const revisarAhora = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({}),
+  async ejecutar({ db }) {
+    const { agente } = await configuracionDelComercio(db);
+    const { zonaHoraria } = await ajustesDelPanelDelComercio(db);
+    const resultado = await ejecutarRevisionDiaria(db, {
+      agente,
+      cliente: crearClienteSegunEntorno(leerEntorno(), agente),
+      ahora: () => new Date(),
+      zonaHoraria,
+      leer: leerEntradaDelAgente,
+    });
+    if (resultado.estado === "error") {
+      return { ok: false, error: "rechazado", detalle: "revision_fallida" };
+    }
+    const { guardadas, repetidas, vencidas, usoIa } = resultado;
+    return { ok: true, datos: { guardadas, repetidas, vencidas, usoIa } };
   },
 });
 

@@ -1,13 +1,33 @@
 import { Gamepad2, Headphones, Laptop, Package, Plug, Smartphone, Speaker, Tablet, Watch, Camera, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { coloresDeEstadoDePedido, coloresDeTipoDeProducto, paleta } from "../paleta";
+import { coloresDeEstadoDePedido, coloresDeTipoDeProducto } from "../paleta";
 
-export function Tarjeta({ children, className = "", oscura = false }: { readonly children: ReactNode; readonly className?: string; readonly oscura?: boolean }) {
+export function Tarjeta({ children, className = "" }: { readonly children: ReactNode; readonly className?: string }) {
+  return <div className={`rounded-xl border border-border bg-card p-4 text-card-foreground md:p-6 ${className}`}>{children}</div>;
+}
+
+export function EncabezadoDeTarjeta({
+  titulo,
+  idDelTitulo,
+  enlace,
+}: {
+  readonly titulo: string;
+  readonly idDelTitulo?: string;
+  readonly enlace?: { readonly texto: string; readonly ruta: string };
+}) {
   return (
-    <div
-      className={`rounded-xl p-5 md:p-6 ${oscura ? paleta.panelOscuro : "border border-border bg-card text-card-foreground"} ${className}`}
-    >
-      {children}
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h2 id={idDelTitulo} className="text-sm font-semibold">
+        {titulo}
+      </h2>
+      {enlace === undefined ? null : (
+        <Link href={enlace.ruta} className="-my-3 -mr-2 inline-flex min-h-11 items-center gap-0.5 rounded-[8px] px-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+          {enlace.texto}
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </Link>
+      )}
     </div>
   );
 }
@@ -16,9 +36,9 @@ export function TituloDePagina({ sobre, titulo, texto, children }: { readonly so
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        {sobre === undefined ? null : <p className="text-xs font-semibold text-muted-foreground">{sobre}</p>}
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">{titulo}</h1>
-        {texto === undefined ? null : <p className="mt-2 max-w-[60ch] text-muted-foreground">{texto}</p>}
+        {sobre === undefined ? null : <p className="text-sm text-muted-foreground">{sobre}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
+        {texto === undefined ? null : <p className="mt-1 max-w-[60ch] text-muted-foreground">{texto}</p>}
       </div>
       {children}
     </header>

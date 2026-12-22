@@ -37,6 +37,10 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--marca-enlace);
+  --color-relleno: var(--relleno);
+  --color-relleno-suave: var(--relleno-suave);
+  --color-barra: var(--barra);
+  --color-tenue: var(--tenue);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -83,6 +87,10 @@
   --border: #ebebe7;
   --input: rgb(28 28 30 / 0.14);
   --marca-enlace: #1a66f8;
+  --relleno: #e8e8e3;
+  --relleno-suave: #f1f1ee;
+  --barra: #b5b5ad;
+  --tenue: #8d8d86;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);

@@ -1,4 +1,4 @@
-import { ClipboardList, LayoutGrid, MessageCircle, Package, Sparkles, TrendingDown, Truck } from "lucide-react";
+import { ClipboardList, LayoutGrid, MessageCircle, Package, Sparkles, TrendingDown, Truck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -6,7 +6,8 @@ import { contactosDelComercio, marcaDelComercio } from "@/servidor/acciones/pane
 import { quienSoy } from "@/servidor/acciones/sesion";
 import { BotonSalir } from "../../boton-salir";
 import { paleta } from "../paleta";
-import { InsigniaDemo, Logo } from "./logo";
+import { fuenteDelPanel } from "./fuente-del-panel";
+import { InsigniaDemoDelPanel, LogoDelPanel } from "./logo-del-panel";
 
 export type SeccionDelPanel = "resumen" | "inventario" | "pedidos" | "entregas" | "quiebres" | "agente" | "cuenta";
 
@@ -37,11 +38,11 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
       ? secciones.filter(({ clave }) => clave === "entregas")
       : secciones.filter(({ clave }) => clave !== "agente" || rolActual === "dueno");
   return (
-    <div className={`min-h-dvh ${paleta.lienzo} lg:grid lg:grid-cols-[272px_1fr]`}>
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-8 px-5 py-8 lg:flex" aria-label="Menú lateral">
-        <div className="flex items-center justify-between px-2">
-          <Logo texto={logo} />
-          <InsigniaDemo />
+    <div className={`${fuenteDelPanel.variable} min-h-dvh font-(family-name:--font-panel) text-sm ${paleta.lienzo} lg:grid lg:grid-cols-[232px_1fr]`}>
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-1 overflow-y-auto border-r border-border bg-card px-3 py-5 lg:flex" aria-label="Menú lateral">
+        <div className="flex items-center justify-between px-3 pb-5">
+          <LogoDelPanel texto={logo} />
+          <InsigniaDemoDelPanel />
         </div>
         <nav aria-label="Secciones" className="grid gap-1">
           {visibles.map(({ clave, etiqueta, ruta, Icono }) => (
@@ -49,18 +50,18 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
               key={clave}
               href={ruta}
               aria-current={clave === activo ? "page" : undefined}
-              className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-white/70 aria-[current=page]:bg-white aria-[current=page]:text-foreground"
+              className="flex min-h-11 items-center gap-3 rounded-[8px] px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-relleno-suave aria-[current=page]:bg-relleno aria-[current=page]:text-foreground"
             >
               <Icono aria-hidden="true" className="size-5" />
               {etiqueta}
             </Link>
           ))}
         </nav>
-        <div className="mt-auto flex flex-col gap-4">
+        <div className="mt-auto flex flex-col gap-3">
           {telefonos.length === 0 ? null : (
-            <div className="rounded-xl border border-border bg-white p-4 text-sm">
+            <div className="rounded-xl border border-border p-4 text-sm">
               <p className="mb-2 flex items-center gap-2 font-semibold">
-                <MessageCircle aria-hidden="true" className="size-4 text-primary" />
+                <MessageCircle aria-hidden="true" className="size-4 text-muted-foreground" />
                 WhatsApp por área
               </p>
               <ul className="grid gap-1.5">
@@ -73,50 +74,53 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
               </ul>
             </div>
           )}
-          <div className="flex items-center justify-between gap-3 px-2 text-sm text-muted-foreground">
+          <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
             <Link
               href="/cuenta"
               aria-current={activo === "cuenta" ? "page" : undefined}
               aria-label={`Mi cuenta: ${nombre}, ${rol}`}
-              className="-m-2 flex min-h-11 min-w-0 flex-col justify-center rounded-xl p-2 transition-colors hover:bg-white/70 aria-[current=page]:bg-white"
+              className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[8px] px-3 transition-colors hover:bg-relleno-suave aria-[current=page]:bg-relleno"
             >
-              <b className="block truncate text-foreground">{nombre}</b>
-              {rol}
+              <UserRound aria-hidden="true" className="size-5 shrink-0" />
+              <span className="min-w-0">
+                <b className="block truncate font-medium text-foreground">{nombre}</b>
+                <span className="block text-xs">{rol}</span>
+              </span>
             </Link>
             <BotonSalir />
           </div>
         </div>
       </aside>
       <div className="min-w-0">
-        <header className={`sticky top-0 z-20 flex items-center justify-between ${paleta.lienzoTranslucido} px-5 py-3 backdrop-blur-xl lg:hidden`}>
+        <header className={`sticky top-0 z-20 flex items-center justify-between ${paleta.lienzoTranslucido} px-4 py-3 backdrop-blur-xl lg:hidden`}>
           <div className="flex items-center gap-2.5">
-            <Logo texto={logo} />
-            <InsigniaDemo />
+            <LogoDelPanel texto={logo} />
+            <InsigniaDemoDelPanel />
           </div>
           <div className="flex items-center gap-2">
             <Link
               href="/cuenta"
               aria-current={activo === "cuenta" ? "page" : undefined}
-              className="flex h-11 items-center rounded-full px-3 text-sm font-semibold text-muted-foreground aria-[current=page]:text-foreground"
+              className="flex h-11 items-center rounded-[8px] px-3 text-sm font-medium text-muted-foreground aria-[current=page]:text-foreground"
             >
               Mi cuenta
             </Link>
             <BotonSalir />
           </div>
         </header>
-        <main id="contenido" className="mx-auto w-full max-w-[1180px] px-5 pt-3 pb-32 lg:px-12 lg:pt-14 lg:pb-20">
+        <main id="contenido" className="mx-auto w-full max-w-[1180px] px-4 pt-3 pb-32 lg:px-10 lg:pt-8 lg:pb-16">
           {children}
         </main>
       </div>
-      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-black/5 bg-white/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-border bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
         {visibles.map(({ clave, etiqueta, ruta, Icono }) => (
           <Link
             key={clave}
             href={ruta}
             aria-current={clave === activo ? "page" : undefined}
-            className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted-foreground aria-[current=page]:text-foreground"
+            className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground aria-[current=page]:text-foreground"
           >
-            <span className="flex h-7 w-14 items-center justify-center rounded-full transition-colors in-aria-[current=page]:bg-primary in-aria-[current=page]:text-primary-foreground">
+            <span className="flex h-7 w-14 items-center justify-center rounded-full transition-colors in-aria-[current=page]:bg-relleno">
               <Icono aria-hidden="true" className="size-5" />
             </span>
             {etiqueta}

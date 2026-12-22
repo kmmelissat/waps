@@ -9,7 +9,8 @@ export const paleta = {
   iconoDeTraslado: "text-[#2f9e6b]",
   lienzo: "bg-[#f7f7f5]",
   lienzoTranslucido: "bg-[#f7f7f5]/85",
-  panelOscuro: "bg-[#1c1c1e] text-white",
+  dato: "bg-(--marca-enlace)",
+  datoApagado: "bg-[color-mix(in_srgb,var(--marca-enlace)_22%,white)]",
 } as const;
 
 export const coloresDeEstadoDePedido: Readonly<Record<string, { readonly fondo: string; readonly punto: string }>> = {

@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import {
   estadoDeOrdenCancelada,
   estadoDeOrdenPedida,
@@ -10,7 +10,7 @@ import { transicionPermitida } from "@/dominio/maquina-estados";
 import { puedeGestionarOrdenesDeCompra } from "@/dominio/permisos";
 import type { Rol } from "@/dominio/tipos";
 import type { Ejecutor, Transaccion } from "../cliente";
-import { categoria, ordenDeCompra, producto, transicionDeEstado } from "../esquema";
+import { categoria, ordenDeCompra, producto, proveedor, sucursal, transicionDeEstado } from "../esquema";
 import { recibirPorCantidadEn } from "../inventario/por-cantidad";
 import { registrarEntradaDeUnidad } from "../inventario/por-unidad";
 import { rechazo, type Rechazo } from "../inventario/resultado";
@@ -137,6 +137,60 @@ export async function cancelarOrdenDeCompra(
     await marcar(tx, orden.id, orden.estado, estadoDeOrdenCancelada, cancelacion.persona.id);
     return { ok: true } as const;
   });
+}
+
+export interface FilaDeOrdenDeCompra {
+  readonly id: string;
+  readonly estado: string;
+  readonly producto: string;
+  readonly sku: string;
+  readonly porUnidad: boolean;
+  readonly etiquetaIdentificador: string | null;
+  readonly proveedor: string;
+  readonly sucursal: string;
+  readonly cantidad: number;
+  readonly costoUnitarioCentavos: number;
+  readonly costoEstimadoCentavos: number;
+  readonly fechaEsperada: Date;
+  readonly recibidaEn: Date | null;
+}
+
+/** Compras · Listar las órdenes de compra con producto, proveedor y sucursal, solo el dueño */
+export async function listarOrdenesDeCompra(
+  ejecutor: Ejecutor,
+  consulta: { readonly persona: { readonly rol: Rol }; readonly limiteDeCerradas: number },
+): Promise<{ readonly ok: true; readonly ordenes: FilaDeOrdenDeCompra[] } | Rechazo> {
+  if (!puedeGestionarOrdenesDeCompra(consulta.persona.rol)) {
+    return rechazo("sin_permiso");
+  }
+  const base = () =>
+    ejecutor
+      .select({
+        id: ordenDeCompra.id,
+        estado: ordenDeCompra.estado,
+        producto: producto.nombre,
+        sku: producto.sku,
+        rastreo: categoria.rastreo,
+        etiquetaIdentificador: categoria.etiquetaIdentificador,
+        proveedor: proveedor.nombre,
+        sucursal: sucursal.nombre,
+        cantidad: ordenDeCompra.cantidad,
+        costoUnitarioCentavos: ordenDeCompra.costoUnitarioCentavos,
+        costoEstimadoCentavos: ordenDeCompra.costoEstimadoCentavos,
+        fechaEsperada: ordenDeCompra.fechaEsperada,
+        recibidaEn: ordenDeCompra.recibidaEn,
+      })
+      .from(ordenDeCompra)
+      .innerJoin(producto, eq(producto.id, ordenDeCompra.productoId))
+      .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
+      .innerJoin(proveedor, eq(proveedor.id, ordenDeCompra.proveedorId))
+      .innerJoin(sucursal, eq(sucursal.id, ordenDeCompra.sucursalId));
+  const [abiertas, cerradas] = await Promise.all([
+    base().where(eq(ordenDeCompra.estado, estadoDeOrdenPedida)).orderBy(asc(ordenDeCompra.fechaEsperada)),
+    base().where(ne(ordenDeCompra.estado, estadoDeOrdenPedida)).orderBy(desc(ordenDeCompra.actualizadoEn)).limit(consulta.limiteDeCerradas),
+  ]);
+  const ordenes = [...abiertas, ...cerradas].map(({ rastreo, ...resto }) => ({ ...resto, porUnidad: rastreo === "por_unidad" }));
+  return { ok: true, ordenes };
 }
 
 export interface CantidadEnCamino {

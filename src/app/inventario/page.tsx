@@ -20,9 +20,14 @@ export default async function PaginaDeInventario() {
     <PanelShell activo="inventario">
       <TituloDePagina titulo="Inventario" texto="Disponible por producto y sucursal. R = reservadas.">
         {esDueno ? (
-          <Link href="/inventario/carga" className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
-            Cargar desde Excel
-          </Link>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Link href="/compras" className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
+              Órdenes de compra
+            </Link>
+            <Link href="/inventario/carga" className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
+              Cargar desde Excel
+            </Link>
+          </div>
         ) : null}
       </TituloDePagina>
       {resultado.ok ? (

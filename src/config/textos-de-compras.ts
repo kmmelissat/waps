@@ -1,0 +1,41 @@
+export const textosDeLaPantallaDeCompras = {
+  titulo: "Compras",
+  explicacion: "Órdenes de compra a proveedores. Recibirlas suma el inventario; cancelarlas no lo toca.",
+  volverAlInventario: "Volver al inventario",
+  abiertas: "En camino",
+  cerradas: "Cerradas",
+  vacioAbiertas: "No hay órdenes en camino. Cuando apruebes una compra del agente aparecerá aquí.",
+  vacioCerradas: "Todavía no se ha recibido ni cancelado ninguna orden.",
+  fallo: "No pudimos cargar las órdenes de compra. Intenta de nuevo.",
+  sinAcceso: "Solo el dueño puede ver las órdenes de compra.",
+  proveedor: "Proveedor",
+  sucursal: "Sucursal",
+  cantidad: "Cantidad",
+  costoEstimado: "Costo estimado",
+  espera: "Llega",
+  recibidaEl: "Recibida",
+  recibir: "Recibir",
+  cancelar: "Cancelar orden",
+  guardando: "Guardando…",
+  confirmarRecibir: "¿Recibir esta orden?",
+  confirmarCancelar: "¿Cancelar esta orden?",
+  consecuenciaRecibir: "Se suma al inventario de la sucursal y la orden se cierra.",
+  consecuenciaCancelar: "La orden se cierra sin tocar el inventario. No se puede deshacer.",
+  confirmarRecibirBoton: "Sí, recibir",
+  confirmarCancelarBoton: "Sí, cancelar",
+  volver: "Volver",
+  identificadoresTitulo: (etiqueta: string, cantidad: number) => `${etiqueta} de cada pieza (${cantidad})`,
+  identificadoresAyuda: "Uno por línea.",
+  etiquetasDeEstado: { pedida: "En camino", recibida: "Recibida", cancelada: "Cancelada" } as Readonly<Record<string, string>>,
+} as const;
+
+export const textosDeRechazoDeCompras: Readonly<Record<string, string>> = {
+  ya_aplicada: "Esta orden ya se recibió.",
+  transicion_no_permitida: "Esta orden ya no está en camino; recarga la pantalla.",
+  no_encontrado: "No encontramos la orden.",
+  linea_invalida: "Escribe un identificador distinto por cada pieza.",
+  identificador_invalido: "Uno de los identificadores no es válido.",
+  sin_permiso: "No tienes permiso para cambiar órdenes de compra.",
+};
+
+export const textoDeRechazoDeComprasDesconocido = "No se pudo completar la acción. Intenta de nuevo.";

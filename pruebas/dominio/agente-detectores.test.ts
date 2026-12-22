@@ -108,7 +108,33 @@ describe("compras", () => {
 });
 
 describe("faltan datos", () => {
-  const faltan = (cambios: Partial<EntradaDelAgente>) => detectar(cambios).map((propuesta) => (propuesta.tipo === "aviso" && propuesta.motivo === "faltan_datos" ? propuesta.faltan : propuesta.tipo));
+  const faltan = (cambios: Partial<EntradaDelAgente>): readonly (readonly string[])[] =>
+    detectar(cambios).flatMap((propuesta): (readonly string[])[] => (propuesta.tipo === "aviso" && propuesta.motivo === "faltan_datos" ? propuesta.items.map((item) => item.faltan) : [[propuesta.tipo]]));
+
+  it("junta todos los faltantes en un solo aviso, del más urgente al menos urgente", () => {
+    const resultado = detectar({
+      existencias: [
+        fila({ productoId: "p3", disponible: 5, origen: "defecto" }),
+        fila({ productoId: "p1", disponible: 0, origen: "defecto" }),
+        fila({ productoId: "p2", disponible: 0, diasDeHistorial: 0 }),
+        fila({ productoId: "p4", sucursalId: "norte", disponible: 0, origen: "defecto" }),
+      ],
+      suministros: new Map(),
+    });
+    const avisos = resultado.flatMap((propuesta) => (propuesta.tipo === "aviso" && propuesta.motivo === "faltan_datos" ? [propuesta] : []));
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]?.items.map((item) => `${item.productoId}|${item.sucursalId}`)).toEqual([
+      "p1|centro",
+      "p4|norte",
+      "p3|centro",
+      "p2|centro",
+    ]);
+    expect(resultado.every((propuesta) => esquemaPropuesta.safeParse(propuesta).success)).toBe(true);
+  });
+
+  it("sin faltantes no emite ningún aviso de datos", () => {
+    expect(faltan({ existencias: [fila({ disponible: 50 })] })).toEqual([]);
+  });
 
   it("sin proveedor ni costo no inventa una compra", () => {
     expect(faltan({ existencias: [fila({ disponible: 0 })], suministros: new Map() })).toEqual([["proveedor", "costo"]]);

@@ -1,8 +1,9 @@
 "use server";
 import { z } from "zod";
 import { estadoDePedidoCancelado, estadoDePedidoSinPagar, estadosDePedido, etiquetaDePedidoVencido, etiquetasDeEstadoDePedido, estadosQueExigenMotivoAlCancelar, notaDeSucursalSinCancelar, reglasDeCambioDePedido, textosDeAccionDePedido } from "@/config/estados";
-import { ajustesDelPanelDelComercio, horasParaPagarDelComercio } from "@/datos/comercio";
+import { ajustesDeQuiebresDelComercio, ajustesDelPanelDelComercio, horasParaPagarDelComercio } from "@/datos/comercio";
 import { consultarExistencias, productosVendibles, valorEnInventarioACosto } from "@/datos/inventario/consultas";
+import { leerQuiebres } from "@/datos/inventario/quiebres";
 import { listarPedidos, listarPedidosPorPartes, obtenerPedido } from "@/datos/pedidos/consultas";
 import { ventasPagadas } from "@/datos/pedidos/ventas";
 import { listarSucursales } from "@/datos/sucursales";
@@ -10,6 +11,7 @@ import { centavos, formatearUsd } from "@/dominio/dinero";
 import { variablesDeMarca } from "@/dominio/marca";
 import { accionesOfrecidas } from "@/dominio/permisos";
 import { agruparExistencias, antiguedad, fechaCorta, plazoRestante, plazoVencidoHace, reservasPorVencer, resumirExistencias, resumirProductos, sugerirTraslados } from "@/dominio/panel";
+import { contarAgotados } from "@/dominio/quiebres";
 import { diasDeHistorialDeVentas, resumirVentas } from "@/dominio/ventas";
 import { definirAccion, definirAccionPublica } from "../definir-accion";
 
@@ -62,6 +64,7 @@ export const resumenDelPanel = definirAccion({
       ventasPagadas(db, { alcance, desde: new Date(ahora.getTime() - diasDeHistorialDeVentas * milisegundosPorDia), hasta: new Date(ahora.getTime() + milisegundosPorDia) }),
       valorEnInventarioACosto(db, alcance),
     ]);
+    const filasDeQuiebres = await leerQuiebres(db, { sucursalesIds: alcance, ahora, ajustes: await ajustesDeQuiebresDelComercio(db) });
     const sinPagar = pedidos.filter((pedido) => pedido.estado === estadoDePedidoSinPagar);
     const porVencer = reservasPorVencer(sinPagar, ahora, horasParaPagar, horasDeAvisoDeVencimiento);
     const traslados = sugerirTraslados(existencias, ajustes.umbralPorAgotarse, maximoDeTraslados);
@@ -108,7 +111,7 @@ export const resumenDelPanel = definirAccion({
         unidades: resumen.unidades,
         reservadas: resumen.reservadas,
         porAgotarse: resumen.porAgotarse,
-        agotados: resumen.agotados,
+        agotados: contarAgotados(filasDeQuiebres.map((fila) => fila.evaluacion)),
         umbral: ajustes.umbralPorAgotarse,
         recientes: pedidos.slice(0, 5).map((pedido) => ({
           id: pedido.id,

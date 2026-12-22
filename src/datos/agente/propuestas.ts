@@ -46,6 +46,7 @@ export function aNuevaPropuesta(propuesta: Propuesta, explicacion: string): Nuev
     case "aviso":
       switch (propuesta.motivo) {
         case "faltan_datos":
+          return { tipo: "aviso", clave: "aviso:faltan_datos", datos: propuesta, explicacion, productoId: null, sucursalOrigenId: null, sucursalDestinoId: null };
         case "presupuesto":
           return {
             tipo: "aviso",

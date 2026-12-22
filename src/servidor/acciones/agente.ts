@@ -54,6 +54,9 @@ function resumenDe(fila: FilaDePropuesta): { readonly titulo: string; readonly d
   if (propuesta.motivo === "inventario_no_cuadra") {
     return { titulo: propuesta.producto, detalles: [] };
   }
+  if (propuesta.motivo === "faltan_datos") {
+    return { titulo: `Faltan datos en ${propuesta.items.length} ${propuesta.items.length === 1 ? "producto" : "productos"}`, detalles: propuesta.items.slice(0, 8).map((item) => ({ etiqueta: item.producto, valor: item.sucursal })) };
+  }
   return { titulo: propuesta.producto, detalles: [{ etiqueta: "Sucursal", valor: propuesta.sucursal }] };
 }
 

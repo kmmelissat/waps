@@ -35,7 +35,17 @@ describe("explicación de plantilla", () => {
 
   it("los avisos dicen qué pasa y qué debe hacer el dueño", () => {
     const base = { tipo: "aviso", productoId: "p1", producto: "Cargador", sucursalId: "s1", sucursal: "Centro" } as const;
-    expect(explicarPropuesta({ ...base, motivo: "faltan_datos", faltan: ["proveedor", "costo"] })).toBe("Faltan datos de Cargador en Centro: proveedor y costo. ¿Puedes completarlos?");
+    const item = { productoId: "p1", producto: "Cargador", sucursalId: "s1", sucursal: "Centro", faltan: ["proveedor" as const, "costo" as const] };
+    expect(explicarPropuesta({ tipo: "aviso", motivo: "faltan_datos", items: [item] })).toBe("Faltan datos de Cargador en Centro: proveedor y costo. ¿Puedes completarlos?");
+    expect(
+      explicarPropuesta({
+        tipo: "aviso",
+        motivo: "faltan_datos",
+        items: [item, { ...item, productoId: "p2", producto: "Funda", faltan: ["regla_de_reorden" as const] }, { ...item, productoId: "p3", producto: "Cable", sucursal: "Norte", faltan: ["historial_de_ventas" as const] }],
+      }),
+    ).toBe("Faltan datos en 3 productos, del más urgente al menos urgente: Cargador en Centro (proveedor y costo); Funda en Centro (regla de reorden); Cable en Norte (historial de ventas). ¿Puedes completarlos?");
+    const muchos = Array.from({ length: 8 }, (_, indice) => ({ ...item, productoId: `p${indice}`, producto: `Producto ${indice}`, faltan: ["costo" as const] }));
+    expect(explicarPropuesta({ tipo: "aviso", motivo: "faltan_datos", items: muchos })).toContain("y 3 más");
     expect(explicarPropuesta({ ...base, motivo: "presupuesto", disponible: 0 })).toBe("Cargador en Centro necesita reposición (disponible: 0), pero la compra no cabe en el presupuesto.");
     expect(explicarPropuesta({ tipo: "aviso", motivo: "inventario_no_cuadra", productoId: "p1", producto: "Cargador" })).toBe(
       "Las existencias de Cargador no cuadran con sus movimientos. Revísalo: mientras tanto no propongo compras ni traslados.",

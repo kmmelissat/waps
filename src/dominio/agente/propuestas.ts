@@ -44,7 +44,11 @@ const esquemaTraslado = z.strictObject({
 const aviso = z.literal("aviso");
 
 const esquemaAviso = z.discriminatedUnion("motivo", [
-  z.strictObject({ tipo: aviso, motivo: z.literal("faltan_datos"), ...enSucursal, faltan: z.array(z.enum(datosFaltantes)).min(1) }),
+  z.strictObject({
+    tipo: aviso,
+    motivo: z.literal("faltan_datos"),
+    items: z.array(z.strictObject({ ...enSucursal, faltan: z.array(z.enum(datosFaltantes)).min(1) })).min(1),
+  }),
   z.strictObject({ tipo: aviso, motivo: z.literal("presupuesto"), ...enSucursal, disponible: entero }),
   z.strictObject({ tipo: aviso, motivo: z.literal("inventario_no_cuadra"), productoId: texto, producto: texto }),
   z.strictObject({

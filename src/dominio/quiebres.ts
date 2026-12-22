@@ -28,6 +28,11 @@ export function compararQuiebres(a: EvaluacionDeQuiebre, b: EvaluacionDeQuiebre)
   return (a.diasQueAlcanza ?? Number.POSITIVE_INFINITY) - (b.diasQueAlcanza ?? Number.POSITIVE_INFINITY) || 0;
 }
 
+/** Quiebres · Contar los productos agotados que sí se venden, la cifra que comparten Resumen y Quiebres */
+export function contarAgotados(evaluaciones: readonly EvaluacionDeQuiebre[]): number {
+  return evaluaciones.filter((evaluacion) => evaluacion.estado === "quebrado").length;
+}
+
 function divisionHaciaArriba(numerador: number, denominador: number): number {
   return Math.ceil(numerador / denominador);
 }

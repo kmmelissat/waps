@@ -15,6 +15,8 @@ const textosDeAtraso: Readonly<Record<ClaseDeAtraso, (codigo: string, sucursal: 
   entrega_fallida: (codigo, sucursal, horas) => `La entrega del pedido ${codigo} de ${sucursal} falló (${horas} h).`,
 };
 
+const maximoDeFaltantesMostrados = 5;
+
 function enumerar(textos: readonly string[]): string {
   return textos.length < 2 ? textos.join("") : `${textos.slice(0, -1).join(", ")} y ${textos.at(-1) ?? ""}`;
 }
@@ -32,8 +34,18 @@ export function explicarPropuesta(propuesta: Propuesta): string {
     return `Trasladar ${cantidad} de ${producto} de ${origen} a ${destino}. ${destino} tiene ${disponibleDestino} (reorden: ${puntoDeReordenDestino}) y ${origen} tiene ${disponibleOrigen} (reorden: ${puntoDeReordenOrigen}).`;
   }
   switch (propuesta.motivo) {
-    case "faltan_datos":
-      return `Faltan datos de ${propuesta.producto} en ${propuesta.sucursal}: ${enumerar(propuesta.faltan.map((dato) => textosDeDatos[dato]))}. ¿Puedes completarlos?`;
+    case "faltan_datos": {
+      const { items } = propuesta;
+      const textoDe = (faltan: readonly DatoFaltante[]) => enumerar(faltan.map((dato) => textosDeDatos[dato]));
+      if (items.length === 1 && items[0] !== undefined) {
+        const [unico] = items;
+        return `Faltan datos de ${unico.producto} en ${unico.sucursal}: ${textoDe(unico.faltan)}. ¿Puedes completarlos?`;
+      }
+      const mostrados = items.slice(0, maximoDeFaltantesMostrados).map((item) => `${item.producto} en ${item.sucursal} (${textoDe(item.faltan)})`);
+      const resto = items.length - mostrados.length;
+      const cola = resto > 0 ? `; y ${resto} más` : "";
+      return `Faltan datos en ${items.length} productos, del más urgente al menos urgente: ${mostrados.join("; ")}${cola}. ¿Puedes completarlos?`;
+    }
     case "presupuesto":
       return `${propuesta.producto} en ${propuesta.sucursal} necesita reposición (disponible: ${propuesta.disponible}), pero la compra no cabe en el presupuesto.`;
     case "inventario_no_cuadra":

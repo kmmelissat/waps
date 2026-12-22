@@ -46,7 +46,8 @@ describe("existencias del panel", () => {
 
   it("resume unidades, reservadas, por agotarse y agotados con el umbral dado", () => {
     const resumen = resumirExistencias(productos, 2);
-    expect(resumen).toMatchObject({ unidades: 6, reservadas: 1, porAgotarse: 1, agotados: 1 });
+    expect(resumen).toMatchObject({ unidades: 6, reservadas: 1, porAgotarse: 1 });
+    expect(resumen).not.toHaveProperty("agotados");
     expect(resumen.porReponer.map((producto) => producto.sku)).toEqual(["B", "C"]);
     expect(resumen.unidadesPorSucursal).toEqual({ s1: 4, s2: 2 });
   });

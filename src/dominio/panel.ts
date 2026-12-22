@@ -22,7 +22,6 @@ export interface ResumenDeExistencias {
   readonly unidades: number;
   readonly reservadas: number;
   readonly porAgotarse: number;
-  readonly agotados: number;
   readonly porReponer: readonly ProductoAgrupado[];
   readonly unidadesPorSucursal: Readonly<Record<string, number>>;
 }
@@ -64,7 +63,6 @@ export function resumirExistencias(productos: readonly ProductoAgrupado[], umbra
     unidades: productos.reduce((suma, producto) => suma + producto.disponible, 0),
     reservadas: productos.reduce((suma, producto) => suma + producto.reservada, 0),
     porAgotarse: productos.filter((producto) => producto.disponible > 0 && producto.disponible <= umbral).length,
-    agotados: productos.filter((producto) => producto.disponible === 0).length,
     porReponer: enRiesgo.slice(0, 5),
     unidadesPorSucursal,
   };

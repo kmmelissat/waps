@@ -42,6 +42,8 @@ export interface EntradaDelAgente {
   readonly presupuestoDeCompras: Centavos;
 }
 
+type AvisoDeFaltantes = Extract<Propuesta, { motivo: "faltan_datos" }>["items"][number];
+
 interface Sobrante {
   readonly fila: ExistenciaEvaluada;
   readonly puntoDeReorden: number;
@@ -81,13 +83,14 @@ export function detectarPropuestas(entrada: EntradaDelAgente): Propuesta[] {
   const filas = entrada.existencias.filter((fila) => !descuadrados.has(fila.productoId)).sort(porUrgencia);
   const sobrantes = sobrantesPorProducto(filas);
   let presupuesto = entrada.presupuestoDeCompras;
+  const faltantes: AvisoDeFaltantes[] = [];
 
   for (const fila of filas) {
     const { productoId, producto, sucursalId, sucursal, disponible, enCamino } = fila;
     const { estado, puntoDeReorden, cantidadSugerida, diasQueAlcanza } = fila.evaluacion;
     const enSucursal = { productoId, producto, sucursalId, sucursal };
     if (estado === "sin_historial" || puntoDeReorden === null) {
-      propuestas.push({ tipo: "aviso", motivo: "faltan_datos", ...enSucursal, faltan: ["historial_de_ventas"] });
+      faltantes.push({ ...enSucursal, faltan: ["historial_de_ventas"] });
       continue;
     }
     if (estado === "bien" || disponible + enCamino > puntoDeReorden) {
@@ -139,7 +142,7 @@ export function detectarPropuestas(entrada: EntradaDelAgente): Propuesta[] {
       if (costoUnitario === null) {
         faltan.push("costo");
       }
-      propuestas.push({ tipo: "aviso", motivo: "faltan_datos", ...enSucursal, faltan });
+      faltantes.push({ ...enSucursal, faltan });
       continue;
     }
 
@@ -162,6 +165,10 @@ export function detectarPropuestas(entrada: EntradaDelAgente): Propuesta[] {
       puntoDeReorden,
       diasQueAlcanza,
     });
+  }
+
+  if (faltantes.length > 0) {
+    propuestas.push({ tipo: "aviso", motivo: "faltan_datos", items: faltantes });
   }
 
   const atrasados = [...entrada.pedidosAtrasados].sort((a, b) => b.horas - a.horas || a.pedidoId.localeCompare(b.pedidoId));

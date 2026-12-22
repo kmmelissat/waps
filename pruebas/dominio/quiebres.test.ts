@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { compararQuiebres, evaluarQuiebre, type EntradaDeQuiebre } from "@/dominio/quiebres";
+import { compararQuiebres, contarAgotados, evaluarQuiebre, type EntradaDeQuiebre } from "@/dominio/quiebres";
 
 const base: EntradaDeQuiebre = {
   disponible: 10,
@@ -48,6 +48,14 @@ describe("evaluar un quiebre", () => {
 
   it("redondea el reorden hacia arriba con enteros, sin errores de coma flotante", () => {
     expect(evaluarQuiebre({ ...base, unidadesVendidas: 3, diasDeVentana: 30, diasDeHistorial: 30, diasDeEntregaProveedor: 30, reserva: 0, disponible: 100 }).puntoDeReorden).toBe(3);
+  });
+});
+
+describe("contar agotados", () => {
+  it("cuenta las filas quebradas, y solo esas", () => {
+    const evaluaciones = [{ ...base, disponible: 0 }, { ...base, disponible: 0, unidadesVendidas: 0 }, { ...base, disponible: 1 }, { ...base, disponible: 40 }, { ...base, disponible: 0, diasDeHistorial: 0 }].map(evaluarQuiebre);
+    expect(contarAgotados(evaluaciones)).toBe(1);
+    expect(contarAgotados([])).toBe(0);
   });
 });
 

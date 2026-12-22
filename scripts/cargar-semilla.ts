@@ -18,7 +18,7 @@ import {
   usuarioSucursal,
 } from "@/datos/esquema";
 import { asignarRepartidor, cambiarEntrega, crearEntrega } from "@/datos/entregas/cambios";
-import { fecharMovimientos, motivoDeReposicion, type ReposicionFechada } from "@/datos/inventario/fechar";
+import { fecharMovimientos } from "@/datos/inventario/fechar";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { reconstruirSeries } from "@/datos/inventario/simulacion";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
@@ -31,9 +31,10 @@ import {
   accesoriosDePrueba,
   clientesDePrueba,
   contrasenaDePrueba,
-  direccionesDeEntregaDePrueba,
+  direccionesGenericasDePrueba,
+  direccionesPorSucursalDePrueba,
   equiposDePrueba,
-  existenciasForzadas,
+  existenciasFinalesForzadas,
   horasDeVentaDePrueba,
   motivosDeEntregaFallidaDePrueba,
   otrosEquiposDePrueba,
@@ -175,29 +176,52 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
   interface OpcionDeVenta {
     readonly tipo: "unidad" | "cantidad";
     readonly productoId: string;
-    readonly peso: number;
-    readonly costoCentavos: number;
     readonly sucursalCodigo: string;
+    readonly protegida: boolean;
     restante: number;
     readonly unidades: string[];
   }
 
+  interface VentaPlaneada {
+    readonly opcion: OpcionDeVenta;
+    readonly dia: number;
+  }
+
+  const diasDeHistorialDePedidos = 70;
   const codigosDeSucursal = configuracion.sucursales.map((s) => s.codigo);
   const opcionesDeVenta = new Map<string, OpcionDeVenta[]>(codigosDeSucursal.map((codigo) => [codigo, []]));
-  const pesoDeProducto = (sku: string): number => {
-    const puesto = skusMasVendidos.indexOf(sku);
-    return puesto === -1 ? 0.25 : 10 / (puesto + 1) ** 1.1 + 1;
-  };
-  const cantidadDeEquipo = (modelo: { readonly sku: string; readonly precioCentavos: number }, codigo: string): number => {
-    const popular = skusMasVendidos.includes(modelo.sku);
-    const base = modelo.precioCentavos > 100000 ? 1 + enteroDePrueba(2) : popular ? 6 + enteroDePrueba(5) : 2 + enteroDePrueba(4);
-    return base + (codigo === "cascadas" ? 2 : 0);
-  };
+  const ventasPlaneadas: VentaPlaneada[] = [];
+
+  function planearOpcion(sku: string, codigo: string, ventasBase: number, esAccesorio: boolean): { readonly existenciaInicial: number; readonly dias: readonly number[]; readonly protegida: boolean } {
+    const popular = skusMasVendidos.includes(sku);
+    const forzada = existenciasFinalesForzadas[`${sku}|${codigo}`];
+    const sinMovimiento = forzada === undefined && !popular && enteroDePrueba(24) === 0;
+    const factorDeSucursal = (pesoDeSucursalesDePrueba[codigo] ?? 10) / 20;
+    const vendidas = sinMovimiento ? 0 : Math.max(forzada === 0 ? 3 : 1, Math.round(ventasBase * factorDeSucursal));
+    const cobertura = popular ? 12 + enteroDePrueba(18) : 25 + enteroDePrueba(45);
+    const sobrante = vendidas === 0 ? (esAccesorio ? 8 + enteroDePrueba(10) : 2 + enteroDePrueba(2)) : Math.max(1, Math.round((vendidas * cobertura) / diasDeHistorialDePedidos));
+    const finales = forzada ?? sobrante;
+    const dias = Array.from({ length: vendidas }, (_, i) =>
+      forzada === 0 ? 2 + Math.round(((i + 0.5) / vendidas) * 22) : Math.min(diasDeHistorialDePedidos, Math.max(0, Math.round(((i + 0.5) / vendidas) * 68) + enteroDePrueba(2) - 1)),
+    );
+    return { existenciaInicial: finales + vendidas, dias, protegida: forzada === 0 };
+  }
+
+  function registrarPlan(opcion: OpcionDeVenta, dias: readonly number[]): void {
+    opcionesDeVenta.get(opcion.sucursalCodigo)?.push(opcion);
+    for (const dia of dias) {
+      ventasPlaneadas.push({ opcion, dia });
+    }
+  }
+
   let numeroDeSerie = 1000;
   for (const { id, modelo } of [...productosDeEquipos, ...productosDeOtrosEquipos]) {
     const conImei = "almacenamiento" in modelo;
+    const popular = skusMasVendidos.includes(modelo.sku);
     for (const codigo of codigosDeSucursal) {
-      const cantidad = existenciasForzadas[`${modelo.sku}|${codigo}`] ?? cantidadDeEquipo(modelo, codigo);
+      const ventasBase = modelo.precioCentavos > 100000 ? 1 + enteroDePrueba(2) : popular ? 7 + enteroDePrueba(3) : 2 + enteroDePrueba(3);
+      const plan = planearOpcion(modelo.sku, codigo, ventasBase, false);
+      const cantidad = plan.existenciaInicial;
       const idsDeUnidades: string[] = [];
       for (let i = 0; i < cantidad; i += 1) {
         const usado = i % 4 === 3;
@@ -215,7 +239,7 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
         idsDeUnidades.push(entrada.unidadId);
       }
       if (idsDeUnidades.length > 0) {
-        opcionesDeVenta.get(codigo)?.push({ tipo: "unidad", productoId: id, peso: pesoDeProducto(modelo.sku), costoCentavos: modelo.costoCentavos, sucursalCodigo: codigo, restante: idsDeUnidades.length, unidades: idsDeUnidades });
+        registrarPlan({ tipo: "unidad", productoId: id, sucursalCodigo: codigo, protegida: plan.protegida, restante: idsDeUnidades.length, unidades: idsDeUnidades }, plan.dias);
       }
     }
   }
@@ -223,11 +247,11 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
   const skuSinExistencias = "AC-FUN-17";
   for (const { id, modelo } of productosDeAccesorios) {
     if (modelo.sku === skuSinExistencias) continue;
+    const popular = skusMasVendidos.includes(modelo.sku);
     for (const codigo of codigosDeSucursal) {
-      const barato = modelo.precioCentavos < 3000;
-      const base = barato ? 30 + enteroDePrueba(30) : 12 + enteroDePrueba(14);
-      const cantidad = existenciasForzadas[`${modelo.sku}|${codigo}`] ?? (skusMasVendidos.includes(modelo.sku) ? Math.floor(base * 1.5) : base);
-      if (cantidad === 0) continue;
+      const ventasBase = popular ? 28 + enteroDePrueba(10) : modelo.precioCentavos < 3000 ? 14 + enteroDePrueba(8) : 8 + enteroDePrueba(6);
+      const plan = planearOpcion(modelo.sku, codigo, ventasBase, true);
+      const cantidad = plan.existenciaInicial;
       const entrada = await registrarEntradaPorCantidad(db, {
         productoId: id,
         sucursalId: idDeSucursal(codigo),
@@ -238,7 +262,7 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
       if (!entrada.ok) {
         throw new Error(`La semilla no pudo registrar un accesorio: ${entrada.motivo}`);
       }
-      opcionesDeVenta.get(codigo)?.push({ tipo: "cantidad", productoId: id, peso: pesoDeProducto(modelo.sku), costoCentavos: modelo.costoCentavos, sucursalCodigo: codigo, restante: cantidad, unidades: [] });
+      registrarPlan({ tipo: "cantidad", productoId: id, sucursalCodigo: codigo, protegida: plan.protegida, restante: cantidad, unidades: [] }, plan.dias);
     }
   }
 
@@ -280,42 +304,69 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
     return elegido;
   }
 
-  function sortearConPeso<T extends { readonly peso: number }>(candidatas: readonly T[]): T | undefined {
-    let punto = (enteroDePrueba(99999) / 100000) * candidatas.reduce((suma, candidata) => suma + candidata.peso, 0);
-    for (const candidata of candidatas) {
-      punto -= candidata.peso;
-      if (punto <= 0) return candidata;
-    }
-    return candidatas[candidatas.length - 1];
-  }
-
-  function armarLineas(codigo: string): LineaSolicitada[] {
-    const cuantas = elegirDe([1, 1, 1, 2, 2, 2, 3, 3, 4]);
+  function lineasDeUnGrupo(grupo: readonly VentaPlaneada[]): LineaSolicitada[] {
     const lineas: LineaSolicitada[] = [];
-    const usados = new Set<string>();
-    for (let i = 0; i < cuantas; i += 1) {
-      const candidatas = (opcionesDeVenta.get(codigo) ?? [])
-        .filter((opcion) => opcion.restante > 0 && !usados.has(opcion.productoId))
-        .map((opcion) => ({ opcion, peso: opcion.peso * (opcion.tipo === "cantidad" ? 2.4 : 1) }));
-      const elegida = sortearConPeso(candidatas)?.opcion;
-      if (elegida === undefined) break;
-      usados.add(elegida.productoId);
-      if (elegida.tipo === "unidad") {
-        const unidadId = elegida.unidades.pop();
-        if (unidadId === undefined) break;
-        elegida.restante -= 1;
+    const cantidades = new Map<string, number>();
+    for (const { opcion } of grupo) {
+      if (opcion.tipo === "unidad") {
+        const unidadId = opcion.unidades.pop();
+        if (unidadId === undefined) continue;
+        opcion.restante -= 1;
         lineas.push({ tipo: "unidad", unidadId });
       } else {
-        const cantidad = Math.min(elegida.restante, enteroDePrueba(9) < 2 ? 2 : 1);
-        elegida.restante -= cantidad;
-        lineas.push({ tipo: "cantidad", productoId: elegida.productoId, cantidad: cantidadPositiva(cantidad) });
+        opcion.restante -= 1;
+        cantidades.set(opcion.productoId, (cantidades.get(opcion.productoId) ?? 0) + 1);
       }
+    }
+    for (const [productoId, unidades] of cantidades) {
+      lineas.push({ tipo: "cantidad", productoId, cantidad: cantidadPositiva(unidades) });
     }
     return lineas;
   }
 
+  function formarGrupos(ventas: readonly VentaPlaneada[]): VentaPlaneada[][] {
+    const pendientes = [...ventas];
+    const grupos: VentaPlaneada[][] = [];
+    while (pendientes.length > 0) {
+      const tamano = elegirDe([1, 1, 2, 2, 3, 3, 4, 5]);
+      const grupo: VentaPlaneada[] = [];
+      let indice = 0;
+      while (indice < pendientes.length && grupo.length < tamano) {
+        const candidata = pendientes[indice];
+        if (candidata === undefined) break;
+        const repetida = grupo.some((venta) => venta.opcion.productoId === candidata.opcion.productoId);
+        if (repetida && candidata.opcion.tipo === "unidad") {
+          indice += 1;
+          continue;
+        }
+        grupo.push(candidata);
+        pendientes.splice(indice, 1);
+      }
+      grupos.push(grupo);
+    }
+    return grupos;
+  }
+
+  function lineasDeReserva(codigo: string): LineaSolicitada[] {
+    const candidatas = (opcionesDeVenta.get(codigo) ?? []).filter((opcion) => opcion.restante >= 3 && !opcion.protegida);
+    const elegidas: VentaPlaneada[] = [];
+    for (let i = 0; i < elegirDe([1, 1, 2]) && candidatas.length > 0; i += 1) {
+      const opcion = elegirDe(candidatas);
+      if (!elegidas.some((venta) => venta.opcion.productoId === opcion.productoId)) elegidas.push({ opcion, dia: 0 });
+    }
+    return lineasDeUnGrupo(elegidas);
+  }
+
+  let siguienteCliente = 0;
+  function elegirCliente(): number {
+    if (siguienteCliente > 10 && enteroDePrueba(99) < 6) return enteroDePrueba(siguienteCliente - 1) % clientesDePrueba.length;
+    const indice = siguienteCliente % clientesDePrueba.length;
+    siguienteCliente += 1;
+    return indice;
+  }
+
   async function crearPedidoDePrueba(codigo: string, lineas: LineaSolicitada[], final: EstadoFinal, inicio: Date): Promise<boolean> {
-    const cliente = enteroDePrueba(clientesDePrueba.length - 1);
+    const cliente = elegirCliente();
     const creado = await crearPedido(db, {
       sucursalId: idDeSucursal(codigo),
       clienteNombre: clientesDePrueba[cliente] ?? "Cliente de ejemplo",
@@ -339,12 +390,13 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
     return true;
   }
 
-  function estadoFinalSegunLaAntiguedad(dias: number): EstadoFinal {
+  function estadoFinalSegunLaAntiguedad(dias: number, protegido: boolean): EstadoFinal {
     const sorteo = enteroDePrueba(99);
-    if (dias < 6) {
-      return sorteo < 35 ? "pagado" : sorteo < 60 ? "preparado" : sorteo < 88 ? "entregado" : sorteo < 94 ? "cancelado" : "cancelado_sin_pagar";
-    }
-    return sorteo < 88 ? "entregado" : sorteo < 95 ? "cancelado" : "cancelado_sin_pagar";
+    const sorteado: EstadoFinal =
+      dias < 6
+        ? sorteo < 35 ? "pagado" : sorteo < 60 ? "preparado" : sorteo < 88 ? "entregado" : sorteo < 94 ? "cancelado" : "cancelado_sin_pagar"
+        : sorteo < 88 ? "entregado" : sorteo < 95 ? "cancelado" : "cancelado_sin_pagar";
+    return protegido && sorteado.startsWith("cancelado") ? "entregado" : sorteado;
   }
 
   function momentoDeVenta(dias: number): Date {
@@ -357,19 +409,19 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
   }
 
   const sucursalesPonderadas = codigosDeSucursal.flatMap((codigo) => Array.from({ length: pesoDeSucursalesDePrueba[codigo] ?? 10 }, () => codigo));
-  const diasDeHistorialDePedidos = 70;
-  for (let dias = 0; dias <= diasDeHistorialDePedidos; dias += 1) {
-    const pedidosDelDia = 1 + enteroDePrueba(dias % 7 === 0 ? 1 : 3);
-    for (let i = 0; i < pedidosDelDia; i += 1) {
-      const codigo = elegirDe(sucursalesPonderadas);
-      const lineas = armarLineas(codigo);
-      if (lineas.length > 0) await crearPedidoDePrueba(codigo, lineas, estadoFinalSegunLaAntiguedad(dias), momentoDeVenta(dias));
+  for (let dias = diasDeHistorialDePedidos; dias >= 0; dias -= 1) {
+    for (const codigo of codigosDeSucursal) {
+      const delDia = ventasPlaneadas.filter((venta) => venta.dia === dias && venta.opcion.sucursalCodigo === codigo);
+      for (const grupo of formarGrupos(delDia)) {
+        const lineas = lineasDeUnGrupo(grupo);
+        if (lineas.length > 0) await crearPedidoDePrueba(codigo, lineas, estadoFinalSegunLaAntiguedad(dias, grupo.some((venta) => venta.opcion.protegida)), momentoDeVenta(dias));
+      }
     }
   }
 
   for (const horas of [3, 7, 13, 26, 38, 41, 44, 46, 52, 70]) {
     const codigo = elegirDe(sucursalesPonderadas);
-    const lineas = armarLineas(codigo);
+    const lineas = lineasDeReserva(codigo);
     if (lineas.length > 0) await crearPedidoDePrueba(codigo, lineas, "reservado", hace(horas));
   }
 
@@ -391,11 +443,13 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
 
   let numeroDeEntrega = 0;
   for (const [estadoDePedido, destinos] of Object.entries(destinosPorEstadoDePedido)) {
-    const candidatos = await db.select({ id: pedido.id }).from(pedido).where(eq(pedido.estado, estadoDePedido)).orderBy(desc(pedido.creadoEn)).limit(destinos.length);
+    const candidatos = await db.select({ id: pedido.id, sucursalId: pedido.sucursalId }).from(pedido).where(eq(pedido.estado, estadoDePedido)).orderBy(desc(pedido.creadoEn)).limit(destinos.length);
     for (const [indice, candidato] of candidatos.entries()) {
       const destino = destinos[indice];
       if (destino === undefined) continue;
-      const direccion = direccionesDeEntregaDePrueba[numeroDeEntrega % direccionesDeEntregaDePrueba.length] ?? "Dirección de ejemplo";
+      const codigoDeLaSucursal = sucursales.find((s) => s.id === candidato.sucursalId)?.codigo ?? "";
+      const direcciones = direccionesPorSucursalDePrueba[codigoDeLaSucursal] ?? direccionesGenericasDePrueba;
+      const direccion = direcciones[numeroDeEntrega % direcciones.length] ?? "Dirección de ejemplo";
       const referencia = referenciasDeEntregaDePrueba[numeroDeEntrega % referenciasDeEntregaDePrueba.length] ?? null;
       numeroDeEntrega += 1;
       resolverEntrega(await crearEntrega(db, { pedidoId: candidato.id, direccion, referencia, persona: personaDeEntregas }), "crear una entrega");
@@ -411,23 +465,7 @@ export async function cargarSemilla(db: BaseDeDatos, configuracion: Configuracio
     }
   }
 
-  const reposiciones: ReposicionFechada[] = [];
-  for (const opciones of opcionesDeVenta.values()) {
-    for (const opcion of opciones) {
-      if (opcion.tipo !== "cantidad" || opcion.restante > 0) continue;
-      const sucursalId = idDeSucursal(opcion.sucursalCodigo);
-      const entrada = await registrarEntradaPorCantidad(db, {
-        productoId: opcion.productoId,
-        sucursalId,
-        cantidad: cantidadPositiva(20),
-        costoUnitarioCentavos: centavosNoNegativos(opcion.costoCentavos),
-        motivo: motivoDeReposicion,
-      });
-      if (!entrada.ok) throw new Error(`La semilla no pudo reponer un accesorio: ${entrada.motivo}`);
-      reposiciones.push({ productoId: opcion.productoId, sucursalId, en: hace((5 + enteroDePrueba(20)) * 24) });
-    }
-  }
-  await fecharMovimientos(db, { entradasIniciales: hace((diasDeHistorialDePedidos + 5) * 24), reposiciones });
+  await fecharMovimientos(db, { entradasIniciales: hace((diasDeHistorialDePedidos + 5) * 24), reposiciones: [] });
 
   const existenciasReales = await db.select({ productoId: existencia.productoId, sucursalId: existencia.sucursalId, cantidad: existencia.cantidad }).from(existencia);
   const series = await reconstruirSeries(db, { sucursalesIds: "todas", hasta: new Date(ahoraDeLaSemilla.getTime() + milisegundosPorHora), dias: diasDeHistorialDePedidos + 10 });

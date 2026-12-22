@@ -56,16 +56,27 @@ export const otrosEquiposDePrueba: readonly ModeloDeOtroEquipo[] = [
   { sku: "DJI-OSMO7", nombre: "DJI Osmo Mobile 7", categoria: "drones", marca: "DJI", precioCentavos: 13900, costoCentavos: 10500 },
 ];
 
-export const clientesDePrueba: readonly string[] = [
-  "Ana López", "Luis Pérez", "Carla Mena", "Mario Alas", "Marta Ruiz", "José Rivas", "Sofía Castillo", "Diego Herrera", "Valeria Cruz", "Ricardo Flores",
-  "Daniela Mejía", "Andrés Quintanilla", "Lucía Barrera", "Fernando Ortiz", "Paola Guerrero", "Jorge Salazar", "Karla Menjívar", "Óscar Villalta", "Elena Rosales", "Tomás Aguilar",
-  "Gabriela Portillo", "Rodrigo Ayala", "Mónica Escobar", "Hugo Cárcamo", "Verónica Landaverde", "Samuel Hernández", "Beatriz Orellana", "Carlos Argueta", "Natalia Funes", "Iván Cañas",
-  "Patricia Serrano", "Roberto Medrano", "Claudia Interiano", "Eduardo Peña", "Silvia Cortez", "Walter Amaya", "Rebeca Linares", "Manuel Sandoval", "Alejandra Rauda", "Cristian Abrego",
-  "Yesenia Bonilla", "Francisco Henríquez", "Mariela Pineda", "Kevin Zelaya", "Rosa Guardado", "Néstor Chávez", "Ingrid Molina", "Alexis Rivera",
+const nombresDePila: readonly string[] = [
+  "Ana", "Luis", "Carla", "Mario", "Marta", "José", "Sofía", "Diego", "Valeria", "Ricardo", "Daniela", "Andrés", "Lucía", "Fernando", "Paola", "Jorge", "Karla", "Óscar", "Elena", "Tomás",
+  "Gabriela", "Rodrigo", "Mónica", "Hugo", "Verónica", "Samuel", "Beatriz", "Carlos", "Natalia", "Iván", "Patricia", "Roberto", "Claudia", "Eduardo", "Silvia", "Walter", "Rebeca", "Manuel", "Alejandra", "Cristian",
+  "Yesenia", "Francisco", "Mariela", "Kevin", "Rosa", "Néstor", "Ingrid", "Alexis", "Wendy", "Josué", "Lorena", "Pablo", "Mayra", "Emilio", "Fátima", "Adrián", "Brenda", "Julio", "Nancy", "Rafael",
 ];
 
+const apellidosDePrueba: readonly string[] = [
+  "López", "Pérez", "Mena", "Alas", "Ruiz", "Rivas", "Castillo", "Herrera", "Cruz", "Flores", "Mejía", "Quintanilla", "Barrera", "Ortiz", "Guerrero", "Salazar", "Menjívar", "Villalta", "Rosales", "Aguilar",
+  "Portillo", "Ayala", "Escobar", "Cárcamo", "Landaverde", "Hernández", "Orellana", "Argueta", "Funes", "Cañas", "Serrano", "Medrano", "Interiano", "Peña", "Cortez", "Amaya", "Linares", "Sandoval", "Rauda", "Abrego",
+  "Bonilla", "Henríquez", "Pineda", "Zelaya", "Guardado", "Chávez", "Molina", "Rivera", "Alvarenga", "Martínez", "Reyes", "Campos", "Zepeda", "Lazo", "Vásquez", "Cerén", "Deras", "Mancía", "Nolasco", "Umaña",
+];
+
+export const clientesDePrueba: readonly string[] = Array.from({ length: 1800 }, (_, indice) => {
+  const nombre = nombresDePila[indice % nombresDePila.length] ?? "";
+  const vuelta = Math.floor(indice / nombresDePila.length);
+  const apellido = apellidosDePrueba[((indice % nombresDePila.length) * 7 + vuelta) % apellidosDePrueba.length] ?? "";
+  return `${nombre} ${apellido}`;
+});
+
 export function telefonoDeClienteDePrueba(indice: number): string {
-  return `7${String(100 + indice * 7).padStart(3, "0")}-${String(1000 + ((indice * 7919) % 9000)).padStart(4, "0")}`;
+  return `7${String(100 + ((indice * 7) % 900)).padStart(3, "0")}-${String(1000 + ((indice * 7919) % 9000)).padStart(4, "0")}`;
 }
 
 export const skusMasVendidos: readonly string[] = [
@@ -81,7 +92,7 @@ export const skusMasVendidos: readonly string[] = [
   "AC-MAG-15",
 ];
 
-export const existenciasForzadas: Readonly<Record<string, number>> = {
+export const existenciasFinalesForzadas: Readonly<Record<string, number>> = {
   "IP-16-128|tecla": 0,
   "IP-15-128|miguel": 0,
   "AC-CAR-20|ana": 0,
@@ -92,20 +103,41 @@ export const existenciasForzadas: Readonly<Record<string, number>> = {
   "IP-16-128|ana": 2,
 };
 
-export const direccionesDeEntregaDePrueba: readonly string[] = [
-  "Colonia Escalón, calle Los Pinos 12, San Salvador",
-  "Residencial Las Cascadas, pasaje 4 casa 18, Antiguo Cuscatlán",
-  "Barrio San Jacinto, 5.ª avenida sur 210, San Salvador",
-  "Colonia Médica, edificio Plaza Salud local 3, San Salvador",
-  "Santa Tecla, 3.ª calle poniente 9-4, La Libertad",
-  "Urbanización Jardines de Merliot, polígono C casa 7, Santa Tecla",
-  "Colonia Miramonte, calle Chaparrastique 45, San Salvador",
-  "Residencial Altos de Cuscatlán, senda 2 casa 31, Antiguo Cuscatlán",
-  "Colonia San Benito, paseo General Escalón 3500, San Salvador",
-  "Boulevard Los Próceres, condominio Vista Hermosa apto. 5B, San Salvador",
-  "Colonia Flor Blanca, 25.ª avenida norte 1140, San Salvador",
-  "Soyapango, colonia Santa Lucía, pasaje 6 casa 22",
-];
+export const direccionesPorSucursalDePrueba: Readonly<Record<string, readonly string[]>> = {
+  cascadas: [
+    "Residencial Las Cascadas, pasaje 4 casa 18, Antiguo Cuscatlán",
+    "Residencial Altos de Cuscatlán, senda 2 casa 31, Antiguo Cuscatlán",
+    "Urbanización Madre Selva, calle Los Abetos 14, Antiguo Cuscatlán",
+    "Colonia Jardines de la Hacienda, pasaje 3 casa 9, Antiguo Cuscatlán",
+    "Colonia San Benito, paseo General Escalón 3500, San Salvador",
+  ],
+  tecla: [
+    "Santa Tecla, 3.ª calle poniente 9-4, La Libertad",
+    "Urbanización Jardines de Merliot, polígono C casa 7, Santa Tecla",
+    "Colonia Las Delicias, avenida Manuel Gallardo 5-12, Santa Tecla",
+    "Residencial Ciudad Merliot, senda 5 casa 20, Santa Tecla",
+  ],
+  ana: [
+    "Colonia Santa Lucía, 14.ª avenida sur 25, Santa Ana",
+    "Residencial Los Almendros, polígono B casa 12, Santa Ana",
+    "Barrio San Sebastián, 7.ª calle oriente 38, Santa Ana",
+    "Colonia Las Palmeras, pasaje 2 casa 5, Santa Ana",
+  ],
+  miguel: [
+    "Colonia Ciudad Jardín, calle Chaparrastique 45, San Miguel",
+    "Barrio La Merced, 4.ª avenida norte 112, San Miguel",
+    "Residencial Jardines de San Miguel, pasaje 6 casa 22, San Miguel",
+    "Colonia Roosevelt, 11.ª calle poniente 310, San Miguel",
+  ],
+  ahuachapan: [
+    "Barrio San Juan, 2.ª avenida sur 16, Ahuachapán",
+    "Colonia El Calvario, calle al Parque 9, Ahuachapán",
+    "Colonia San José, pasaje 1 casa 8, Ahuachapán",
+    "Barrio Concepción, 6.ª calle poniente 24, Ahuachapán",
+  ],
+};
+
+export const direccionesGenericasDePrueba: readonly string[] = ["Colonia Centro, calle Principal 12", "Residencial Los Pinos, pasaje 3 casa 14", "Barrio San Antonio, 4.ª avenida 21"];
 
 export const referenciasDeEntregaDePrueba: readonly (string | null)[] = [
   "Portón negro, junto a la panadería",

@@ -11,7 +11,11 @@ export const maximoDeLecturas = cupoDeLecturas({
   margen: lecturasExtraPorVentana,
 });
 
+export const topesDeFrecuenciaDelAgente = { preguntas: 20, revisiones: 5 } as const;
+
 const limitadores = {
+  preguntarAlAgente: crearLimitador({ maximo: topesDeFrecuenciaDelAgente.preguntas, ventanaMs }),
+  revisarAhora: crearLimitador({ maximo: topesDeFrecuenciaDelAgente.revisiones, ventanaMs }),
   crear: crearLimitador({ maximo: 20, ventanaMs }),
   operar: crearLimitador({ maximo: 30, ventanaMs }),
   leer: crearLimitador({ maximo: maximoDeLecturas, ventanaMs }),

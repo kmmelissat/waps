@@ -83,10 +83,10 @@ describe("chat y revisión manual del agente", () => {
   it("revisar ahora corre la revisión diaria y deja su corrida", async () => {
     como("dueno");
     const resultado = await revisarAhora({});
-    expect(resultado).toEqual({ ok: true, datos: { guardadas: 4, repetidas: 0, vencidas: 0, usoIa: false } });
-    expect(await db.select().from(propuestaAgente)).toHaveLength(4);
+    expect(resultado).toEqual({ ok: true, datos: { guardadas: 1, repetidas: 0, vencidas: 0, usoIa: false } });
+    expect(await db.select().from(propuestaAgente)).toHaveLength(1);
     expect(await db.select().from(corridaAgente)).toHaveLength(1);
-    expect(await revisarAhora({})).toEqual({ ok: true, datos: { guardadas: 0, repetidas: 4, vencidas: 0, usoIa: false } });
-    expect(await db.select().from(propuestaAgente)).toHaveLength(4);
+    expect(await revisarAhora({})).toEqual({ ok: true, datos: { guardadas: 0, repetidas: 1, vencidas: 0, usoIa: false } });
+    expect(await db.select().from(propuestaAgente)).toHaveLength(1);
   });
 });

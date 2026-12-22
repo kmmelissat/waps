@@ -11,6 +11,9 @@ export async function GET(solicitud: Request): Promise<Response> {
   if (resultado.estado === "agotado") {
     return Response.json({ error: "límite de duración agotado" }, { status: 504 });
   }
+  if (resultado.estado === "ocupada") {
+    return Response.json({ error: "ya hay una revisión en curso" }, { status: 409 });
+  }
   if (resultado.estado === "error") {
     return Response.json({ error: "la revisión falló" }, { status: 500 });
   }

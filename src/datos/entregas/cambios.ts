@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { reglasDeEntrega as reglas } from "@/config/entregas";
 import { estadosDeEntrega } from "@/config/estados";
-import { accionesDeEntrega, pedidoListoParaSalir, sePuedeAsignar, sePuedeCambiarDireccion, type SituacionDeEntrega } from "@/dominio/entregas";
+import { accionesDeEntrega, limpiarReferencia, pedidoListoParaSalir, sePuedeAsignar, sePuedeCambiarDireccion, type SituacionDeEntrega } from "@/dominio/entregas";
 import { transicionPermitida } from "@/dominio/maquina-estados";
 import { puedeOperarEnSucursal, type UsuarioConAlcance } from "@/dominio/permisos";
 import type { Ejecutor, Transaccion } from "../cliente";
@@ -29,11 +29,6 @@ export type ResultadoDeEntrega = { readonly ok: true } | { readonly ok: false; r
 
 const hecho = { ok: true } as const;
 const rechazo = (motivo: MotivoDeRechazoDeEntrega) => ({ ok: false, motivo }) as const;
-
-function referenciaLimpia(referencia: string | null | undefined): string | null {
-  const limpia = referencia?.trim() ?? "";
-  return limpia === "" ? null : limpia;
-}
 
 interface Bloqueada {
   readonly pedidoId: string;
@@ -167,7 +162,7 @@ export async function cambiarDireccion(
     if (!sePuedeCambiarDireccion(bloqueada.situacion, reglas)) {
       return rechazo(datos.persona.rol === "repartidor" ? "sin_permiso" : "transicion_no_permitida");
     }
-    await guardarDatosDeEntrega(tx, datos.entregaId, { direccion: datos.direccion.trim(), referencia: referenciaLimpia(datos.referencia) });
+    await guardarDatosDeEntrega(tx, datos.entregaId, { direccion: datos.direccion.trim(), referencia: limpiarReferencia(datos.referencia) });
     return hecho;
   });
 }
@@ -194,7 +189,7 @@ export async function crearEntrega(
       .values({
         pedidoId: datos.pedidoId,
         direccion: datos.direccion.trim(),
-        referencia: referenciaLimpia(datos.referencia),
+        referencia: limpiarReferencia(datos.referencia),
         estado: estadosDeEntrega.inicial,
         tokenDeSeguimiento: randomBytes(32).toString("base64url"),
       })

@@ -62,7 +62,7 @@ export default async function PaginaDelAgente() {
           </section>
           </div>
           <div className="lg:sticky lg:top-6">
-            <ChatDelAgente />
+            <ChatDelAgente conectado={lista.datos.asistenteConectado} />
           </div>
         </div>
       )}

@@ -34,6 +34,8 @@ npm run demo
 ```
 Levanta Postgres, migra, carga la semilla en `comercio_dev` (reemplaza lo que haya), levanta la app en http://localhost:3000 y guarda capturas en `evidencia/demo/`. Con `--sin-capturas` (`npm run demo -- --sin-capturas`) no las guarda. Usuarios: `dueno@ejemplo.test`, `cascadas@ejemplo.test`, `reparto@ejemplo.test`; clave `demo-1234`. Todo el contenido es inventado.
 
+En la demo la revisión diaria del agente no corre sola cada mañana: se dispara con el botón «Revisar ahora» de `/agente` (solo el dueño). En producción la dispara un planificador externo que llama a `GET /api/tareas/agente` con `CRON_SECRET`. Si no hay clave de IA ni modelo configurado, la revisión funciona igual con las explicaciones del código, y el chat avisa que el asistente no está conectado.
+
 ## Pruebas
 - `npm run check`: todo en orden: Postgres, migraciones de la base de pruebas, tipos, lint, pruebas, mapa y diagramas al día, build, Playwright con capturas y tiempos. Funciona desde cero.
 - `npm test`: pruebas unitarias, de propiedades y de concurrencia (Vitest).

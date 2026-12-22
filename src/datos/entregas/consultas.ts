@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { diasDeVigenciaDelEnlaceTerminado, estadosDeEntregaTerminada, reglasDeEntrega } from "@/config/entregas";
+import { limpiarReferencia } from "@/dominio/entregas";
 import { enlaceDeSeguimientoVigente } from "@/dominio/seguimiento";
 import type { Ejecutor } from "../cliente";
 import { entrega, pedido, sucursal, transicionDeEstado, usuario } from "../esquema";
@@ -37,7 +38,7 @@ export async function listarEntregas(ejecutor: Ejecutor, filtro: { readonly de: 
     return [];
   }
   await vencerPedidosSegunPlazoDelComercio(ejecutor, filtro.ahora);
-  return ejecutor
+  const filas = await ejecutor
     .select({
       id: entrega.id,
       estado: entrega.estado,
@@ -60,6 +61,7 @@ export async function listarEntregas(ejecutor: Ejecutor, filtro: { readonly de: 
     .leftJoin(usuario, eq(usuario.id, entrega.repartidorId))
     .where(filtroDe(filtro.de))
     .orderBy(asc(entrega.creadoEn), asc(entrega.id));
+  return filas.map((fila) => ({ ...fila, referencia: limpiarReferencia(fila.referencia) }));
 }
 
 /** Entregas · Ver los repartidores a quienes puedo asignar una entrega */

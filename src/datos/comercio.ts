@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { esquemaConfiguracionComercio, esquemaMarca, esquemaPagos, esquemaReservas, esquemaTextosDeLaTienda, horasParaPagarPorDefecto, marcaNeutra, textosNeutrosDeLaTienda, type ConfiguracionComercio } from "@/config/esquema-comercio";
+import { esquemaAgente, type ConfiguracionDelAgente } from "@/config/agente";
 import type { Marca } from "@/dominio/marca";
 import type { Ejecutor } from "./cliente";
 import { comercio } from "./esquema";
@@ -66,6 +67,12 @@ export async function configuracionDelComercio(ejecutor: Ejecutor): Promise<Conf
     throw new Error("No hay un comercio configurado");
   }
   return esquemaConfiguracionComercio.parse(fila.configuracion);
+}
+
+/** Configuración · Leer la configuración del agente, o la de fábrica si todavía no hay comercio */
+export async function configuracionDelAgenteDelComercio(ejecutor: Ejecutor): Promise<ConfiguracionDelAgente> {
+  const [fila] = await ejecutor.select({ configuracion: comercio.configuracion }).from(comercio).limit(1);
+  return fila === undefined ? esquemaAgente.parse(undefined) : esquemaConfiguracionComercio.parse(fila.configuracion).agente;
 }
 
 const esquemaDeReorden = z

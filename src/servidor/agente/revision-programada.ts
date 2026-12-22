@@ -4,7 +4,7 @@ import { baseDeDatos, type Ejecutor } from "@/datos/cliente";
 import { ajustesDelPanelDelComercio, configuracionDelComercio } from "@/datos/comercio";
 import { leerEntradaDelAgente } from "./lectura";
 import { crearClienteSegunEntorno } from "./modelo/openai";
-import { ejecutarRevisionDiaria, type OpcionesDeRevision, type ResultadoDeRevision } from "./revision";
+import { ejecutarRevisionExclusiva, type OpcionesDeRevision, type ResultadoDeRevision } from "./revision";
 
 export interface OpcionesDeRevisionProgramada {
   readonly secreto: string | undefined;
@@ -18,6 +18,7 @@ export type ResultadoDeRevisionProgramada =
   | { readonly estado: "rechazado" }
   | { readonly estado: "agotado" }
   | { readonly estado: "error" }
+  | { readonly estado: "ocupada" }
   | { readonly estado: "ok"; readonly revision: Extract<ResultadoDeRevision, { estado: "ok" }> };
 
 function huella(texto: string): Buffer {
@@ -47,12 +48,16 @@ export async function ejecutarRevisionProgramada(
     }, opciones.limiteMs);
   });
   try {
-    const trabajo = opciones.opcionesDeRevision(ejecutor).then((revision) => ejecutarRevisionDiaria(ejecutor, revision));
+    const trabajo = opciones.opcionesDeRevision(ejecutor).then((revision) => ejecutarRevisionExclusiva(ejecutor, revision));
     const resultado = await Promise.race([trabajo, agotado]);
     if (resultado === "agotado") {
       trabajo.catch(() => undefined);
       opciones.registrar(`revisión del agente agotó el límite de ${opciones.limiteMs} ms`);
       return { estado: "agotado" };
+    }
+    if (resultado.estado === "ocupada") {
+      opciones.registrar("revisión del agente omitida: ya hay otra en curso");
+      return { estado: "ocupada" };
     }
     if (resultado.estado === "error") {
       opciones.registrar("revisión del agente terminó con error");

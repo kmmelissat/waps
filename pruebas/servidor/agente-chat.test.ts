@@ -112,9 +112,9 @@ describe("chat del agente", () => {
     const mensajes = cliente.peticiones[0]?.mensajes ?? [];
     expect(mensajes[0]?.rol).toBe("sistema");
     expect(mensajes.at(-1)).toEqual({ rol: "usuario", contenido: "¿Qué debo reponer?" });
-    const contenidos = mensajes.map((m) => m.contenido);
-    expect(contenidos).toContain("turno 29");
-    expect(contenidos).not.toContain("turno 0");
+    const contenidos = mensajes.map((m) => m.contenido ?? "");
+    expect(contenidos.some((contenido) => contenido.includes("turno 29"))).toBe(true);
+    expect(contenidos.some((contenido) => contenido.includes("turno 0"))).toBe(false);
     expect(mensajes.length).toBeLessThanOrEqual(14);
   });
 

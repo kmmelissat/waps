@@ -21,6 +21,7 @@ export const textosDeLaPantallaDelAgente = {
   revisando: "Revisando…",
   revisionFallo: "La revisión no se pudo completar. Intenta de nuevo.",
   revisionSinCambios: "Revisé todo y no hay propuestas nuevas.",
+  asistenteDesconectado: "El asistente no está conectado, así que no puede responder preguntas. La revisión y las propuestas sí funcionan.",
   chatTitulo: "Pregunta al agente",
   chatAyuda: "Solo consulta existencias, pedidos atrasados, descuadres y propuestas. No cambia nada.",
   chatVacio: "Por ejemplo: ¿qué debo reponer primero? ¿Qué pedidos llevan más tiempo sin avanzar?",
@@ -38,9 +39,15 @@ export function textoDeRevision(datos: { readonly guardadas: number; readonly re
   return datos.guardadas === 1 ? "Revisé todo y hay 1 propuesta nueva." : `Revisé todo y hay ${datos.guardadas} propuestas nuevas.`;
 }
 
+export const textosDeRechazoDeLaRevision: Readonly<Record<string, string>> = {
+  demasiadas_solicitudes: "Pediste muchas revisiones seguidas. Espera unos minutos e intenta de nuevo.",
+  revision_en_curso: "Ya hay una revisión en curso. Espera a que termine y vuelve a mirar las propuestas.",
+};
+
 export const textosDeRechazoDelChat: Readonly<Record<string, string>> = {
-  sin_cliente: "El agente no está conectado todavía. Falta la clave del servicio de IA.",
-  sin_modelo: "El agente no tiene un modelo configurado.",
+  sin_cliente: "El asistente no está conectado: falta la clave del servicio de IA en el servidor.",
+  sin_modelo: "El asistente no está conectado: no hay un modelo de IA configurado para este comercio.",
+  demasiadas_solicitudes: "Hiciste muchas consultas seguidas. Espera unos minutos e intenta de nuevo.",
   sin_precio: "El modelo configurado no tiene precio, así que no se usa.",
   sin_presupuesto: "Se alcanzó el tope de gasto del chat por hoy.",
   plazo_agotado: "La respuesta tardó demasiado. Intenta con una pregunta más corta.",

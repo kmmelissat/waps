@@ -7,6 +7,7 @@ import type { Ejecutor } from "@/datos/cliente";
 import { detectarPropuestas, type EntradaDelAgente } from "@/dominio/agente/detectores";
 import { explicarPropuesta } from "@/dominio/agente/explicacion";
 import type { Propuesta } from "@/dominio/agente/propuestas";
+import { crearExclusion } from "./exclusion";
 import { costoEnMicrodolares, costoMaximoEnMicrodolares, microdolaresACentavos, saldoEnMicrodolares } from "./modelo/gasto";
 import type { ClienteDeModelo, PeticionAlModelo, UsoDeTokens } from "./modelo/interfaz";
 import { crearPresupuestoEnMemoria } from "./modelo/presupuesto";
@@ -129,6 +130,15 @@ async function explicar(
     await reserva.liquidar(0);
     return sinIa("fallo_del_modelo");
   }
+}
+
+const vigenciaDeUnaRevisionMs = 5 * 60_000;
+const turnoDeRevision = crearExclusion({ vigenciaMs: vigenciaDeUnaRevisionMs });
+
+/** Agente · Correr la revisión diaria solo si no hay otra en curso, sea manual o programada */
+export async function ejecutarRevisionExclusiva(ejecutor: Ejecutor, opciones: OpcionesDeRevision): Promise<ResultadoDeRevision | { readonly estado: "ocupada" }> {
+  const turno = await turnoDeRevision.intentar(() => ejecutarRevisionDiaria(ejecutor, opciones));
+  return turno.ocupada ? { estado: "ocupada" } : turno.resultado;
 }
 
 /** Agente · Revisión diaria: detectar, explicar con el tope de gasto, guardar propuestas y cerrar la corrida */

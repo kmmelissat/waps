@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { textoDeRevision, textosDeLaPantallaDelAgente as textos } from "@/config/textos-del-agente";
+import { textoDeRevision, textosDeLaPantallaDelAgente as textos, textosDeRechazoDeLaRevision } from "@/config/textos-del-agente";
 import { revisarAhora } from "@/servidor/acciones/agente";
 import { Button } from "../_componentes/ui/button";
 
@@ -14,7 +14,11 @@ export function RevisarAhora() {
     setAviso(null);
     iniciar(async () => {
       const resultado = await revisarAhora({});
-      setAviso(resultado.ok ? { texto: textoDeRevision(resultado.datos), error: false } : { texto: textos.revisionFallo, error: true });
+      setAviso(
+        resultado.ok
+          ? { texto: textoDeRevision(resultado.datos), error: false }
+          : { texto: textosDeRechazoDeLaRevision[resultado.detalle ?? ""] ?? textos.revisionFallo, error: true },
+      );
       router.refresh();
     });
   }

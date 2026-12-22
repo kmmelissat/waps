@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { estadoDePedidoCancelado, estadoDePedidoSinPagar, motivoDeVencimiento } from "@/config/estados";
 import { cantidad, centavos } from "@/dominio/dinero";
+import { limpiarReferencia } from "@/dominio/entregas";
 import { esPedidoVencido } from "@/dominio/panel";
 import { totalDeLinea, totalDelPedido } from "@/dominio/pedidos";
 import type { Centavos } from "@/dominio/tipos";
@@ -366,7 +367,7 @@ export async function obtenerPedidoDeCliente(
     clienteNombre: cabecera.clienteNombre,
     creadoEn: cabecera.creadoEn,
     sucursal: { codigo: cabecera.sucursalCodigo, nombre: cabecera.sucursalNombre },
-    entrega: paquete === undefined ? null : { direccion: paquete.direccion, referencia: paquete.referencia, estado: paquete.estado },
+    entrega: paquete === undefined ? null : { direccion: paquete.direccion, referencia: limpiarReferencia(paquete.referencia), estado: paquete.estado },
     lineas,
     total: totalDelPedido(lineas.map((linea) => ({ precioUnitario: linea.precioUnitario, cantidad: cantidad(linea.cantidad) }))),
     historial: historial.map((cambio) => ({ a: cambio.a, motivo: cambio.motivo, creadoEn: cambio.creadoEn })),

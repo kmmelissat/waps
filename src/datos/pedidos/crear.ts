@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { randomBytes, randomInt } from "node:crypto";
 import { estadosDeEntrega, estadosDePedido } from "@/config/estados";
 import { cantidadPositiva } from "@/dominio/dinero";
+import { limpiarReferencia } from "@/dominio/entregas";
 import { codigoDePedido } from "@/dominio/pedidos";
 import type { CantidadPositiva } from "@/dominio/tipos";
 import type { Ejecutor, Transaccion } from "../cliente";
@@ -184,7 +185,7 @@ export async function crearPedido(
       if (datos.entrega !== undefined) {
         const [paquete] = await tx
           .insert(entrega)
-          .values({ pedidoId: creado.id, direccion: datos.entrega.direccion, referencia: datos.entrega.referencia ?? null, estado: estadosDeEntrega.inicial, tokenDeSeguimiento: datos.entrega.token })
+          .values({ pedidoId: creado.id, direccion: datos.entrega.direccion, referencia: limpiarReferencia(datos.entrega.referencia), estado: estadosDeEntrega.inicial, tokenDeSeguimiento: datos.entrega.token })
           .returning({ id: entrega.id });
         if (paquete === undefined) {
           throw new Error("No se pudo crear la entrega del pedido");

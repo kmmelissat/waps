@@ -13,7 +13,7 @@ interface Turno {
 
 const largoMaximo = 2000;
 
-export function ChatDelAgente() {
+export function ChatDelAgente({ conectado }: { readonly conectado: boolean }) {
   const [turnos, setTurnos] = useState<readonly Turno[]>([]);
   const [pregunta, setPregunta] = useState("");
   const [enCurso, iniciar] = useTransition();
@@ -26,7 +26,7 @@ export function ChatDelAgente() {
   function enviar(evento: React.SyntheticEvent) {
     evento.preventDefault();
     const texto = pregunta.trim();
-    if (texto === "" || enCurso) return;
+    if (texto === "" || enCurso || !conectado) return;
     const historial = turnos.filter((turno) => turno.error !== true).map(({ rol, texto: contenido }) => ({ rol, texto: contenido }));
     setTurnos([...turnos, { rol: "usuario", texto }]);
     setPregunta("");
@@ -48,6 +48,11 @@ export function ChatDelAgente() {
       </h2>
       <Tarjeta className="mt-4 flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">{textos.chatAyuda}</p>
+        {conectado ? null : (
+          <p role="status" className="rounded-xl bg-muted p-3 text-sm font-medium">
+            {textos.asistenteDesconectado}
+          </p>
+        )}
         <div className="flex max-h-[28rem] min-h-40 flex-col gap-3 overflow-y-auto" aria-live="polite">
           {turnos.length === 0 ? <p className="text-sm text-muted-foreground">{textos.chatVacio}</p> : null}
           {turnos.map((turno, indice) => (
@@ -73,13 +78,14 @@ export function ChatDelAgente() {
             value={pregunta}
             maxLength={largoMaximo}
             rows={3}
+            disabled={!conectado}
             onChange={(evento) => { setPregunta(evento.target.value); }}
             onKeyDown={(evento) => {
               if (evento.key === "Enter" && !evento.shiftKey) enviar(evento);
             }}
             className="w-full resize-none rounded-xl border border-border bg-background p-3 text-base"
           />
-          <Button type="submit" disabled={enCurso || pregunta.trim() === ""} className="w-full md:w-auto md:justify-self-end">
+          <Button type="submit" disabled={enCurso || !conectado || pregunta.trim() === ""} className="w-full md:w-auto md:justify-self-end">
             {textos.chatEnviar}
           </Button>
         </form>

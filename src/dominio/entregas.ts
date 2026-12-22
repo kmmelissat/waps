@@ -28,6 +28,12 @@ export interface AccionDeEntrega {
   readonly motivo: "sin" | "obligatorio";
 }
 
+/** Entregas · Dejar la referencia sin espacios sobrantes, o sin referencia si queda vacía */
+export function limpiarReferencia(referencia: string | null | undefined): string | null {
+  const limpia = referencia?.trim() ?? "";
+  return limpia === "" ? null : limpia;
+}
+
 /** Entregas · Saber si el pedido ya permite salir a entregarlo o darlo por entregado */
 export function pedidoListoParaSalir(estadoDePedido: string, reglas: ReglasDeEntrega): boolean {
   return estadoDePedido === reglas.pedidoPorEntregar || estadoDePedido === reglas.pedidoEntregado;

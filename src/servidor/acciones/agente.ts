@@ -3,11 +3,12 @@ import { z } from "zod";
 import { estadoDePropuestaAbierta } from "@/config/estados";
 import { consecuenciaDeAprobar, etiquetasDeEstadoDePropuesta, etiquetasDeTipoDePropuesta, textosDeRechazoDePropuesta } from "@/config/textos-del-agente";
 import { leerEntorno } from "@/config/entorno";
-import { ajustesDelPanelDelComercio, configuracionDelComercio } from "@/datos/comercio";
+import { ajustesDelPanelDelComercio, configuracionDelAgenteDelComercio, configuracionDelComercio } from "@/datos/comercio";
 import { largoMaximoDePregunta, responderAlDueno, turnosMaximosDeHistorial } from "../agente/chat";
 import { leerEntradaDelAgente } from "../agente/lectura";
 import { crearClienteSegunEntorno } from "../agente/modelo/openai";
-import { ejecutarRevisionDiaria } from "../agente/revision";
+import { ejecutarRevisionExclusiva } from "../agente/revision";
+import { dentroDelLimite } from "../limites";
 import { decidirPropuesta } from "@/datos/agente/decidir";
 import { listarPropuestas as leerPropuestas, vencerPropuestas, type FilaDePropuesta } from "@/datos/agente/propuestas";
 import { esquemaPropuesta } from "@/dominio/agente/propuestas";
@@ -78,10 +79,11 @@ export const listarPropuestas = definirAccion({
   async ejecutar({ usuario, db }) {
     const ahora = new Date();
     await vencerPropuestas(db, ahora);
-    const [abiertas, todas, ajustes] = await Promise.all([
+    const [abiertas, todas, ajustes, agente] = await Promise.all([
       leerPropuestas(db, { persona: { rol: usuario.rol }, estados: [estadoDePropuestaAbierta] }),
       leerPropuestas(db, { persona: { rol: usuario.rol }, limite: 40 }),
       ajustesDelPanelDelComercio(db),
+      configuracionDelAgenteDelComercio(db),
     ]);
     if (!abiertas.ok || !todas.ok) {
       return { ok: false, error: "no_autorizado" };
@@ -101,6 +103,7 @@ export const listarPropuestas = definirAccion({
     return {
       ok: true,
       datos: {
+        asistenteConectado: agente.modelo !== undefined && crearClienteSegunEntorno(leerEntorno(), agente) !== null,
         abiertas: abiertas.propuestas.map((fila) => visible(fila, true)),
         recientes: todas.propuestas.filter((fila) => fila.estado !== estadoDePropuestaAbierta).slice(0, 10).map((fila) => visible(fila, false)),
       },
@@ -133,6 +136,9 @@ export const preguntarAlAgente = definirAccion({
     historial: z.array(z.object({ rol: z.enum(["usuario", "agente"]), texto: z.string().max(largoMaximoDePregunta * 4) })).max(turnosMaximosDeHistorial * 2),
   }),
   async ejecutar({ usuario, entrada, db }) {
+    if (!(await dentroDelLimite("preguntarAlAgente"))) {
+      return { ok: false, error: "rechazado", detalle: "demasiadas_solicitudes" };
+    }
     const ahora = new Date();
     const { agente } = await configuracionDelComercio(db);
     const respuesta = await responderAlDueno({
@@ -159,15 +165,21 @@ export const revisarAhora = definirAccion({
   sucursales: "no_aplica",
   entrada: z.object({}),
   async ejecutar({ db }) {
+    if (!(await dentroDelLimite("revisarAhora"))) {
+      return { ok: false, error: "rechazado", detalle: "demasiadas_solicitudes" };
+    }
     const { agente } = await configuracionDelComercio(db);
     const { zonaHoraria } = await ajustesDelPanelDelComercio(db);
-    const resultado = await ejecutarRevisionDiaria(db, {
+    const resultado = await ejecutarRevisionExclusiva(db, {
       agente,
       cliente: crearClienteSegunEntorno(leerEntorno(), agente),
       ahora: () => new Date(),
       zonaHoraria,
       leer: leerEntradaDelAgente,
     });
+    if (resultado.estado === "ocupada") {
+      return { ok: false, error: "rechazado", detalle: "revision_en_curso" };
+    }
     if (resultado.estado === "error") {
       return { ok: false, error: "rechazado", detalle: "revision_fallida" };
     }

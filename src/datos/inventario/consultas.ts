@@ -19,6 +19,9 @@ export async function consultarExistencias(
   sucursalesIds: readonly string[] | "todas",
   ahora: Date,
 ): Promise<FilaDeExistencia[]> {
+  if (sucursalesIds !== "todas" && sucursalesIds.length === 0) {
+    return [];
+  }
   await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
   const filtro =
     sucursalesIds === "todas"

@@ -242,6 +242,11 @@ describe("un pedido vencido no bloquea una compra nueva", () => {
 });
 
 describe("el vencimiento corre antes de consultar", () => {
+  it("una lista de sucursales vacía no devuelve filas ni falla", async () => {
+    await stock(e.accesorioId, e.centroId, 1);
+    expect(await consultarExistencias(db, [], new Date())).toEqual([]);
+  });
+
   it("al calcular la disponibilidad", async () => {
     await stock(e.accesorioId, e.centroId, 1);
     const viejo = await pedirOk([accesorios(e.accesorioId, 1)]);

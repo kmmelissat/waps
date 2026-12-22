@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { colorDeFondoDeLaTienda, colorDeTexto } from "@/dominio/marca";
 import { marcaDelComercio } from "@/servidor/acciones/panel";
 import { tamanosDeIcono } from "../tamanos";
 
@@ -10,7 +11,7 @@ export async function GET(_: Request, contexto: { params: Promise<{ tamano: stri
   const lado = tamanosDeIcono.find((valor) => String(valor) === tamano);
   if (lado === undefined) return new Response(null, { status: 404 });
   const resultado = await marcaDelComercio({});
-  const marca = resultado.ok ? resultado.datos : { nombreVisible: "Comercio", colorPrimario: "#1C1C1E", textoSobrePrimario: "#FFFFFF" };
+  const marca = resultado.ok ? resultado.datos : { nombreVisible: "Comercio", colorPrimario: colorDeTexto, textoSobrePrimario: colorDeFondoDeLaTienda };
   const inicial = marca.nombreVisible.trim().charAt(0).toUpperCase() || "C";
   return new ImageResponse(
     (

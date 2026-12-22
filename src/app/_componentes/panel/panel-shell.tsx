@@ -1,4 +1,4 @@
-import { ClipboardList, LayoutGrid, MessageCircle, Package, TrendingDown, Truck } from "lucide-react";
+import { ClipboardList, LayoutGrid, MessageCircle, Package, Sparkles, TrendingDown, Truck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -8,7 +8,7 @@ import { BotonSalir } from "../../boton-salir";
 import { paleta } from "../paleta";
 import { InsigniaDemo, Logo } from "./logo";
 
-export type SeccionDelPanel = "resumen" | "inventario" | "pedidos" | "entregas" | "quiebres";
+export type SeccionDelPanel = "resumen" | "inventario" | "pedidos" | "entregas" | "quiebres" | "agente";
 
 const secciones = [
   { clave: "resumen", etiqueta: "Resumen", ruta: "/", Icono: LayoutGrid },
@@ -16,6 +16,7 @@ const secciones = [
   { clave: "pedidos", etiqueta: "Pedidos", ruta: "/pedidos", Icono: ClipboardList },
   { clave: "entregas", etiqueta: "Entregas", ruta: "/entregas", Icono: Truck },
   { clave: "quiebres", etiqueta: "Quiebres", ruta: "/quiebres", Icono: TrendingDown },
+  { clave: "agente", etiqueta: "Agente", ruta: "/agente", Icono: Sparkles },
 ] as const;
 
 const etiquetasDeRol: Readonly<Record<string, string>> = { dueno: "Dueño", sucursal: "Sucursal", repartidor: "Repartidor" };
@@ -30,7 +31,11 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
   const telefonos = contactos.ok ? contactos.datos : [];
   const nombre = yo.ok ? yo.datos.nombre : "";
   const rol = yo.ok ? (etiquetasDeRol[yo.datos.rol] ?? yo.datos.rol) : "";
-  const visibles = yo.ok && yo.datos.rol === "repartidor" ? secciones.filter(({ clave }) => clave === "entregas") : secciones;
+  const rolActual = yo.ok ? yo.datos.rol : null;
+  const visibles =
+    rolActual === "repartidor"
+      ? secciones.filter(({ clave }) => clave === "entregas")
+      : secciones.filter(({ clave }) => clave !== "agente" || rolActual === "dueno");
   return (
     <div className={`min-h-dvh ${paleta.lienzo} lg:grid lg:grid-cols-[272px_1fr]`}>
       <aside className="sticky top-0 hidden h-dvh flex-col gap-8 px-5 py-8 lg:flex" aria-label="Menú lateral">

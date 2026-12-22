@@ -33,8 +33,8 @@ El adaptador no filtra: envía lo que le entregan. Por eso la regla está en qui
 ## Límites de cada conversación
 
 - Máximo de llamadas al modelo y de llamadas a herramientas (configuración del agente).
-- Plazo total de la conversación (120 s por defecto, `limitesPorDefecto`); al vencer se cancela la petición en curso.
-- Respuesta final de hasta 16 000 caracteres; una más larga se rechaza, no se corta.
+- Plazo total de la conversación (120 s por defecto, `plazoTotalEnMilisegundos` de la configuración del agente); al vencer se cancela la petición en curso.
+- Respuesta final de hasta 16 000 caracteres (`maximoDeCaracteresDeRespuesta`); una más larga se rechaza, no se corta.
 - Antes de cada llamada se reserva el costo máximo en un `PresupuestoDeGasto`; si no cabe, no se llama.
 
 ## Lo que OpenAI recibe además del contenido

@@ -44,23 +44,12 @@ export type ResultadoDeConversacion = Consumo &
     | { readonly completa: false; readonly texto: null; readonly motivo: MotivoSinRespuesta }
   );
 
-export interface LimitesDeConversacion {
-  readonly plazoTotalEnMilisegundos?: number;
-  readonly maximoDeCaracteresDeRespuesta?: number;
-}
-
-export const limitesPorDefecto = {
-  plazoTotalEnMilisegundos: 120_000,
-  maximoDeCaracteresDeRespuesta: 16_000,
-};
-
 export interface Conversacion {
   readonly cliente: ClienteDeModelo | null;
   readonly agente: ConfiguracionDelAgente;
   readonly presupuesto: PresupuestoDeGasto;
   readonly mensajes: readonly MensajeAlModelo[];
   readonly herramientas: readonly HerramientaDelModelo[];
-  readonly limites?: LimitesDeConversacion;
 }
 
 const plazoVencido = Symbol("plazo_vencido");
@@ -126,10 +115,9 @@ async function responderA(llamada: LlamadaAHerramienta, herramientas: readonly H
 }
 
 /** Agente · Conversa con el modelo sin pasar los topes de pasos, herramientas, gasto, plazo y tamaño */
-export async function conversar({ cliente, agente, presupuesto, mensajes, herramientas, limites }: Conversacion): Promise<ResultadoDeConversacion> {
-  const plazoTotal = limites?.plazoTotalEnMilisegundos ?? limitesPorDefecto.plazoTotalEnMilisegundos;
-  const maximoDeRespuesta = limites?.maximoDeCaracteresDeRespuesta ?? limitesPorDefecto.maximoDeCaracteresDeRespuesta;
-  const limiteDeTiempo = Date.now() + plazoTotal;
+export async function conversar({ cliente, agente, presupuesto, mensajes, herramientas }: Conversacion): Promise<ResultadoDeConversacion> {
+  const maximoDeRespuesta = agente.maximoDeCaracteresDeRespuesta;
+  const limiteDeTiempo = Date.now() + agente.plazoTotalEnMilisegundos;
   let consumo: Consumo = {
     pasos: 0,
     llamadasAHerramientas: 0,

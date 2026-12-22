@@ -261,13 +261,13 @@ describe("argumentos de las herramientas", () => {
 describe("tamaño de la respuesta", () => {
   it("rechaza una respuesta más larga que el tope en lugar de cortarla", async () => {
     const cliente = crearClienteFalso([texto("x".repeat(101))]);
-    const resultado = await conversar({ ...conversacion(cliente), limites: { maximoDeCaracteresDeRespuesta: 100 } });
+    const resultado = await conversar({ ...conversacion(cliente), agente: { ...agente, maximoDeCaracteresDeRespuesta: 100 } });
     expect(resultado).toMatchObject({ completa: false, motivo: "respuesta_demasiado_larga", texto: null, costoEnMicrodolares: 200 });
   });
 
   it("acepta una respuesta justo en el tope", async () => {
     const cliente = crearClienteFalso([texto("x".repeat(100))]);
-    const resultado = await conversar({ ...conversacion(cliente), limites: { maximoDeCaracteresDeRespuesta: 100 } });
+    const resultado = await conversar({ ...conversacion(cliente), agente: { ...agente, maximoDeCaracteresDeRespuesta: 100 } });
     expect(resultado).toMatchObject({ completa: true, texto: "x".repeat(100) });
   });
 
@@ -352,7 +352,7 @@ describe("plazo total de la conversación", () => {
     vi.useFakeTimers();
     const presupuesto = crearPresupuestoEnMemoria(saldo);
     const cliente = colgado();
-    const pendiente = conversar({ ...conversacion(cliente, { presupuesto }), limites: { plazoTotalEnMilisegundos: 1000 } });
+    const pendiente = conversar({ ...conversacion(cliente, { presupuesto }), agente: { ...agente, plazoTotalEnMilisegundos: 1000 } });
     await vi.advanceTimersByTimeAsync(1000);
     const resultado = await pendiente;
     expect(resultado).toMatchObject({ completa: false, motivo: "plazo_agotado", texto: null, pasos: 1 });
@@ -366,7 +366,7 @@ describe("plazo total de la conversación", () => {
     vi.useFakeTimers();
     const lenta = { ...herramienta(), ejecutar: () => new Promise<unknown>(() => undefined) };
     const cliente = crearClienteFalso(() => pide("ver_existencias"));
-    const pendiente = conversar({ ...conversacion(cliente, { herramientas: [lenta] }), limites: { plazoTotalEnMilisegundos: 1000 } });
+    const pendiente = conversar({ ...conversacion(cliente, { herramientas: [lenta] }), agente: { ...agente, plazoTotalEnMilisegundos: 1000 } });
     await vi.advanceTimersByTimeAsync(1000);
     const resultado = await pendiente;
     expect(resultado).toMatchObject({ completa: false, motivo: "plazo_agotado", pasos: 1, costoEnMicrodolares: 200 });
@@ -385,7 +385,7 @@ describe("plazo total de la conversación", () => {
         }),
     };
     const cliente = crearClienteFalso(() => pide("ver_existencias"));
-    const pendiente = conversar({ ...conversacion(cliente, { herramientas: [lenta] }), limites: { plazoTotalEnMilisegundos: 1000 } });
+    const pendiente = conversar({ ...conversacion(cliente, { herramientas: [lenta] }), agente: { ...agente, plazoTotalEnMilisegundos: 1000 } });
     await vi.advanceTimersByTimeAsync(1000);
     const resultado = await pendiente;
     expect(resultado).toMatchObject({ completa: false, motivo: "plazo_agotado", pasos: 3 });
@@ -394,7 +394,7 @@ describe("plazo total de la conversación", () => {
 
   it("con el plazo ya vencido no llama", async () => {
     const cliente = crearClienteFalso([texto("no")]);
-    const resultado = await conversar({ ...conversacion(cliente), limites: { plazoTotalEnMilisegundos: 0 } });
+    const resultado = await conversar({ ...conversacion(cliente), agente: { ...agente, plazoTotalEnMilisegundos: 0 } });
     expect(resultado).toMatchObject({ completa: false, motivo: "plazo_agotado", pasos: 0, costoEnMicrodolares: 0 });
     expect(cliente.peticiones).toHaveLength(0);
   });

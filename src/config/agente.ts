@@ -17,6 +17,8 @@ const porDefecto = {
   maximoDeLlamadasAHerramientas: 20,
   maximoDeTokensDeSalida: 4000,
   maximoDeCaracteresPorHerramienta: 8000,
+  maximoDeCaracteresDeRespuesta: 16000,
+  plazoTotalEnMilisegundos: 120000,
   gastoDiarioEnCentavos: 100,
   gastoDiarioDeChatPorUsuarioEnCentavos: 25,
 };
@@ -29,6 +31,8 @@ export const esquemaAgente = z
     maximoDeLlamadasAHerramientas: z.number().int().nonnegative().default(porDefecto.maximoDeLlamadasAHerramientas),
     maximoDeTokensDeSalida: z.number().int().positive().default(porDefecto.maximoDeTokensDeSalida),
     maximoDeCaracteresPorHerramienta: z.number().int().positive().default(porDefecto.maximoDeCaracteresPorHerramienta),
+    maximoDeCaracteresDeRespuesta: z.number().int().positive().default(porDefecto.maximoDeCaracteresDeRespuesta),
+    plazoTotalEnMilisegundos: z.number().int().nonnegative().default(porDefecto.plazoTotalEnMilisegundos),
     gastoDiarioEnCentavos: z.number().int().nonnegative().default(porDefecto.gastoDiarioEnCentavos),
     gastoDiarioDeChatPorUsuarioEnCentavos: z.number().int().nonnegative().default(porDefecto.gastoDiarioDeChatPorUsuarioEnCentavos),
   })

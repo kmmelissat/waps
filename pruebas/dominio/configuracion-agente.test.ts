@@ -16,6 +16,8 @@ describe("configuración del agente", () => {
         maximoDeLlamadasAHerramientas: 20,
         maximoDeTokensDeSalida: 4000,
         maximoDeCaracteresPorHerramienta: 8000,
+        maximoDeCaracteresDeRespuesta: 16000,
+        plazoTotalEnMilisegundos: 120000,
         gastoDiarioEnCentavos: 100,
         gastoDiarioDeChatPorUsuarioEnCentavos: 25,
       });
@@ -36,6 +38,9 @@ describe("configuración del agente", () => {
     { maximoDeLlamadasAlModelo: 0 },
     { maximoDeTokensDeSalida: 1.5 },
     { gastoDiarioEnCentavos: -1 },
+    { maximoDeCaracteresDeRespuesta: 0 },
+    { plazoTotalEnMilisegundos: -1 },
+    { plazoTotalEnMilisegundos: 1.5 },
     { precios: { m: { entrada: -1, entradaEnCache: 0, salida: 0 } } },
     { precios: { m: { entrada: 1 } } },
     { modelo: "" },

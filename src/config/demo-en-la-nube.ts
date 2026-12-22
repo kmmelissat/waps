@@ -15,6 +15,7 @@ export const configuracionDemoEnLaNube = esquemaConfiguracionComercio.parse({
   nombre: configuracionComercioFicticio.nombre,
   marca: configuracionComercioFicticio.marca,
   tienda: configuracionComercioFicticio.tienda,
+  escaparate: configuracionComercioFicticio.escaparate,
   contactos: [],
   sucursales: configuracionTiendaCelulares.sucursales.map((sucursal) => {
     const ficticia = sucursalesFicticias[sucursal.codigo];

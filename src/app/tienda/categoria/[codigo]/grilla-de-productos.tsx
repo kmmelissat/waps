@@ -54,7 +54,7 @@ export function GrillaDeProductos({
 
   return (
     <div>
-      <ul aria-label="Productos" className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+      <ul aria-label="Productos" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {productos.map((producto) => (
           <li key={producto.id}>
             <TarjetaDeProducto producto={producto} />

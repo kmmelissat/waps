@@ -6,18 +6,22 @@ import { leerProductosDelCarrito, listarCatalogo, listarCategoriasDeCatalogo, li
 import { evaluarCarrito } from "@/dominio/carrito";
 import { listarSucursales } from "@/datos/sucursales";
 import { centavos, formatearUsd } from "@/dominio/dinero";
-import { disponibilidadDeProducto, elegirDestacados, enlaceDeWhatsapp, filasDeDatos } from "@/dominio/tienda";
+import { disponibilidadDeProducto, elegirDestacados, enlaceDeWhatsapp, filasDeDatos, ordenarComoEnLaConfiguracion } from "@/dominio/tienda";
+import { escaparateDelComercio } from "@/datos/escaparate";
+import { fotoDeSku, promocionesVigentes } from "@/dominio/escaparate";
 import { definirAccionPublica } from "../definir-accion";
+import { fotosDeProductos } from "../fotos-de-productos";
 
 const codigoDeCategoria = z.string().regex(/^[a-z][a-z0-9_]*$/);
 
-function aTarjeta(producto: ProductoDeCatalogo, icono: string | undefined) {
+function aTarjeta(producto: ProductoDeCatalogo, icono: string | undefined, fotos: ReadonlyMap<string, string>) {
   return {
     id: producto.id,
     sku: producto.sku,
     nombre: producto.nombre,
     categoria: producto.categoria,
     icono: icono ?? null,
+    foto: fotoDeSku(fotos, producto.sku),
     precio: formatearUsd(centavos(producto.precioCentavos)),
     disponibilidad: disponibilidadDeProducto({ total: producto.total, enSucursal: producto.enSucursal }),
   };
@@ -39,7 +43,10 @@ export const categoriasDeLaTienda = definirAccionPublica({
     const [categorias, ajustes] = await Promise.all([listarCategoriasDeCatalogo(db, new Date()), ajustesDelPanelDelComercio(db)]);
     return {
       ok: true,
-      datos: categorias.map((categoria) => ({ ...categoria, icono: ajustes.iconosDeCategoria[categoria.nombre] ?? null })),
+      datos: ordenarComoEnLaConfiguracion(categorias, ajustes.ordenDeCategorias).map((categoria) => ({
+        ...categoria,
+        icono: ajustes.iconosDeCategoria[categoria.nombre] ?? null,
+      })),
     };
   },
 });
@@ -51,7 +58,10 @@ export const sucursalesDeLaTienda = definirAccionPublica({
     const [sucursales, ajustes] = await Promise.all([listarSucursales(db, "todas"), ajustesDelPanelDelComercio(db)]);
     return {
       ok: true,
-      datos: sucursales.map((sucursal) => {
+      datos: ordenarComoEnLaConfiguracion(
+        sucursales,
+        ajustes.sucursales.map((s) => s.codigo),
+      ).map((sucursal) => {
         const ficha = ajustes.sucursales.find((s) => s.codigo === sucursal.codigo);
         return { id: sucursal.id, nombre: sucursal.nombre, direccion: ficha?.direccion ?? null, horario: ficha?.horario ?? null };
       }),
@@ -82,7 +92,7 @@ export const catalogoDeLaTienda = definirAccionPublica({
     if (parte === null) {
       return { ok: false, error: "rechazado", detalle: "no_encontrado" };
     }
-    const ajustes = await ajustesDelPanelDelComercio(db);
+    const [ajustes, fotos] = await Promise.all([ajustesDelPanelDelComercio(db), fotosDeProductos()]);
     const icono = ajustes.iconosDeCategoria[parte.categoria.nombre];
     const ultimo = parte.productos.at(-1);
     return {
@@ -90,7 +100,7 @@ export const catalogoDeLaTienda = definirAccionPublica({
       datos: {
         categoria: { ...parte.categoria, icono: icono ?? null },
         total: parte.total,
-        productos: parte.productos.map((producto) => aTarjeta(producto, icono)),
+        productos: parte.productos.map((producto) => aTarjeta(producto, icono, fotos)),
         siguiente: parte.hayMas && ultimo !== undefined ? { nombre: ultimo.nombre, id: ultimo.id } : null,
       },
     };
@@ -105,7 +115,7 @@ export const productoDeLaTienda = definirAccionPublica({
     if (ficha === null) {
       return { ok: false, error: "rechazado", detalle: "no_encontrado" };
     }
-    const ajustes = await ajustesDelPanelDelComercio(db);
+    const [ajustes, fotos] = await Promise.all([ajustesDelPanelDelComercio(db), fotosDeProductos()]);
     const precio = formatearUsd(centavos(ficha.precioCentavos));
     const total = ficha.porSucursal.reduce((suma, sucursal) => suma + sucursal.disponible, 0);
     const fichas = new Map(ajustes.sucursales.map((s) => [s.codigo, s] as const));
@@ -117,11 +127,15 @@ export const productoDeLaTienda = definirAccionPublica({
         nombre: ficha.nombre,
         categoria: ficha.categoria,
         icono: ajustes.iconosDeCategoria[ficha.categoria.nombre] ?? null,
+        foto: fotoDeSku(fotos, ficha.sku),
         precio,
         precioCentavos: ficha.precioCentavos,
         tipo: ficha.porUnidad ? ("unidad" as const) : ("cantidad" as const),
         disponibilidad: disponibilidadDeProducto({ total, enSucursal: null }),
-        sucursales: ficha.porSucursal.map((s) => ({
+        sucursales: ordenarComoEnLaConfiguracion(
+          ficha.porSucursal,
+          ajustes.sucursales.map((s) => s.codigo),
+        ).map((s) => ({
           id: s.id,
           nombre: s.nombre,
           direccion: fichas.get(s.codigo)?.direccion ?? null,
@@ -190,10 +204,11 @@ export const validarCarritoDeLaTienda = definirAccionPublica({
 export const destacadosDeLaTienda = definirAccionPublica({
   entrada: z.object({}),
   async ejecutar({ db }) {
-    const [productos, ajustes, categorias] = await Promise.all([
+    const [productos, ajustes, categorias, fotos] = await Promise.all([
       listarDisponiblesHoy(db, 60, new Date()),
       ajustesDelPanelDelComercio(db),
       listarCategoriasDeCatalogo(db, new Date()),
+      fotosDeProductos(),
     ]);
     const nombreDe = new Map(categorias.map((categoria) => [categoria.codigo, categoria.nombre]));
     const elegidos = elegirDestacados(
@@ -202,7 +217,17 @@ export const destacadosDeLaTienda = definirAccionPublica({
     );
     return {
       ok: true,
-      datos: elegidos.map(({ producto }) => aTarjeta(producto, ajustes.iconosDeCategoria[nombreDe.get(producto.categoria) ?? ""])),
+      datos: elegidos.map(({ producto }) => aTarjeta(producto, ajustes.iconosDeCategoria[nombreDe.get(producto.categoria) ?? ""], fotos)),
     };
+  },
+});
+
+/** Tienda · Ver el anuncio, las promociones vigentes, beneficios, garantía, pagos y redes de la portada, sin iniciar sesión */
+export const escaparateDeLaTienda = definirAccionPublica({
+  entrada: z.object({}),
+  async ejecutar({ db }) {
+    const [escaparate, ajustes] = await Promise.all([escaparateDelComercio(db), ajustesDelPanelDelComercio(db)]);
+    const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: ajustes.zonaHoraria, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    return { ok: true, datos: { ...escaparate, promociones: promocionesVigentes(escaparate.promociones, hoy) } };
   },
 });

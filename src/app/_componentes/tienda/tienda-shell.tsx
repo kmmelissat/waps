@@ -1,17 +1,26 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { contactosDelComercio, marcaDelComercio } from "@/servidor/acciones/panel";
+import { escaparateDeLaTienda, sucursalesDeLaTienda } from "@/servidor/acciones/tienda";
 import { InsigniaDemo, Logo } from "../panel/logo";
+import { BarraDeAnuncio, PieDeLaTienda } from "./escaparate";
 import { NavegacionInferior, NavegacionSuperior } from "./navegacion-de-tienda";
 
 export async function TiendaShell({ children }: { readonly children: ReactNode }) {
-  const [marca, contactos] = await Promise.all([marcaDelComercio({}), contactosDelComercio({})]);
+  const [marca, contactos, escaparate, sucursales] = await Promise.all([
+    marcaDelComercio({}),
+    contactosDelComercio({}),
+    escaparateDeLaTienda({}),
+    sucursalesDeLaTienda({}),
+  ]);
   const logo = marca.ok ? marca.datos.logoTexto : "comercio";
-  const telefonos = contactos.ok ? contactos.datos : [];
+  const nombre = marca.ok ? marca.datos.nombreVisible : "Comercio";
+  const datosDelEscaparate = escaparate.ok ? escaparate.datos : { promociones: [], beneficios: [], redes: [] };
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-black/5 bg-white/85 backdrop-blur-xl">
-        <div className="mx-auto flex min-h-16 w-full max-w-[1180px] items-center justify-between gap-4 px-6">
+    <div className="tienda flex min-h-dvh flex-col bg-background text-foreground">
+      {datosDelEscaparate.anuncio === undefined ? null : <BarraDeAnuncio texto={datosDelEscaparate.anuncio} />}
+      <header className="sticky top-0 z-20 bg-white/80 shadow-[0_0.5px_0_rgb(0_0_0/0.12)] backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto flex min-h-14 w-full max-w-[1180px] items-center justify-between gap-4 px-6 lg:min-h-12">
           <Link href="/tienda" className="flex min-h-11 items-center gap-2.5">
             <Logo texto={logo} />
             <InsigniaDemo />
@@ -19,24 +28,15 @@ export async function TiendaShell({ children }: { readonly children: ReactNode }
           <NavegacionSuperior />
         </div>
       </header>
-      <main id="contenido" className="mx-auto w-full max-w-[1180px] flex-1 px-6 pt-10 pb-16 lg:pt-16">
+      <main id="contenido" className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-8 pb-20 lg:px-6 lg:pt-14">
         {children}
       </main>
-      <footer className="border-t border-black/5 bg-muted/60 pb-24 lg:pb-0">
-        <div className="mx-auto grid w-full max-w-[1180px] gap-8 px-6 py-10 lg:grid-cols-2">
-          <p className="max-w-[44ch] text-sm text-muted-foreground">Esto es un demo. No se cobra nada. Los productos, precios y existencias son de prueba.</p>
-          {telefonos.length === 0 ? null : (
-            <ul aria-label="Contacto" className="grid gap-1.5 text-sm text-muted-foreground lg:justify-self-end">
-              {telefonos.map((contacto) => (
-                <li key={contacto.etiqueta} className="flex justify-between gap-6">
-                  <span>{contacto.etiqueta}</span>
-                  <b className="font-semibold whitespace-nowrap text-foreground tabular-nums">{contacto.telefono}</b>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </footer>
+      <PieDeLaTienda
+        nombre={nombre}
+        sucursales={sucursales.ok ? sucursales.datos : []}
+        contactos={contactos.ok ? contactos.datos : []}
+        escaparate={datosDelEscaparate}
+      />
       <NavegacionInferior />
     </div>
   );

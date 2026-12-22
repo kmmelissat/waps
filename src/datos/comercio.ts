@@ -56,9 +56,10 @@ export interface AjustesDelPanel {
   readonly contactos: readonly ContactoDelComercio[];
   readonly sucursales: readonly DatosDeSucursal[];
   readonly iconosDeCategoria: Readonly<Record<string, string>>;
+  readonly ordenDeCategorias: readonly string[];
 }
 
-const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, tienda: textosNeutrosDeLaTienda, camposDeCategoria: {}, pagosSimulados: false, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {} };
+const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, tienda: textosNeutrosDeLaTienda, camposDeCategoria: {}, pagosSimulados: false, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {}, ordenDeCategorias: [] };
 
 /** Configuración · Leer la configuración completa del comercio, validada */
 export async function configuracionDelComercio(ejecutor: Ejecutor): Promise<ConfiguracionComercio> {
@@ -137,5 +138,6 @@ export async function ajustesDelPanelDelComercio(ejecutor: Ejecutor): Promise<Aj
     contactos: leido.data.contactos,
     sucursales: leido.data.sucursales,
     iconosDeCategoria: Object.fromEntries(leido.data.categorias.flatMap((c) => (c.icono === undefined ? [] : [[c.nombre, c.icono] as const]))),
+    ordenDeCategorias: leido.data.categorias.map((c) => c.codigo),
   };
 }

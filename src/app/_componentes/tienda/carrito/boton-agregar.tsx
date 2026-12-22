@@ -30,10 +30,10 @@ export function BotonAgregarAlCarrito({
   }
   const yaEsta = porUnidad && enElCarrito;
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 flex-1 gap-3 lg:flex-none">
       <Button
         size="lg"
-        className="w-full lg:w-fit"
+        className="w-full bg-(--marca-enlace) text-[17px] font-normal text-white lg:w-fit lg:min-w-60"
         disabled={yaEsta}
         onClick={() => {
           setResultado(agregarAlCarrito({ productoId, nombre, precioCentavos, porUnidad }));

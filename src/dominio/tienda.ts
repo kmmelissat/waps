@@ -49,3 +49,12 @@ export function elegirDestacados<T extends { readonly categoria: string; readonl
   }
   return elegidos;
 }
+
+/** Tienda · Ordenar sucursales o categorías como en la configuración del comercio, lo que no aparece va al final */
+export function ordenarComoEnLaConfiguracion<T extends { readonly codigo: string }>(elementos: readonly T[], codigosEnOrden: readonly string[]): T[] {
+  const lugar = (codigo: string) => {
+    const posicion = codigosEnOrden.indexOf(codigo);
+    return posicion === -1 ? codigosEnOrden.length : posicion;
+  };
+  return [...elementos].sort((a, b) => lugar(a.codigo) - lugar(b.codigo));
+}

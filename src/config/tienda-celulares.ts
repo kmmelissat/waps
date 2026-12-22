@@ -19,6 +19,38 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
     subtitulo: "Mira lo que hay hoy en cada sucursal y compra sin crear una cuenta.",
     whatsapp: "50377449291",
   },
+  escaparate: {
+    anuncio: "Especial Navidad hasta el 31/12 · Hasta 24 cuotas con tarjeta · Garantía de 5 meses en Like New",
+    promociones: [
+      { etiqueta: "Temporada", titulo: "Especial Navidad", texto: "Aprovecha antes del 31 de diciembre.", vigenciaHasta: "2026-12-31" },
+      { etiqueta: "Cuotas", titulo: "Hasta 24 cuotas", texto: "Con tarjeta de crédito. Y sin tarjeta, con CrediWaps." },
+      { etiqueta: "Like New", titulo: "Equipos Like New", texto: "Con estado de batería y 5 meses de garantía Waps." },
+    ],
+    beneficios: [
+      { titulo: "Garantía de fábrica", texto: "12 meses de garantía Apple en equipos nuevos sellados." },
+      { titulo: "Hasta 24 cuotas", texto: "Con tarjeta de crédito, o sin tarjeta con CrediWaps." },
+      { titulo: "Garantía en Like New", texto: "5 meses de garantía Waps en equipos Like New." },
+    ],
+    garantia: {
+      titulo: "Garantía",
+      texto: "Equipos nuevos sellados: 12 meses de garantía Apple de fábrica. Equipos Like New: 5 meses de garantía Waps.",
+      puntos: ["Los Like New son equipos usados en excelente estado.", "En los Like New no aplica la garantía del fabricante."],
+    },
+    pagos: {
+      titulo: "Formas de pago y cuotas",
+      formas: [
+        { titulo: "Tarjeta de crédito", texto: "Hasta 24 cuotas." },
+        { titulo: "CrediWaps", texto: "Cuotas sin tarjeta. Pregunta los requisitos por su WhatsApp." },
+        { titulo: "Efectivo o transferencia", texto: "Pago de contado." },
+      ],
+      nota: "Los precios incluyen IVA.",
+    },
+    redes: [
+      { etiqueta: "Facebook", url: "https://www.facebook.com/waps.sv" },
+      { etiqueta: "TikTok", url: "https://www.tiktok.com/@waps.sv" },
+    ],
+    aviso: "Productos DJI y JBL bajo pedido.",
+  },
   pagos: { simulados: true },
   sucursales: [
     { codigo: "cascadas", nombre: "Las Cascadas", direccion: "Antiguo Cuscatlán · Casa matriz", horario: "Lun a sáb 10 a 7 · Dom 10 a 5" },

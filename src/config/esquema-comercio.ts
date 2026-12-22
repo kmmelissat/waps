@@ -4,6 +4,7 @@ import { claveDeComparacion } from "@/dominio/carga-texto";
 import { validarMaquina } from "@/dominio/maquina-estados";
 import { condiciones, tiposDeRastreo } from "@/dominio/tipos";
 import { esquemaAgente } from "./agente";
+import { esquemaEscaparate } from "./escaparate";
 
 const codigo = z.string().regex(/^[a-z][a-z0-9_]*$/, "Use minúsculas, números y guion bajo");
 
@@ -160,6 +161,7 @@ export const esquemaConfiguracionComercio = z
     zonaHoraria: z.string().min(1),
     marca: esquemaMarca,
     tienda: esquemaTextosDeLaTienda,
+    escaparate: esquemaEscaparate,
     pagos: esquemaPagos,
     sucursales: z
       .array(

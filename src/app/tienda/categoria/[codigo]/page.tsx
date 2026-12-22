@@ -42,8 +42,8 @@ export default async function CategoriaDeLaTienda({
       </Link>
       {parte.ok ? (
         <>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight">{parte.datos.categoria.nombre}</h1>
-          <p className="mt-2 text-muted-foreground">{parte.datos.total === 1 ? "1 producto" : `${parte.datos.total} productos`}</p>
+          <h1 className="mt-2 text-[40px] leading-[1.08] font-bold tracking-[-0.03em] lg:text-[64px]">{parte.datos.categoria.nombre}</h1>
+          <p className="mt-2 text-[19px] leading-[1.35] text-muted-foreground lg:text-2xl">{parte.datos.total === 1 ? "1 producto" : `${parte.datos.total} productos`}</p>
         </>
       ) : (
         <h1 className="mt-2 text-4xl font-semibold tracking-tight">Categoría</h1>

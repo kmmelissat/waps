@@ -1,38 +1,55 @@
+import Image from "next/image";
 import Link from "next/link";
 import { textosDeDisponibilidad } from "@/config/tienda";
 import type { Disponibilidad } from "@/dominio/tienda";
-import { IconoDeCategoria } from "../panel/piezas";
-import { paleta } from "../paleta";
+import { ProductoDibujado } from "./producto-dibujado";
 
 export interface ProductoParaTarjeta {
   readonly id: string;
   readonly nombre: string;
   readonly icono: string | null;
+  readonly foto: string | null;
   readonly precio: string;
   readonly disponibilidad: Disponibilidad;
 }
 
-const estilosDeDisponibilidad: Readonly<Record<Disponibilidad, string>> = {
-  hoy_aqui: paleta.exito,
-  hoy: paleta.exito,
-  otra_sucursal: paleta.aviso,
-  agotado: paleta.neutro,
+const puntosDeDisponibilidad: Readonly<Record<Disponibilidad, string>> = {
+  hoy_aqui: "bg-emerald-600",
+  hoy: "bg-emerald-600",
+  otra_sucursal: "bg-amber-500",
+  agotado: "bg-zinc-300",
 };
 
-export function FotoDelProducto({ nombre, icono }: { readonly nombre: string; readonly icono: string | null }) {
+export function FotoDelProducto({
+  nombre,
+  icono,
+  foto,
+  sobreTile = false,
+}: {
+  readonly nombre: string;
+  readonly icono: string | null;
+  readonly foto: string | null;
+  readonly sobreTile?: boolean;
+}) {
+  const fondo = sobreTile ? "" : "rounded-3xl bg-muted";
+  if (foto !== null) {
+    return (
+      <div className={`relative aspect-square w-full ${fondo}`}>
+        <Image src={foto} alt={nombre} fill sizes="(min-width: 1024px) 540px, 50vw" className="object-contain p-5 mix-blend-multiply" />
+      </div>
+    );
+  }
   return (
-    <div role="img" aria-label={`Foto pendiente de ${nombre}`} className="relative flex aspect-square items-center justify-center rounded-xl bg-muted">
-      <IconoDeCategoria icono={icono ?? undefined} tamano="lg" />
-      <span aria-hidden="true" className="absolute bottom-2.5 left-3 text-xs font-semibold text-muted-foreground">
-        Foto pendiente
-      </span>
+    <div role="img" aria-label={`Foto pendiente de ${nombre}`} className={`flex aspect-square w-full items-center justify-center ${fondo}`}>
+      <ProductoDibujado icono={icono} />
     </div>
   );
 }
 
 export function EtiquetaDeDisponibilidad({ disponibilidad }: { readonly disponibilidad: Disponibilidad }) {
   return (
-    <span className={`inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold ${estilosDeDisponibilidad[disponibilidad]}`}>
+    <span className="inline-flex items-center gap-2 text-sm text-foreground">
+      <span aria-hidden="true" className={`size-2 rounded-full ${puntosDeDisponibilidad[disponibilidad]}`} />
       {textosDeDisponibilidad[disponibilidad]}
     </span>
   );
@@ -41,14 +58,17 @@ export function EtiquetaDeDisponibilidad({ disponibilidad }: { readonly disponib
 export function TarjetaDeProducto({ producto }: { readonly producto: ProductoParaTarjeta }) {
   return (
     <article className="h-full">
-      <Link href={`/tienda/producto/${producto.id}`} className="flex h-full flex-col gap-3 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-        <FotoDelProducto nombre={producto.nombre} icono={producto.icono} />
-        <span className="flex flex-1 flex-col items-start gap-1.5">
-          <h3 className="text-base leading-5 font-semibold">{producto.nombre}</h3>
-          <span className="text-lg font-medium tabular-nums">{producto.precio}</span>
-          <span className="mt-auto">
-            <EtiquetaDeDisponibilidad disponibilidad={producto.disponibilidad} />
-          </span>
+      <Link
+        href={`/tienda/producto/${producto.id}`}
+        className="flex h-full flex-col items-center gap-1 rounded-[28px] bg-muted px-4 pt-4 pb-6 text-center transition-transform duration-300 ease-out outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.985] lg:px-6 lg:pt-6 lg:pb-8"
+      >
+        <div className="w-full max-w-64 px-3">
+          <FotoDelProducto nombre={producto.nombre} icono={producto.icono} foto={producto.foto} sobreTile />
+        </div>
+        <h3 className="mt-2 text-[17px] leading-[1.25] font-semibold tracking-[-0.02em] lg:text-[19px]">{producto.nombre}</h3>
+        <span className="text-[15px] tabular-nums">{producto.precio}</span>
+        <span className="mt-auto pt-2">
+          <EtiquetaDeDisponibilidad disponibilidad={producto.disponibilidad} />
         </span>
       </Link>
     </article>

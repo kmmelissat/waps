@@ -36,7 +36,7 @@ export function NavegacionSuperior() {
           key={ruta}
           href={ruta}
           aria-current={estaActiva(ruta, actual) ? "page" : undefined}
-          className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-muted-foreground transition-colors duration-300 hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+          className="inline-flex min-h-11 items-center px-4 text-xs text-foreground/70 transition-colors duration-300 hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
         >
           <EtiquetaDeSeccion etiqueta={etiqueta} cantidad={cantidad} />
         </Link>
@@ -51,18 +51,16 @@ export function NavegacionInferior() {
   return (
     <nav
       aria-label="Secciones de la tienda, abajo"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-black/5 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 bg-white/80 pb-[env(safe-area-inset-bottom)] shadow-[0_-0.5px_0_rgb(0_0_0/0.12)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
     >
       {secciones.map(({ etiqueta, ruta, Icono }) => (
         <Link
           key={ruta}
           href={ruta}
           aria-current={estaActiva(ruta, actual) ? "page" : undefined}
-          className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted-foreground aria-[current=page]:text-foreground"
+          className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground transition-colors duration-200 aria-[current=page]:text-(--marca-enlace)"
         >
-          <span className="flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-300 in-aria-[current=page]:bg-primary in-aria-[current=page]:text-primary-foreground">
-            <Icono aria-hidden="true" className="size-5" />
-          </span>
+          <Icono aria-hidden="true" className="size-6" strokeWidth={1.6} />
           <span>
             <EtiquetaDeSeccion etiqueta={etiqueta} cantidad={cantidad} />
           </span>

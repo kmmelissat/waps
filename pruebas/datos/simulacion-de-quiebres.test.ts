@@ -79,6 +79,25 @@ describe("reconstruir el stock y las ventas de cada día", () => {
     expect(serie?.ventasPorDia).toEqual([0, 6, 0, 0, 0]);
   });
 
+  it("suma varios movimientos y varias ventas del mismo día, y separa productos y sucursales", async () => {
+    await entrada(e.accesorioId, e.centroId, 20, 10);
+    await salida(e.accesorioId, e.centroId, 3, 3.6);
+    await salida(e.accesorioId, e.centroId, 2, 3.4);
+    await entrada(e.accesorioId, e.norteId, 7, 3.5);
+    await ventaPagada(e.accesorioId, e.centroId, 1, 3.5);
+    await ventaPagada(e.accesorioId, e.centroId, 2, 3.4);
+    await ventaPagada(e.accesorioId, e.norteId, 5, 3.5);
+    const series = await reconstruirSeries(db, { sucursalesIds: "todas", hasta: ahora, dias: 5 });
+    const centro = series.find((s) => s.sucursalId === e.centroId);
+    const norte = series.find((s) => s.sucursalId === e.norteId);
+    expect(centro?.stockPorDia).toEqual([20, 20, 15, 15, 15]);
+    expect(centro?.ventasPorDia).toEqual([0, 3, 0, 0, 0]);
+    expect(centro?.stockAlCierre).toBe(15);
+    expect(norte?.stockPorDia).toEqual([0, 0, 7, 7, 7]);
+    expect(norte?.ventasPorDia).toEqual([0, 5, 0, 0, 0]);
+    expect(norte?.primerDia).toBe(1);
+  });
+
   it("respeta la lista de sucursales y una lista vacía no devuelve nada", async () => {
     await entrada(e.accesorioId, e.centroId, 20, 10);
     await entrada(e.accesorioId, e.norteId, 7, 10);

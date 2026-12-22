@@ -47,17 +47,33 @@ export async function reconstruirSeries(ejecutor: Ejecutor, filtro: FiltroDeSeri
   const soloSucursalesDePedido =
     filtro.sucursalesIds === "todas" ? sql`true` : sql`p.sucursal_id in (${sql.join(filtro.sucursalesIds.map((id) => sql`${id}::uuid`), sql`, `)})`;
 
-  const movimientos = await ejecutor.execute<{ producto_id: string; sucursal_id: string; cantidad: number; creado_en: Date | string }>(sql`
-    select producto_id, sucursal_id, cantidad, creado_en
+  const inicioIso = new Date(inicio).toISOString();
+
+  const resumen = await ejecutor.execute<{ producto_id: string; sucursal_id: string; cierre: number; base: number; primero: Date | string }>(sql`
+    select producto_id, sucursal_id,
+      sum(cantidad)::int as cierre,
+      (coalesce(sum(cantidad) filter (where creado_en < ${inicioIso}::timestamptz), 0))::int as base,
+      min(creado_en) as primero
     from movimiento_inventario
     where creado_en < ${hastaIso}::timestamptz and ${soloSucursales}
+    group by producto_id, sucursal_id
   `);
-  const ventas = await ejecutor.execute<{ producto_id: string; sucursal_id: string; cantidad: number; pagado_en: Date | string | null }>(sql`
-    select pl.producto_id, p.sucursal_id, pl.cantidad,
-      (select min(t.creado_en) from transicion_de_estado t where t.entidad = 'pedido' and t.entidad_id = p.id and t.a = 'pagado') as pagado_en
+  const enVentana = await ejecutor.execute<{ producto_id: string; sucursal_id: string; cantidad: number; creado_en: Date | string }>(sql`
+    select producto_id, sucursal_id, sum(cantidad)::int as cantidad, date_trunc('milliseconds', min(creado_en)) as creado_en
+    from movimiento_inventario
+    where creado_en >= ${inicioIso}::timestamptz and creado_en < ${hastaIso}::timestamptz and ${soloSucursales}
+    group by producto_id, sucursal_id, floor(extract(epoch from (creado_en - ${inicioIso}::timestamptz)) / 86400)
+  `);
+  const ventas = await ejecutor.execute<{ producto_id: string; sucursal_id: string; cantidad: number; pagado_en: Date | string }>(sql`
+    select pl.producto_id, p.sucursal_id, sum(pl.cantidad)::int as cantidad, date_trunc('milliseconds', min(pagos.pagado_en)) as pagado_en
     from pedido_linea pl
     join pedido p on p.id = pl.pedido_id
+    join lateral (
+      select min(t.creado_en) as pagado_en from transicion_de_estado t
+      where t.entidad = 'pedido' and t.entidad_id = p.id and t.a = 'pagado'
+    ) pagos on pagos.pagado_en >= ${inicioIso}::timestamptz and pagos.pagado_en < ${hastaIso}::timestamptz
     where p.estado <> ${estadoDePedidoCancelado} and ${soloSucursalesDePedido}
+    group by pl.producto_id, p.sucursal_id, floor(extract(epoch from (pagos.pagado_en - ${inicioIso}::timestamptz)) / 86400)
   `);
 
   const base = new Map<string, number>();
@@ -65,27 +81,21 @@ export async function reconstruirSeries(ejecutor: Ejecutor, filtro: FiltroDeSeri
   const ventasPorDia = new Map<string, number[]>();
   const cierre = new Map<string, number>();
   const primerosDias = new Map<string, number>();
-  for (const movimiento of movimientos) {
-    const llave = clave(movimiento.producto_id, movimiento.sucursal_id);
-    cierre.set(llave, (cierre.get(llave) ?? 0) + movimiento.cantidad);
-    const indice = indiceDeDia(movimiento.creado_en, inicio);
-    primerosDias.set(llave, Math.min(primerosDias.get(llave) ?? dias, Math.max(0, indice)));
-    if (indice < 0) {
-      base.set(llave, (base.get(llave) ?? 0) + movimiento.cantidad);
-    } else {
-      const cambios = cambiosPorDia.get(llave) ?? new Array<number>(dias).fill(0);
-      cambios[indice] = (cambios[indice] ?? 0) + movimiento.cantidad;
-      cambiosPorDia.set(llave, cambios);
-    }
+  for (const fila of resumen) {
+    const llave = clave(fila.producto_id, fila.sucursal_id);
+    cierre.set(llave, fila.cierre);
+    base.set(llave, fila.base);
+    primerosDias.set(llave, Math.min(dias, Math.max(0, indiceDeDia(fila.primero, inicio))));
+  }
+  for (const fila of enVentana) {
+    const llave = clave(fila.producto_id, fila.sucursal_id);
+    const indice = indiceDeDia(fila.creado_en, inicio);
+    const cambios = cambiosPorDia.get(llave) ?? new Array<number>(dias).fill(0);
+    cambios[indice] = (cambios[indice] ?? 0) + fila.cantidad;
+    cambiosPorDia.set(llave, cambios);
   }
   for (const venta of ventas) {
-    if (venta.pagado_en === null) {
-      continue;
-    }
     const indice = indiceDeDia(venta.pagado_en, inicio);
-    if (indice < 0 || indice >= dias) {
-      continue;
-    }
     const llave = clave(venta.producto_id, venta.sucursal_id);
     const total = ventasPorDia.get(llave) ?? new Array<number>(dias).fill(0);
     total[indice] = (total[indice] ?? 0) + venta.cantidad;

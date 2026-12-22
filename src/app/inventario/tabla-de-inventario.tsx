@@ -253,17 +253,17 @@ export function TablaDeInventario({ datos }: { readonly datos: Datos }) {
               const cabecera = (
                 <>
                   <IconoDeCategoria icono={datos.iconos[producto.categoria]} />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-sm leading-snug font-semibold">{producto.nombre}</h3>
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                  <span className="block min-w-0 flex-1">
+                    <span className="block text-sm leading-snug font-semibold">{producto.nombre}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <span className="truncate">{producto.sku}</span>
                       <Aviso nivel={nivelDelProducto} />
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
+                    </span>
+                  </span>
+                  <span className="block shrink-0 text-right">
                     <b className="block text-lg font-bold tabular-nums">{disponible}</b>
                     <span className="text-xs text-muted-foreground">{reservada > 0 ? `${reservada} reserv.` : "disp."}</span>
-                  </div>
+                  </span>
                 </>
               );
               return (

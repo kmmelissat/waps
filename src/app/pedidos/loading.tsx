@@ -2,7 +2,7 @@ import { paleta } from "../_componentes/paleta";
 
 export default function CargandoPedidos() {
   return (
-    <div className={`min-h-dvh ${paleta.lienzo} px-5 pt-6`} aria-busy="true" aria-label="Cargando pedidos">
+    <div className={`min-h-dvh ${paleta.lienzo} px-5 pt-6`} role="status" aria-busy="true" aria-label="Cargando pedidos">
       <div className="mx-auto max-w-[1180px] lg:px-12 lg:pt-8">
         <div className="h-10 w-48 animate-pulse rounded-xl bg-black/10" />
         <div className="mt-7 flex gap-2">

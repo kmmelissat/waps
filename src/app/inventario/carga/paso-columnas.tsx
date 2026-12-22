@@ -150,6 +150,9 @@ export function PasoColumnas({
           {error}
         </p>
       )}
+      <div role="status" className={ocupado ? "mt-4 text-sm font-medium text-muted-foreground" : undefined}>
+        {ocupado ? "Aplicando el cambio…" : null}
+      </div>
       <ul aria-label="Hojas del archivo" aria-busy={ocupado} className="mt-4 flex flex-col gap-4">
         {datos.hojas.map((hoja) => (
           <Hoja

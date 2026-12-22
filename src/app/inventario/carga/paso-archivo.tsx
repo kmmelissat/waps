@@ -126,6 +126,16 @@ export function PasoArchivo({ leyendo, error, yaCargado, alElegir, alCancelar }:
           )}
         </div>
       </Tarjeta>
+      <Tarjeta className="lg:hidden">
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Qué debe tener el archivo</summary>
+          <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+            {guia.map((linea) => (
+              <li key={linea}>{linea}</li>
+            ))}
+          </ul>
+        </details>
+      </Tarjeta>
       <Tarjeta className="hidden lg:block">
         <h2 className="text-base font-bold">Qué debe tener el archivo</h2>
         <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-muted-foreground">

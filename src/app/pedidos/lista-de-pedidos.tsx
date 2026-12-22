@@ -105,7 +105,9 @@ export function ListaDePedidos({
               <th scope="col" className="px-3 py-3 text-right font-semibold">
                 Total
               </th>
-              <th scope="col" className="w-10" />
+              <th scope="col" className="w-10">
+                <span className="sr-only">Ver detalle</span>
+              </th>
             </tr>
           </thead>
           <tbody>

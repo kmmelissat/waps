@@ -149,7 +149,10 @@ export function NuevoPedido({ sucursales }: { readonly sucursales: readonly Sucu
       <dialog
         ref={hoja}
         aria-labelledby="titulo-nuevo-pedido"
-        onClose={() => { setAbierta(false); }}
+        onClose={() => {
+          setAbierta(false);
+          setError(null);
+        }}
         className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-xl border border-border bg-card p-5 text-foreground backdrop:bg-black/40 md:m-auto md:max-w-lg md:rounded-xl md:p-6"
       >
         <form
@@ -234,7 +237,7 @@ export function NuevoPedido({ sucursales }: { readonly sucursales: readonly Sucu
                     type="button"
                     variant="ghost"
                     onClick={() => { setLineas(lineas.filter((otra) => otra !== l)); }}
-                    aria-label={`Quitar ${l.nombre}`}
+                    aria-label={l.tipo === "unidad" ? `Quitar ${l.nombre}, IMEI ${l.identificador}` : `Quitar ${l.nombre}`}
                   >
                     Quitar
                   </Button>

@@ -95,4 +95,7 @@ export const textosDelSeguimientoDeEntrega = {
   historial: "Historial",
   noEncontrada: "No encontramos esa entrega",
   fallo: "No pudimos cargar tu entrega. Intenta otra vez en un momento.",
+  estadoDesconocido: "Estamos actualizando tu entrega",
 } as const;
+
+export const diasDeVigenciaDelEnlaceTerminado = 7;

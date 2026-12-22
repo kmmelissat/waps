@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SesionUsuario } from "@/servidor/auth";
-import { entrega, usuario } from "@/datos/esquema";
+import { textosDelSeguimientoDeEntrega } from "@/config/entregas";
+import { entrega, pedido, transicionDeEstado, usuario } from "@/datos/esquema";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { crearPedido } from "@/datos/pedidos/crear";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
@@ -121,5 +122,51 @@ describe("seguimiento público de la entrega", () => {
 
   it("un token desconocido responde que no existe", async () => {
     expect(await seguimientoDeEntrega({ token: "x".repeat(43) })).toEqual({ ok: false, error: "rechazado", detalle: "no_encontrado" });
+  });
+
+  it("no escribe en la base: ver el seguimiento no vence pedidos atrasados", async () => {
+    await db.update(pedido).set({ creadoEn: new Date(Date.now() - 400 * 3_600_000) }).where(eq(pedido.id, pedidoId));
+    const antes = await db.select({ estado: pedido.estado }).from(pedido).where(eq(pedido.id, pedidoId));
+    const transicionesAntes = await db.select({ id: transicionDeEstado.id }).from(transicionDeEstado);
+    expect((await seguimientoDeEntrega({ token })).ok).toBe(true);
+    const despues = await db.select({ estado: pedido.estado }).from(pedido).where(eq(pedido.id, pedidoId));
+    expect(despues).toEqual(antes);
+    expect(await db.select({ id: transicionDeEstado.id }).from(transicionDeEstado)).toHaveLength(transicionesAntes.length);
+  });
+
+  it("un estado sin etiqueta muestra un texto genérico y no el estado crudo", async () => {
+    await db.update(entrega).set({ estado: "estado_raro" }).where(eq(entrega.pedidoId, pedidoId));
+    await db.insert(transicionDeEstado).values({ entidad: "entrega", entidadId: await idDeEntrega(), de: "pendiente", a: "otro_raro" });
+    const resultado = await seguimientoDeEntrega({ token });
+    expect(resultado.ok).toBe(true);
+    if (!resultado.ok) return;
+    expect(resultado.datos.etiqueta).toBe(textosDelSeguimientoDeEntrega.estadoDesconocido);
+    expect(resultado.datos.historial.map((paso) => paso.etiqueta)).toContain(textosDelSeguimientoDeEntrega.estadoDesconocido);
+    expect(JSON.stringify(resultado.datos)).not.toMatch(/estado_raro|otro_raro/);
+  });
+
+  describe("vigencia del enlace de una entrega terminada", () => {
+    async function terminarHaceDias(dias: number, estado = "entregada") {
+      const entregaId = await idDeEntrega();
+      await db.update(entrega).set({ estado }).where(eq(entrega.id, entregaId));
+      await db.insert(transicionDeEstado).values({ entidad: "entrega", entidadId: entregaId, de: "en_camino", a: estado, creadoEn: new Date(Date.now() - dias * 86_400_000) });
+    }
+
+    it("sigue funcionando antes de los 7 días", async () => {
+      await terminarHaceDias(6);
+      expect((await seguimientoDeEntrega({ token })).ok).toBe(true);
+    });
+
+    it("deja de funcionar a los 7 días de terminada, entregada o cancelada", async () => {
+      await terminarHaceDias(8);
+      expect(await seguimientoDeEntrega({ token })).toEqual({ ok: false, error: "rechazado", detalle: "no_encontrado" });
+      await terminarHaceDias(8, "cancelada");
+      expect(await seguimientoDeEntrega({ token })).toEqual({ ok: false, error: "rechazado", detalle: "no_encontrado" });
+    });
+
+    it("una entrega que sigue en curso no vence aunque sea vieja", async () => {
+      await db.update(entrega).set({ creadoEn: new Date(Date.now() - 30 * 86_400_000) }).where(eq(entrega.pedidoId, pedidoId));
+      expect((await seguimientoDeEntrega({ token })).ok).toBe(true);
+    });
   });
 });

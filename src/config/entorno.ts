@@ -9,6 +9,7 @@ export interface Entorno {
   readonly OPENAI_API_KEY?: string | undefined;
   readonly CRON_SECRET?: string | undefined;
   readonly AUTH_URL?: string | undefined;
+  readonly CABECERA_DE_IP_DE_CONFIANZA?: string | undefined;
 }
 
 const esquemaDeDesarrollo = z.object({
@@ -17,6 +18,7 @@ const esquemaDeDesarrollo = z.object({
   OPENAI_API_KEY: z.string().optional(),
   AUTH_URL: z.url().optional(),
   CRON_SECRET: z.string().optional(),
+  CABECERA_DE_IP_DE_CONFIANZA: z.string().optional(),
 });
 
 const esquemaDeProduccion = z.object({
@@ -28,6 +30,7 @@ const esquemaDeProduccion = z.object({
   OPENAI_API_KEY: z.string().optional(),
   AUTH_URL: z.url().optional(),
   CRON_SECRET: z.string().min(largoMinimoDelSecreto, `debe tener al menos ${largoMinimoDelSecreto} caracteres`).optional(),
+  CABECERA_DE_IP_DE_CONFIANZA: z.string().optional(),
 });
 
 function esProduccionEnEjecucion(origen: Readonly<Record<string, string | undefined>>): boolean {

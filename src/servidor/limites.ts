@@ -1,4 +1,6 @@
 import { crearLimitador, cupoDeLecturas } from "@/dominio/limite-de-intentos";
+import { leerEntorno } from "@/config/entorno";
+import { ipDelCliente } from "./ip-del-cliente";
 import { intervaloDeActualizacionMs, lecturasExtraPorVentana, pestanasPorClienteEsperadas, ventanaDeLimitesMs } from "@/config/tienda";
 
 const ventanaMs = ventanaDeLimitesMs;
@@ -21,8 +23,7 @@ async function claveDelCliente(): Promise<string> {
   try {
     const { headers } = await import("next/headers");
     const cabeceras = await headers();
-    const reenviado = cabeceras.get("x-forwarded-for")?.split(",")[0]?.trim();
-    return reenviado !== undefined && reenviado !== "" ? reenviado : (cabeceras.get("x-real-ip") ?? "local");
+    return ipDelCliente(cabeceras, leerEntorno().CABECERA_DE_IP_DE_CONFIANZA);
   } catch {
     return "local";
   }

@@ -23,6 +23,13 @@ export function pasosDelSeguimiento(estado: string, orden: readonly string[]): r
   });
 }
 
+const milisegundosPorDia = 86_400_000;
+
+/** Seguimiento · Saber si el enlace de una entrega terminada sigue vigente */
+export function enlaceDeSeguimientoVigente(terminadaEn: Date, ahora: Date, dias: number): boolean {
+  return ahora.getTime() - terminadaEn.getTime() < dias * milisegundosPorDia;
+}
+
 function soloDigitos(texto: string): string {
   return texto.replace(/\D/g, "");
 }

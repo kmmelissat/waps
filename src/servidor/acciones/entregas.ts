@@ -11,6 +11,7 @@ import {
   reglasDeEntrega as reglas,
   textosDeAccionDeEntrega,
   textosDeLaPantallaDeEntregas as textos,
+  textosDelSeguimientoDeEntrega,
 } from "@/config/entregas";
 import { estadosDeEntrega, etiquetasDeEntregaParaElCliente, etiquetasDeEstadoDePedido } from "@/config/estados";
 import { ajustesDelPanelDelComercio } from "@/datos/comercio";
@@ -161,12 +162,12 @@ export const seguimientoDeEntrega = definirAccionPublica({
       ok: true,
       datos: {
         codigo: vista.codigo,
-        etiqueta: etiquetasDeEntregaParaElCliente[vista.estado] ?? vista.estado,
+        etiqueta: etiquetasDeEntregaParaElCliente[vista.estado] ?? textosDelSeguimientoDeEntrega.estadoDesconocido,
         terminada: estadosDeEntregaTerminada.includes(vista.estado),
         sucursal: vista.sucursal,
         repartidor: vista.repartidor?.split(" ")[0] ?? null,
         historial: vista.historial.map((cambio) => ({
-          etiqueta: etiquetasDeEntregaParaElCliente[cambio.a] ?? cambio.a,
+          etiqueta: etiquetasDeEntregaParaElCliente[cambio.a] ?? textosDelSeguimientoDeEntrega.estadoDesconocido,
           fecha: fechaCorta(cambio.creadoEn, zonaHoraria),
         })),
       },

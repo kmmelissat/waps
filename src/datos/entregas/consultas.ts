@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
-import { reglasDeEntrega } from "@/config/entregas";
+import { diasDeVigenciaDelEnlaceTerminado, estadosDeEntregaTerminada, reglasDeEntrega } from "@/config/entregas";
+import { enlaceDeSeguimientoVigente } from "@/dominio/seguimiento";
 import type { Ejecutor } from "../cliente";
 import { entrega, pedido, sucursal, transicionDeEstado, usuario } from "../esquema";
 import { vencerPedidosSegunPlazoDelComercio } from "../pedidos/vencer-sin-pagar";
@@ -100,9 +101,8 @@ export interface SeguimientoDeEntrega {
 
 /** Entregas · Ver en qué va una entrega con su enlace de seguimiento, sin datos del cliente */
 export async function seguimientoPorToken(ejecutor: Ejecutor, token: string, ahora: Date): Promise<SeguimientoDeEntrega | null> {
-  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
   const [fila] = await ejecutor
-    .select({ id: entrega.id, estado: entrega.estado, codigo: pedido.codigo, sucursal: sucursal.nombre, repartidor: usuario.nombre })
+    .select({ id: entrega.id, estado: entrega.estado, codigo: pedido.codigo, sucursal: sucursal.nombre, repartidor: usuario.nombre, actualizadoEn: entrega.actualizadoEn })
     .from(entrega)
     .innerJoin(pedido, eq(pedido.id, entrega.pedidoId))
     .innerJoin(sucursal, eq(sucursal.id, pedido.sucursalId))
@@ -116,5 +116,12 @@ export async function seguimientoPorToken(ejecutor: Ejecutor, token: string, aho
     .from(transicionDeEstado)
     .where(and(eq(transicionDeEstado.entidad, "entrega"), eq(transicionDeEstado.entidadId, fila.id)))
     .orderBy(asc(transicionDeEstado.creadoEn));
+  if (estadosDeEntregaTerminada.includes(fila.estado)) {
+    const cierre = historial.findLast((cambio) => cambio.a === fila.estado);
+    const terminadaEn = cierre?.creadoEn ?? fila.actualizadoEn;
+    if (!enlaceDeSeguimientoVigente(terminadaEn, ahora, diasDeVigenciaDelEnlaceTerminado)) {
+      return null;
+    }
+  }
   return { codigo: fila.codigo, estado: fila.estado, sucursal: fila.sucursal, repartidor: fila.repartidor, historial };
 }

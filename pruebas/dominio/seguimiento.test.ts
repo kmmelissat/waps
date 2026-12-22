@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { normalizarCodigoDePedido, pasosDelSeguimiento, telefonosCoinciden } from "@/dominio/seguimiento";
+import { enlaceDeSeguimientoVigente, normalizarCodigoDePedido, pasosDelSeguimiento, telefonosCoinciden } from "@/dominio/seguimiento";
+
+describe("enlaceDeSeguimientoVigente", () => {
+  const terminada = new Date("2026-12-01T12:00:00Z");
+  it("vale hasta justo antes de cumplirse los días", () => {
+    expect(enlaceDeSeguimientoVigente(terminada, new Date("2026-12-08T11:59:59Z"), 7)).toBe(true);
+  });
+  it("deja de valer al cumplirse los días", () => {
+    expect(enlaceDeSeguimientoVigente(terminada, new Date("2026-12-08T12:00:00Z"), 7)).toBe(false);
+  });
+});
 
 const pasos = ["reservado", "pagado", "preparado", "entregado"];
 

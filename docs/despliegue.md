@@ -3,9 +3,32 @@
 Estado al 21/12/2026. Cada punto se comprobó leyendo el código; lo que no se ejecutó en un servidor real está marcado como "sin probar".
 
 ## Lo que decide la dueña antes de publicar
-1. Dónde se aloja la app y qué planificador llama las tareas (ver "Tareas programadas"). Nada de esto está elegido: no hay `vercel.json`, ni `.github/`, ni `Dockerfile` para la app (solo `docker-compose.yml`, que levanta Postgres local).
+1. Dónde se aloja la app y qué planificador llama las tareas (ver "Tareas programadas"). Para el demo hay un `vercel.json` listo (ver "Demo en Vercel"); para un comercio real nada está elegido: no hay `.github/` ni `Dockerfile` para la app (solo `docker-compose.yml`, que levanta Postgres local).
 2. Cómo se crea el primer comercio y sus usuarios en producción (ver "Datos iniciales"). Hoy no hay camino.
 3. Si se publica con una sola instancia o con varias (ver "Lo que solo funciona en un proceso").
+
+## Demo en Vercel (plan gratis) con Postgres en la nube
+Preparado, sin desplegar y sin conectar a ninguna base remota. Lo que se comprobó: pruebas de la protección, de la configuración ficticia y de la carga de datos sobre una base local de pruebas. Sin probar: `next build` en Vercel, la conexión a una base real y la ejecución de los cron.
+
+Qué hay en el repo:
+- `vercel.json`: dos cron diarios. `/api/tareas/vencer-reservas` a las 06:00 UTC (medianoche en El Salvador) y `/api/tareas/agente` a las 12:00 UTC (6 a. m. en El Salvador). Vercel manda `Authorization: Bearer $CRON_SECRET` solo si la variable existe.
+- `npm run demo:nube` (`scripts/demo-nube.ts`): aplica las migraciones y carga datos inventados en una base remota. Lee la URL de `DATABASE_URL_NUBE` (no de `DATABASE_URL`). Rechaza: URL local, sin `?sslmode=require`, base con tablas (solo carga bases vacías y nunca borra), y ejecución sin terminal. Pide escribir el anfitrión de la base antes de tocar nada.
+- Los scripts locales (`db:migrar`, `semilla`, `demo`) siguen rechazando todo lo que no sea localhost con `_dev` o `_test`. La única excepción de lint es para `scripts/demo-nube.ts` en `eslint.config.mjs`.
+- Marca: Casa Boreal (`src/config/demo-en-la-nube.ts`), con sucursales y direcciones ficticias. Nada de Waps. La demo trae pagos simulados activos (sin cobro real) y la insignia "Demo".
+
+Pasos (los hace la dueña):
+1. Crea una base Postgres vacía en un proveedor con plan gratis (por ejemplo Neon) en la región más cercana a las funciones de Vercel. Copia la cadena de conexión directa (no la del agrupador) con `?sslmode=require`.
+2. En tu terminal, con la cadena entre comillas simples: `DATABASE_URL_NUBE='postgres://…?sslmode=require' npm run demo:nube`. Escribe el anfitrión que te pide. Apunta los usuarios y la clave que imprime.
+3. Sube el repositorio a GitHub (la sesión no hace push) e impórtalo en Vercel. Next.js se detecta solo; Node 22.
+4. En Vercel, Production, define: `DATABASE_URL` (la misma cadena), `AUTH_SECRET` (`openssl rand -base64 48`), `CRON_SECRET` (`openssl rand -hex 32`). Opcionales: `AUTH_URL` con la URL final `https://…`, `OPENAI_API_KEY`. `CABECERA_DE_IP_DE_CONFIANZA` (por ejemplo `x-real-ip`, que Vercel sobrescribe) sin probar.
+5. Despliega. Los cron se registran solo en el despliegue de Production. En Settings → Cron Jobs se pueden ejecutar a mano.
+6. Comprueba: entra con el usuario dueño, abre la tienda pública y ejecuta los dos cron desde Vercel (deben responder 200).
+
+Límites del plan gratis que cambian el comportamiento:
+- Los cron corren como máximo una vez al día y Vercel los ejecuta en cualquier minuto de la hora indicada. Una reserva vencida puede seguir en `reservado` hasta un día (la frecuencia sugerida era cada 15 minutos).
+- Cada instancia abre hasta 10 conexiones (`src/datos/cliente.ts`). Con la cadena directa, revisa el máximo de conexiones del plan gratis. La cadena con agrupador no se probó: `cliente.ts` usa sentencias preparadas y manda `jit=off` al conectar, y un agrupador en modo transacción puede rechazar ambas cosas.
+- Los límites en memoria de la tienda y del inicio de sesión cuentan por instancia (ver "Lo que hoy solo funciona en un proceso").
+- Los usuarios de la demo comparten una clave de prueba que está en el repositorio: quien conozca el repo y la URL puede entrar como dueño. No cargues datos reales en esa base.
 
 ## Variables de entorno
 Se leen y validan en `src/config/entorno.ts`. `src/instrumentation.ts` las valida al arrancar el servidor. El modo producción exige `NODE_ENV=production` y no aplica durante `next build`.
@@ -29,7 +52,7 @@ Notas:
 ## Migraciones
 - Las migraciones están en `drizzle/` (0000 a 0005) y se versionan. `npm run db:generar` crea una nueva.
 - **`npm run db:migrar` no sirve contra producción.** `scripts/migrar.ts` abre la base con `conectarBaseLocal`, que llama a `exigirBaseLocal` y rechaza cualquier base que no esté en `localhost` o cuyo nombre no termine en `_dev` o `_test` (`src/dominio/proteccion-base.ts`). Es una protección deliberada de AGENTS.md.
-- Falta definir cómo se aplican en producción. Opciones para decidir: un script aparte, sin la protección local y con su propia confirmación, que llame a `migrate` de `drizzle-orm/postgres-js/migrator` con `./drizzle`; o `drizzle-kit migrate` con la URL de producción. Ninguna está escrita ni probada. No se debe relajar `exigirBaseLocal`, porque también protege la semilla y el demo.
+- Para el demo en la nube, `npm run demo:nube` migra una base remota vacía con su propia confirmación (ver "Demo en Vercel"); no sirve para un comercio real, porque también carga datos de prueba y rechaza bases con tablas. Para producción real falta un camino de solo migración. No se debe relajar `exigirBaseLocal`, porque también protege la semilla y el demo.
 - La app no migra sola al arrancar.
 - `drizzle-kit` y `tsx` son dependencias de desarrollo; si se instala con `--omit=dev` no estarán.
 
@@ -48,7 +71,7 @@ La app no programa nada por sí misma: dos rutas `GET` esperan que un planificad
 | `/api/tareas/vencer-reservas` | Vence los pedidos reservados sin pagar y libera su inventario | Cada 15 minutos (según `docs/pendientes.md`) | Corta la espera a los 25 s; `maxDuration = 30` | 200 `{ vencidos }`, 401, 504 |
 | `/api/tareas/agente` | Revisión diaria del agente: detecta, explica con IA dentro del tope de gasto y guarda propuestas | Una vez al día | Corta la espera a los 55 s; `maxDuration = 60` | 200 `{ guardadas, repetidas, vencidas, usoIa }`, 401, 504, 500 |
 
-- Estado: ningún planificador está configurado. Mientras no lo esté, un pedido vencido sigue en `reservado`. La frecuencia del agente no está fijada en el código; "una vez al día" es lo que dice su nombre y `docs/diseno-agente.md`.
+- Estado: `vercel.json` programa las dos tareas una vez al día (sin probar en Vercel); fuera de Vercel ningún planificador está configurado. Mientras no lo esté, un pedido vencido sigue en `reservado`. La frecuencia del agente no está fijada en el código; "una vez al día" es lo que dice su nombre y `docs/diseno-agente.md`.
 - El límite de duración corta la espera de la respuesta, pero no cancela la consulta en curso. Es seguro porque cada pedido se vence de forma independiente y solo si sigue sin pagar.
 - `maxDuration` lo respetan plataformas tipo Vercel; en un servidor propio con `next start` no aplica, pero el corte interno de 25 s y 55 s sí.
 - Ambas rutas son `force-dynamic` y registran una línea en la salida estándar.
@@ -65,8 +88,8 @@ Todo esto vive en la memoria del proceso. Con más de una instancia, o con reini
 Para producción con varias instancias hace falta un almacén compartido (la base de datos o Redis) para los puntos 1 y 2, y un proxy de confianza que ponga la cabecera de IP (ver `docs/pendientes.md`, "Tienda pública"). Con una sola instancia detrás de un proxy y `CABECERA_DE_IP_DE_CONFIANZA` definida, el límite funciona, salvo la pérdida al reiniciar.
 
 ## Lo que falta antes de publicar
-- [ ] Elegir alojamiento y planificador, y programar las dos tareas con `CRON_SECRET`.
-- [ ] Escribir y probar el camino de migración a producción (no se puede con `db:migrar`).
+- [ ] Elegir alojamiento y planificador para un comercio real. Demo: `vercel.json` listo, falta desplegar y definir `CRON_SECRET`.
+- [ ] Escribir y probar el camino de migración a producción real (el demo usa `npm run demo:nube`).
 - [ ] Escribir el alta del comercio y de los usuarios reales; no usar la semilla.
 - [ ] Definir `AUTH_URL` (decisión de la dueña: hoy opcional).
 - [ ] Definir `CABECERA_DE_IP_DE_CONFIANZA` y que el proxy la sobrescriba; hacer que el inicio de sesión use la misma regla que la tienda (`origenDeLaPeticion` hoy confía en `x-forwarded-for`).

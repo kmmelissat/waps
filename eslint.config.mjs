@@ -144,6 +144,10 @@ export default defineConfig(
     },
   },
   {
+    files: ["scripts/demo-nube.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
+  {
     files: ["src/**"],
     rules: { "no-console": "error" },
   },

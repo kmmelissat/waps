@@ -151,7 +151,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["scripts/demo-nube.ts"],
+    files: ["scripts/demo-nube.ts", "scripts/waps-nube.ts"],
     rules: { "no-restricted-imports": "off" },
   },
   {

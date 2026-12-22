@@ -54,6 +54,7 @@
     "db:migrar:test": "tsx --conditions=react-server scripts/migrar.ts --prueba",
     "semilla": "tsx --conditions=react-server scripts/semilla.ts",
     "demo:nube": "tsx --conditions=react-server scripts/demo-nube.ts",
+    "waps:nube": "tsx --conditions=react-server scripts/waps-nube.ts",
     "conciliar": "tsx --conditions=react-server scripts/conciliar.ts",
     "demo": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers tsx --conditions=react-server scripts/demo.ts",
     "mapa": "tsx scripts/mapa.ts",

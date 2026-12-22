@@ -7,6 +7,7 @@ import {
   campoDefinicion,
   categoria,
   comercio,
+  existencia,
   pedido,
   transicionDeEstado,
   proveedor,
@@ -16,7 +17,9 @@ import {
   usuario,
   usuarioSucursal,
 } from "@/datos/esquema";
+import { fecharMovimientos, motivoDeReposicion, type ReposicionFechada } from "@/datos/inventario/fechar";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
+import { reconstruirSeries } from "@/datos/inventario/simulacion";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
 import { registrarEntradaDeUnidad } from "@/datos/inventario/por-unidad";
 import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
@@ -171,6 +174,8 @@ interface OpcionDeVenta {
   readonly tipo: "unidad" | "cantidad";
   readonly productoId: string;
   readonly peso: number;
+  readonly costoCentavos: number;
+  readonly sucursalCodigo: string;
   restante: number;
   readonly unidades: string[];
 }
@@ -208,7 +213,7 @@ for (const { id, modelo } of [...productosDeEquipos, ...productosDeOtrosEquipos]
       idsDeUnidades.push(entrada.unidadId);
     }
     if (idsDeUnidades.length > 0) {
-      opcionesDeVenta.get(codigo)?.push({ tipo: "unidad", productoId: id, peso: pesoDeProducto(modelo.sku), restante: idsDeUnidades.length, unidades: idsDeUnidades });
+      opcionesDeVenta.get(codigo)?.push({ tipo: "unidad", productoId: id, peso: pesoDeProducto(modelo.sku), costoCentavos: modelo.costoCentavos, sucursalCodigo: codigo, restante: idsDeUnidades.length, unidades: idsDeUnidades });
     }
   }
 }
@@ -231,7 +236,7 @@ for (const { id, modelo } of productosDeAccesorios) {
     if (!entrada.ok) {
       throw new Error(`La semilla no pudo registrar un accesorio: ${entrada.motivo}`);
     }
-    opcionesDeVenta.get(codigo)?.push({ tipo: "cantidad", productoId: id, peso: pesoDeProducto(modelo.sku), restante: cantidad, unidades: [] });
+    opcionesDeVenta.get(codigo)?.push({ tipo: "cantidad", productoId: id, peso: pesoDeProducto(modelo.sku), costoCentavos: modelo.costoCentavos, sucursalCodigo: codigo, restante: cantidad, unidades: [] });
   }
 }
 
@@ -364,6 +369,33 @@ for (const horas of [3, 7, 13, 26, 38, 41, 44, 46, 52, 70]) {
   const codigo = elegirDe(sucursalesPonderadas);
   const lineas = armarLineas(codigo);
   if (lineas.length > 0) await crearPedidoDePrueba(codigo, lineas, "reservado", hace(horas));
+}
+
+const reposiciones: ReposicionFechada[] = [];
+for (const opciones of opcionesDeVenta.values()) {
+  for (const opcion of opciones) {
+    if (opcion.tipo !== "cantidad" || opcion.restante > 0) continue;
+    const sucursalId = idDeSucursal(opcion.sucursalCodigo);
+    const entrada = await registrarEntradaPorCantidad(db, {
+      productoId: opcion.productoId,
+      sucursalId,
+      cantidad: cantidadPositiva(20),
+      costoUnitarioCentavos: centavosNoNegativos(opcion.costoCentavos),
+      motivo: motivoDeReposicion,
+    });
+    if (!entrada.ok) throw new Error(`La semilla no pudo reponer un accesorio: ${entrada.motivo}`);
+    reposiciones.push({ productoId: opcion.productoId, sucursalId, en: hace((5 + enteroDePrueba(20)) * 24) });
+  }
+}
+await fecharMovimientos(db, { entradasIniciales: hace((diasDeHistorialDePedidos + 5) * 24), reposiciones });
+
+const existenciasReales = await db.select({ productoId: existencia.productoId, sucursalId: existencia.sucursalId, cantidad: existencia.cantidad }).from(existencia);
+const series = await reconstruirSeries(db, { sucursalesIds: "todas", hasta: new Date(ahoraDeLaSemilla.getTime() + milisegundosPorHora), dias: diasDeHistorialDePedidos + 10 });
+for (const serie of series) {
+  const real = existenciasReales.find((fila) => fila.productoId === serie.productoId && fila.sucursalId === serie.sucursalId);
+  if (real !== undefined && real.cantidad !== serie.stockAlCierre) {
+    throw new Error(`El historial de la semilla no cuadra: ${serie.productoId} tiene ${real.cantidad} y los movimientos suman ${serie.stockAlCierre}`);
+  }
 }
 
 await sql.end();

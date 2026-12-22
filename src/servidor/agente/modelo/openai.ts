@@ -109,7 +109,7 @@ export function crearClienteDeOpenAI({
         method: "POST",
         headers: { authorization: `Bearer ${clave}`, "content-type": "application/json" },
         body: JSON.stringify(cuerpoDe(modelo, peticion)),
-        signal: AbortSignal.timeout(esperaMaximaEnMilisegundos),
+        signal: AbortSignal.any([AbortSignal.timeout(esperaMaximaEnMilisegundos), ...(peticion.senal === undefined ? [] : [peticion.senal])]),
       });
       if (!respuesta.ok) {
         throw new Error(`OpenAI respondió ${respuesta.status}`);

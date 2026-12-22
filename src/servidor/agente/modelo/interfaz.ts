@@ -24,6 +24,7 @@ export interface PeticionAlModelo {
   readonly mensajes: readonly MensajeAlModelo[];
   readonly herramientas: readonly DefinicionDeHerramienta[];
   readonly maximoDeTokensDeSalida: number;
+  readonly senal?: AbortSignal | undefined;
 }
 
 export interface UsoDeTokens {

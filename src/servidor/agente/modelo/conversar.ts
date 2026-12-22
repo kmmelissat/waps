@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { ConfiguracionDelAgente } from "@/config/agente";
 import { costoEnMicrodolares, costoMaximoEnMicrodolares } from "./gasto";
 import type {
@@ -9,9 +10,11 @@ import type {
   RespuestaDelModelo,
   UsoDeTokens,
 } from "./interfaz";
+import type { PresupuestoDeGasto, ReservaDeGasto } from "./presupuesto";
 
-export interface HerramientaDelModelo extends DefinicionDeHerramienta {
-  readonly ejecutar: (argumentos: unknown) => Promise<unknown>;
+export interface HerramientaDelModelo<Esquema extends z.ZodType = z.ZodType> extends DefinicionDeHerramienta {
+  readonly esquema: Esquema;
+  ejecutar(argumentos: z.output<Esquema>): Promise<unknown>;
 }
 
 export type MotivoSinRespuesta =
@@ -19,9 +22,12 @@ export type MotivoSinRespuesta =
   | "sin_modelo"
   | "sin_precio"
   | "sin_presupuesto"
+  | "fallo_del_presupuesto"
+  | "plazo_agotado"
   | "tope_de_pasos"
   | "tope_de_herramientas"
   | "respuesta_cortada"
+  | "respuesta_demasiado_larga"
   | "fallo_del_modelo"
   | "fallo_de_herramienta";
 
@@ -38,13 +44,26 @@ export type ResultadoDeConversacion = Consumo &
     | { readonly completa: false; readonly texto: null; readonly motivo: MotivoSinRespuesta }
   );
 
+export interface LimitesDeConversacion {
+  readonly plazoTotalEnMilisegundos?: number;
+  readonly maximoDeCaracteresDeRespuesta?: number;
+}
+
+export const limitesPorDefecto = {
+  plazoTotalEnMilisegundos: 120_000,
+  maximoDeCaracteresDeRespuesta: 16_000,
+};
+
 export interface Conversacion {
   readonly cliente: ClienteDeModelo | null;
   readonly agente: ConfiguracionDelAgente;
-  readonly saldo: number;
+  readonly presupuesto: PresupuestoDeGasto;
   readonly mensajes: readonly MensajeAlModelo[];
   readonly herramientas: readonly HerramientaDelModelo[];
+  readonly limites?: LimitesDeConversacion;
 }
+
+const plazoVencido = Symbol("plazo_vencido");
 
 function sumarUso(a: UsoDeTokens, b: UsoDeTokens): UsoDeTokens {
   return {
@@ -55,22 +74,62 @@ function sumarUso(a: UsoDeTokens, b: UsoDeTokens): UsoDeTokens {
   };
 }
 
-async function responderA(llamada: LlamadaAHerramienta, herramientas: readonly HerramientaDelModelo[]): Promise<unknown> {
+async function dentroDelPlazo<T>(iniciar: (senal: AbortSignal) => Promise<T>, milisegundos: number): Promise<T | typeof plazoVencido> {
+  const control = new AbortController();
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  const vencido = new Promise<typeof plazoVencido>((resolver) => {
+    temporizador = setTimeout(() => {
+      control.abort();
+      resolver(plazoVencido);
+    }, milisegundos);
+  });
+  try {
+    return await Promise.race([iniciar(control.signal), vencido]);
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+async function liquidar(reserva: ReservaDeGasto, costo: number): Promise<boolean> {
+  try {
+    await reserva.liquidar(costo);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function camposInvalidos(error: z.ZodError): string[] {
+  const campos = error.issues.flatMap((problema) => (problema.code === "unrecognized_keys" ? problema.keys : [problema.path.join(".")]));
+  return [...new Set(campos.filter((campo) => campo !== ""))];
+}
+
+async function responderA(llamada: LlamadaAHerramienta, herramientas: readonly HerramientaDelModelo[], maximoDeCaracteres: number): Promise<unknown> {
   const herramienta = herramientas.find((candidata) => candidata.nombre === llamada.nombre);
   if (herramienta === undefined) {
     return { error: "herramienta_desconocida" };
   }
-  let argumentos: unknown;
+  if (llamada.argumentos.length > maximoDeCaracteres) {
+    return { error: "argumentos_invalidos" };
+  }
+  let crudos: unknown;
   try {
-    argumentos = JSON.parse(llamada.argumentos);
+    crudos = JSON.parse(llamada.argumentos);
   } catch {
     return { error: "argumentos_invalidos" };
   }
-  return herramienta.ejecutar(argumentos);
+  const validados = herramienta.esquema.safeParse(crudos);
+  if (!validados.success) {
+    return { error: "argumentos_invalidos", campos: camposInvalidos(validados.error) };
+  }
+  return herramienta.ejecutar(validados.data);
 }
 
-/** Agente · Conversa con el modelo sin pasar los topes de pasos, herramientas y gasto */
-export async function conversar({ cliente, agente, saldo, mensajes, herramientas }: Conversacion): Promise<ResultadoDeConversacion> {
+/** Agente · Conversa con el modelo sin pasar los topes de pasos, herramientas, gasto, plazo y tamaño */
+export async function conversar({ cliente, agente, presupuesto, mensajes, herramientas, limites }: Conversacion): Promise<ResultadoDeConversacion> {
+  const plazoTotal = limites?.plazoTotalEnMilisegundos ?? limitesPorDefecto.plazoTotalEnMilisegundos;
+  const maximoDeRespuesta = limites?.maximoDeCaracteresDeRespuesta ?? limitesPorDefecto.maximoDeCaracteresDeRespuesta;
+  const limiteDeTiempo = Date.now() + plazoTotal;
   let consumo: Consumo = {
     pasos: 0,
     llamadasAHerramientas: 0,
@@ -94,32 +153,54 @@ export async function conversar({ cliente, agente, saldo, mensajes, herramientas
   const definiciones = herramientas.map(({ nombre, descripcion, parametros }) => ({ nombre, descripcion, parametros }));
 
   while (consumo.pasos < agente.maximoDeLlamadasAlModelo) {
+    if (limiteDeTiempo - Date.now() <= 0) {
+      return incompleta("plazo_agotado");
+    }
     const peticion: PeticionAlModelo = {
       mensajes: historial,
       herramientas: definiciones,
       maximoDeTokensDeSalida: agente.maximoDeTokensDeSalida,
     };
     const costoMaximo = costoMaximoEnMicrodolares(peticion, precio);
-    if (consumo.costoEnMicrodolares + costoMaximo > saldo) {
+    let reserva: ReservaDeGasto | null;
+    try {
+      reserva = await presupuesto.reservar(costoMaximo);
+    } catch {
+      return incompleta("fallo_del_presupuesto");
+    }
+    if (reserva === null) {
       return incompleta("sin_presupuesto");
     }
 
-    let respuesta: RespuestaDelModelo;
+    let respuesta: RespuestaDelModelo | typeof plazoVencido;
     try {
-      respuesta = await cliente.responder(peticion);
+      respuesta = await dentroDelPlazo((senal) => cliente.responder({ ...peticion, senal }), limiteDeTiempo - Date.now());
     } catch {
       consumo = { ...consumo, pasos: consumo.pasos + 1, costoEnMicrodolares: consumo.costoEnMicrodolares + costoMaximo };
+      await liquidar(reserva, costoMaximo);
       return incompleta("fallo_del_modelo");
     }
+    if (respuesta === plazoVencido) {
+      consumo = { ...consumo, pasos: consumo.pasos + 1, costoEnMicrodolares: consumo.costoEnMicrodolares + costoMaximo };
+      await liquidar(reserva, costoMaximo);
+      return incompleta("plazo_agotado");
+    }
+    const costoReal = costoEnMicrodolares(respuesta.uso, precio);
     consumo = {
       ...consumo,
       pasos: consumo.pasos + 1,
       uso: sumarUso(consumo.uso, respuesta.uso),
-      costoEnMicrodolares: consumo.costoEnMicrodolares + costoEnMicrodolares(respuesta.uso, precio),
+      costoEnMicrodolares: consumo.costoEnMicrodolares + costoReal,
     };
+    if (!(await liquidar(reserva, costoReal))) {
+      return incompleta("fallo_del_presupuesto");
+    }
 
     if (respuesta.cortada) {
       return incompleta("respuesta_cortada");
+    }
+    if (respuesta.texto !== null && respuesta.texto.length > maximoDeRespuesta) {
+      return incompleta("respuesta_demasiado_larga");
     }
     if (respuesta.llamadas.length === 0) {
       return { ...consumo, completa: true, texto: respuesta.texto };
@@ -133,9 +214,12 @@ export async function conversar({ cliente, agente, saldo, mensajes, herramientas
       consumo = { ...consumo, llamadasAHerramientas: consumo.llamadasAHerramientas + 1 };
       let salida: unknown;
       try {
-        salida = await responderA(llamada, herramientas);
+        salida = await dentroDelPlazo(() => responderA(llamada, herramientas, agente.maximoDeCaracteresPorHerramienta), limiteDeTiempo - Date.now());
       } catch {
         return incompleta("fallo_de_herramienta");
+      }
+      if (salida === plazoVencido) {
+        return incompleta("plazo_agotado");
       }
       const contenido = JSON.stringify(salida ?? null).slice(0, agente.maximoDeCaracteresPorHerramienta);
       historial.push({ rol: "herramienta", llamadaId: llamada.id, contenido });

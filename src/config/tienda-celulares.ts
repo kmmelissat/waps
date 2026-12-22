@@ -21,6 +21,15 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
   },
   escaparate: {
     anuncio: "Especial Navidad hasta el 31/12 · Hasta 24 cuotas con tarjeta · Garantía de 5 meses en Like New",
+    colecciones: [
+      { codigo: "navidad", titulo: "Especial Navidad", pie: "Termina el 31/12", lugar: "especial", criterio: { tipo: "categoria", codigo: "accesorios" } },
+      { codigo: "regalos", titulo: "Regalos por menos de $200", lugar: "especial", criterio: { tipo: "precioHasta", centavos: 20_000 } },
+      { codigo: "like-new", titulo: "Like New con garantía", lugar: "especial", criterio: { tipo: "condicion", condicion: "usado" } },
+      { codigo: "audio", titulo: "Audio y sonido", pie: "Ver audio", lugar: "especial", criterio: { tipo: "categoria", codigo: "audio" } },
+      { codigo: "recien-llegados", titulo: "Recién llegados", lugar: "estante", criterio: { tipo: "recientes" } },
+      { codigo: "iphone-nuevos", titulo: "Los iPhone más nuevos", lugar: "estante", criterio: { tipo: "modelos", texto: "iphone" } },
+      { codigo: "brand-new", titulo: "Brand new, sellados", lugar: "estante", criterio: { tipo: "condicion", condicion: "nuevo" } },
+    ],
     promociones: [
       { etiqueta: "Temporada", titulo: "Especial Navidad", texto: "Aprovecha antes del 31 de diciembre.", vigenciaHasta: "2026-12-31" },
       { etiqueta: "Cuotas", titulo: "Hasta 24 cuotas", texto: "Con tarjeta de crédito. Y sin tarjeta, con CrediWaps." },
@@ -51,6 +60,20 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
     ],
     aviso: "Productos DJI y JBL bajo pedido.",
     busquedasSugeridas: ["iPhone 17", "Galaxy S25", "MacBook", "iPad", "Like New"],
+    credito: { desdeCentavos: 20_000, cuotas: 24 },
+    marcas: { Apple: ["iphone", "ipad", "airpods", "airtag", "magsafe", "macbook"], Samsung: ["galaxy"], JBL: ["jbl"] },
+    ofertas: [
+      { sku: "IP-15-128", precioCentavos: 64_900 },
+      { sku: "IP-16-128", precioCentavos: 74_900 },
+      { sku: "SG-A36-256", precioCentavos: 34_900 },
+      { sku: "MB-AIR13", precioCentavos: 92_900 },
+      { sku: "IPD-10", precioCentavos: 31_900 },
+      { sku: "AW-SE", precioCentavos: 21_900 },
+      { sku: "CO-PS5", precioCentavos: 44_900 },
+      { sku: "AC-AIRP-2", precioCentavos: 21_900 },
+      { sku: "AC-AIR-4", precioCentavos: 10_900 },
+      { sku: "DJI-OSMO7", precioCentavos: 11_900 },
+    ],
   },
   pagos: { simulados: true },
   sucursales: [

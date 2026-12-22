@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "../../ui/button";
 import { guardarUltimoPedido, leerUltimoPedido, useTextoDelUltimoPedido } from "./ultimo-pedido";
 
 const estiloDeCampo =
-  "h-11 w-full rounded-xl border border-border bg-background px-4 text-base font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+  "h-12 w-full rounded-xl border border-transparent bg-(--tienda-lienzo) px-4 text-base font-normal outline-none transition-[background-color,box-shadow] duration-200 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-(--tienda-marca) aria-invalid:border-destructive";
 
 function direccionDelPedido(codigo: string, token: string): string {
   return `/tienda/pedido/${encodeURIComponent(codigo)}?t=${encodeURIComponent(token)}`;
@@ -66,7 +66,7 @@ export function BuscarPedido() {
         </Button>
       </form>
       {ultimo === null ? null : (
-        <aside aria-label="Tu último pedido" className="content-start rounded-xl border border-border p-5">
+        <aside aria-label="Tu último pedido" className="content-start rounded-[24px] bg-(--tienda-lienzo) p-5">
           <h2 className="text-lg font-semibold">Tu último pedido en este dispositivo</h2>
           <p className="mt-1 text-sm text-muted-foreground">Pedido {ultimo.codigo}</p>
           <Link href={direccionDelPedido(ultimo.codigo, ultimo.token)} className={`${buttonVariants({ size: "lg" })} mt-4 w-full lg:w-fit`}>

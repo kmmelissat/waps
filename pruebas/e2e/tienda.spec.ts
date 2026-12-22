@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { objetivosTactilesPequenos, sinScrollHorizontal } from "./ayudas-de-pantalla";
 
 const anchos = [375, 1280] as const;
-const secciones = ["Inicio", "Categorías", "Carrito", "Mi pedido"] as const;
+const secciones = ["Inicio", "Productos", "Carrito", "Mi pedido"] as const;
 
 for (const ancho of anchos) {
   test.describe(`la tienda a ${ancho} px`, () => {
@@ -36,7 +36,7 @@ for (const ancho of anchos) {
       await expect(activa.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
       await page.screenshot({ path: `evidencia/tienda-${ancho}-inicio.png`, fullPage: true });
 
-      for (const [nombre, ruta] of [["Categorías", "/tienda/categorias"], ["Carrito", "/tienda/carrito"], ["Mi pedido", "/tienda/pedido"]] as const) {
+      for (const [nombre, ruta] of [["Productos", "/tienda/productos"], ["Carrito", "/tienda/carrito"], ["Mi pedido", "/tienda/pedido"]] as const) {
         await activa.getByRole("link", { name: nombre }).click();
         await expect(page).toHaveURL(new RegExp(`${ruta}$`));
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -46,23 +46,22 @@ for (const ancho of anchos) {
       }
     });
 
-    test("el inicio muestra la portada de la configuración, las categorías y cuatro productos de hoy", async ({ page }) => {
+    test("el inicio muestra la portada de la configuración, las categorías y filas de productos con precio", async ({ page }) => {
       await page.goto("/tienda");
       await expect(page.getByRole("heading", { level: 1, name: "Tu próximo celular, sin vueltas." })).toBeVisible();
       const categorias = page.getByRole("list", { name: "Categorías" });
       await expect(categorias.getByRole("link", { name: /Celulares/ })).toBeVisible();
       expect(await categorias.getByRole("link").count()).toBeGreaterThanOrEqual(6);
-      const destacados = page.getByRole("list", { name: "Disponible hoy" }).getByRole("listitem");
-      await expect(destacados).toHaveCount(4);
-      for (const tarjeta of await destacados.all()) {
+      const fila = page.getByRole("region", { name: "Celulares" }).getByRole("listitem");
+      await expect(fila).toHaveCount(4);
+      for (const tarjeta of await fila.all()) {
         await expect(tarjeta).toContainText(/\$\d/);
-        await expect(tarjeta).toContainText("Disponible hoy");
       }
       await sinScrollHorizontal(page);
       if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
       await page.screenshot({ path: `evidencia/tienda-${ancho}-inicio-catalogo.png`, fullPage: true });
-      await page.getByRole("link", { name: "Ver categorías" }).click();
-      await expect(page).toHaveURL(/\/tienda\/categorias$/);
+      await page.getByRole("link", { name: "Ver todos los productos" }).click();
+      await expect(page).toHaveURL(/\/tienda\/productos$/);
     });
 
     test("una categoría solo muestra lo suyo, filtra de verdad por sucursal y carga de 12 en 12", async ({ page }) => {
@@ -174,7 +173,7 @@ for (const ancho of anchos) {
       await page.goBack();
       await page.getByRole("button", { name: /^Quitar/ }).click();
       await expect(page.getByText("Tu carrito está vacío")).toBeVisible();
-      await expect(page.getByRole("link", { name: "Ver categorías" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Ver productos" })).toBeVisible();
       await expect(navegacion.getByRole("link", { name: /Carrito/ })).not.toContainText("1");
     });
 

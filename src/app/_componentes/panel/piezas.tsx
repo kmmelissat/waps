@@ -55,7 +55,7 @@ export function InsigniaDeEstado({ estado, etiqueta }: { readonly estado: string
   );
 }
 
-const iconos: Readonly<Record<string, LucideIcon>> = {
+export const iconos: Readonly<Record<string, LucideIcon>> = {
   celular: Smartphone,
   laptop: Laptop,
   tableta: Tablet,

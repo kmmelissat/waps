@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Ejecutor } from "../cliente";
+import type { CriterioDeColeccion } from "@/config/escaparate";
 import type { ProductoDelCarrito } from "@/dominio/carrito";
 import { vencerPedidosSegunPlazoDelComercio } from "../pedidos/vencer-sin-pagar";
 
@@ -166,8 +167,8 @@ export async function leerProductosDelCarrito(
     return { productos: new Map(), sucursales };
   }
   const lista = sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
-  const filas = await ejecutor.execute<{ id: string; nombre: string; categoria: string; precio: number; por_unidad: boolean }>(sql`
-    select p.id, p.nombre, c.nombre as categoria, p.precio_centavos as precio, (c.rastreo = 'por_unidad') as por_unidad
+  const filas = await ejecutor.execute<{ id: string; sku: string; nombre: string; categoria: string; precio: number; por_unidad: boolean }>(sql`
+    select p.id, p.sku, p.nombre, c.nombre as categoria, p.precio_centavos as precio, (c.rastreo = 'por_unidad') as por_unidad
     from producto p
     join categoria c on c.id = p.categoria_id
     where p.activo and p.id in (${lista})
@@ -185,7 +186,7 @@ export async function leerProductosDelCarrito(
         porSucursal[existencia.sucursal_id] = existencia.disponible;
       }
     }
-    productos.set(fila.id, { id: fila.id, nombre: fila.nombre, categoria: fila.categoria, precioCentavos: fila.precio, porUnidad: fila.por_unidad, disponiblePorSucursal: porSucursal });
+    productos.set(fila.id, { id: fila.id, sku: fila.sku, nombre: fila.nombre, categoria: fila.categoria, precioCentavos: fila.precio, porUnidad: fila.por_unidad, disponiblePorSucursal: porSucursal });
   }
   return { productos, sucursales };
 }
@@ -233,6 +234,61 @@ export async function obtenerFichaDeProducto(ejecutor: Ejecutor, id: string, aho
   };
 }
 
+export interface ColeccionDeCatalogo {
+  readonly productos: readonly ProductoDeCatalogo[];
+  readonly total: number;
+  readonly desdeCentavos: number | null;
+}
+
+/** Tienda · Ver los productos activos que cumplen el criterio de una colección de la portada */
+export async function listarColeccion(ejecutor: Ejecutor, criterio: CriterioDeColeccion, limite: number, ahora: Date): Promise<ColeccionDeCatalogo> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const condicion = (() => {
+    switch (criterio.tipo) {
+      case "recientes":
+        return sql`true`;
+      case "categoria":
+        return sql`c.codigo = ${criterio.codigo}`;
+      case "precioHasta":
+        return sql`p.precio_centavos <= ${criterio.centavos}`;
+      case "modelos":
+        return sql`p.nombre ilike ${`${criterio.texto.replace(/[\\%_]/g, "\\$&")}%`}`;
+      case "condicion":
+        return sql`exists (select 1 from unidad u where u.producto_id = p.id and u.estado = 'disponible' and u.condicion = ${criterio.condicion})`;
+    }
+  })();
+  const orden = (() => {
+    switch (criterio.tipo) {
+      case "recientes":
+        return sql`p.creado_en desc, p.nombre, p.id`;
+      case "precioHasta":
+        return sql`p.precio_centavos, p.nombre, p.id`;
+      case "modelos":
+        return sql`coalesce((substring(p.nombre from '[0-9]+'))::int, 0) desc, p.nombre, p.id`;
+      case "categoria":
+      case "condicion":
+        return sql`p.nombre, p.id`;
+    }
+  })();
+  const filas = await ejecutor.execute<FilaDeProducto & { total_filtrado: number; desde: number }>(sql`
+    select p.id, p.sku, p.nombre, c.codigo as categoria, p.precio_centavos as precio,
+           coalesce(pp.total, 0)::int as total, 0 as en_sucursal,
+           (count(*) over ())::int as total_filtrado, (min(p.precio_centavos) over ())::int as desde
+    from producto p
+    join categoria c on c.id = p.categoria_id
+    left join (${porProducto(undefined)}) pp on pp.producto_id = p.id
+    where p.activo and ${condicion}
+    order by ${orden}
+    limit ${limite}
+  `);
+  const lista = [...filas];
+  return {
+    productos: lista.map((fila) => aProducto(fila, false)),
+    total: lista[0]?.total_filtrado ?? 0,
+    desdeCentavos: lista[0]?.desde ?? null,
+  };
+}
+
 /** Tienda · Ver los productos con existencias hoy, los más caros primero */
 export async function listarDisponiblesHoy(ejecutor: Ejecutor, limite: number, ahora: Date): Promise<ProductoDeCatalogo[]> {
   await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
@@ -246,4 +302,34 @@ export async function listarDisponiblesHoy(ejecutor: Ejecutor, limite: number, a
     limit ${limite}
   `);
   return [...filas].map((fila) => aProducto(fila, false));
+}
+
+export interface ProductoDeMercadoLeido extends ProductoDeCatalogo {
+  readonly categoriaNombre: string;
+  readonly condiciones: readonly ("nuevo" | "usado")[];
+  readonly atributos: Readonly<Record<string, unknown>>;
+}
+
+/** Tienda · Ver todos los productos activos con su categoría, existencias y condiciones disponibles */
+export async function listarMercado(ejecutor: Ejecutor, limite: number, ahora: Date): Promise<ProductoDeMercadoLeido[]> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const filas = await ejecutor.execute<FilaDeProducto & { categoria_nombre: string; condiciones: string[]; atributos: Record<string, unknown> }>(sql`
+    select p.id, p.sku, p.nombre, p.atributos, c.codigo as categoria, c.nombre as categoria_nombre, p.precio_centavos as precio,
+           coalesce(pp.total, 0)::int as total, 0 as en_sucursal,
+           case when c.rastreo = 'por_cantidad' then array['nuevo']::text[]
+                else coalesce((select array_agg(distinct u.condicion) from unidad u where u.producto_id = p.id and u.estado = 'disponible'), array[]::text[])
+           end as condiciones
+    from producto p
+    join categoria c on c.id = p.categoria_id
+    left join (${porProducto(undefined)}) pp on pp.producto_id = p.id
+    where p.activo
+    order by p.nombre, p.id
+    limit ${limite}
+  `);
+  return [...filas].map((fila) => ({
+    ...aProducto(fila, false),
+    categoriaNombre: fila.categoria_nombre,
+    atributos: fila.atributos,
+    condiciones: fila.condiciones.filter((condicion): condicion is "nuevo" | "usado" => condicion === "nuevo" || condicion === "usado"),
+  }));
 }

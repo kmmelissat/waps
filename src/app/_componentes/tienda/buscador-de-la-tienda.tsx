@@ -3,12 +3,12 @@ import Link from "next/link";
 
 export function BuscadorDeLaTienda({
   valor = "",
-  grande = false,
+  compacto = false,
   enfocar = false,
   etiqueta = "Buscar productos",
 }: {
   readonly valor?: string;
-  readonly grande?: boolean;
+  readonly compacto?: boolean;
   readonly enfocar?: boolean;
   readonly etiqueta?: string;
 }) {
@@ -16,7 +16,7 @@ export function BuscadorDeLaTienda({
     <form role="search" action="/tienda/buscar" method="get" className="w-full">
       <label className="relative flex w-full items-center">
         <span className="sr-only">{etiqueta}</span>
-        <Search aria-hidden="true" className={`pointer-events-none absolute left-4 text-muted-foreground ${grande ? "size-5" : "size-4"}`} />
+        <Search aria-hidden="true" className={`pointer-events-none absolute text-muted-foreground size-4 ${compacto ? "left-3" : "left-4"}`} />
         <input
           type="search"
           name="q"
@@ -25,7 +25,7 @@ export function BuscadorDeLaTienda({
           autoFocus={enfocar}
           enterKeyHint="search"
           placeholder="Buscar productos"
-          className={`w-full rounded-full bg-muted pr-4 pl-11 text-[17px] outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 ${grande ? "h-12" : "h-11"}`}
+          className={`w-full rounded-full bg-(--tienda-lienzo) outline-none transition-[background-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:bg-(--tienda-marca-suave)/60 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-(--tienda-marca) ${compacto ? "h-10 pr-3 pl-10 text-[15px]" : "h-12 pr-4 pl-11 text-base"}`}
         />
       </label>
     </form>
@@ -35,14 +35,14 @@ export function BuscadorDeLaTienda({
 export function BusquedasSugeridas({ sugeridas }: { readonly sugeridas: readonly string[] }) {
   if (sugeridas.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="text-sm text-muted-foreground">Lo más buscado</span>
-      <ul aria-label="Lo más buscado" className="flex flex-wrap justify-center gap-2">
+      <ul aria-label="Lo más buscado" className="flex flex-wrap gap-2">
         {sugeridas.map((texto) => (
           <li key={texto}>
             <Link
               href={`/tienda/buscar?q=${encodeURIComponent(texto)}`}
-              className="inline-flex min-h-11 items-center rounded-full bg-muted px-4 text-sm transition-colors duration-200 hover:bg-relleno"
+              className="inline-flex min-h-11 items-center rounded-full bg-(--tienda-lienzo) px-4 text-sm font-medium transition-colors duration-200 outline-none hover:bg-(--tienda-marca-suave) focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {texto}
             </Link>

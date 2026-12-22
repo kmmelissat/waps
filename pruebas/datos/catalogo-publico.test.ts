@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SesionUsuario } from "@/servidor/auth";
 import { pedido, producto } from "@/datos/esquema";
+import { listarColeccion } from "@/datos/inventario/catalogo";
 import { registrarEntradaDeUnidad } from "@/datos/inventario/por-unidad";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { cantidadPositiva, centavosNoNegativos } from "@/dominio/dinero";
@@ -220,5 +221,59 @@ describe("vitrinas de la portada", () => {
     await db.update(producto).set({ activo: false }).where(eq(producto.id, e.equipoId));
     const resultado = await vitrinasDeLaTienda({});
     expect(resultado.ok && resultado.datos.map((v) => v.categoria.codigo)).toEqual(["accesorios"]);
+  });
+});
+
+describe("colecciones de la portada", () => {
+  async function crear(nombre: string, sku: string, precioCentavos: number, categoriaId = e.categoriaAccesoriosId) {
+    const [fila] = await db.insert(producto).values({ categoriaId, sku, nombre, precioCentavos }).returning({ id: producto.id });
+    if (fila === undefined) throw new Error("no se creó el producto");
+    return fila.id;
+  }
+
+  it("precioHasta trae solo lo que cuesta hasta ese precio, de menor a mayor, y el precio más bajo", async () => {
+    await crear("Cable", "COL-1", 1500);
+    await crear("Cargador", "COL-2", 4000);
+    await crear("Audífonos", "COL-3", 25_000);
+    const resultado = await listarColeccion(db, { tipo: "precioHasta", centavos: 20_000 }, 10, new Date());
+    const nombres = resultado.productos.map((p) => p.nombre);
+    expect(nombres).toEqual(expect.arrayContaining(["Cable", "Cargador"]));
+    expect(nombres).not.toContain("Audífonos");
+    const precios = resultado.productos.map((p) => p.precioCentavos);
+    expect(precios).toEqual([...precios].sort((a, b) => a - b));
+    expect(precios.every((precio) => precio <= 20_000)).toBe(true);
+    expect(resultado.desdeCentavos).toBe(precios[0]);
+  });
+
+  it("modelos pone primero el número más alto del nombre", async () => {
+    await crear("iPhone 16 128 GB", "COL-I16", 80_000, e.categoriaEquiposId);
+    await crear("iPhone 17 128 GB", "COL-I17", 90_000, e.categoriaEquiposId);
+    await crear("Funda iPhone", "COL-F", 1000);
+    const resultado = await listarColeccion(db, { tipo: "modelos", texto: "iphone" }, 10, new Date());
+    expect(resultado.productos.map((p) => p.nombre)).toEqual(["iPhone 17 128 GB", "iPhone 16 128 GB"]);
+  });
+
+  it("condicion trae solo los productos con una unidad disponible en esa condición", async () => {
+    const conUsado = await crear("Equipo usado", "COL-U", 50_000, e.categoriaEquiposId);
+    const soloNuevo = await crear("Equipo nuevo", "COL-N", 60_000, e.categoriaEquiposId);
+    await registrarEntradaDeUnidad(db, { productoId: conUsado, sucursalId: e.centroId, identificador: identificadorUnico(), condicion: "usado", costoCentavos: centavosNoNegativos(100) });
+    await registrarEntradaDeUnidad(db, { productoId: soloNuevo, sucursalId: e.centroId, identificador: identificadorUnico(), condicion: "nuevo", costoCentavos: centavosNoNegativos(100) });
+    const usados = await listarColeccion(db, { tipo: "condicion", condicion: "usado" }, 10, new Date());
+    expect(usados.productos.map((p) => p.nombre)).toEqual(["Equipo usado"]);
+    const nuevos = await listarColeccion(db, { tipo: "condicion", condicion: "nuevo" }, 10, new Date());
+    expect(nuevos.productos.map((p) => p.nombre)).toContain("Equipo nuevo");
+    expect(nuevos.productos.map((p) => p.nombre)).not.toContain("Equipo usado");
+  });
+
+  it("categoria y recientes dejan fuera lo inactivo y respetan el límite", async () => {
+    const oculto = await crear("Oculto", "COL-O", 100);
+    await db.update(producto).set({ activo: false }).where(eq(producto.id, oculto));
+    await crear("Visible 1", "COL-V1", 100);
+    await crear("Visible 2", "COL-V2", 100);
+    const categoria = await listarColeccion(db, { tipo: "categoria", codigo: "accesorios" }, 10, new Date());
+    expect(categoria.productos.map((p) => p.nombre)).not.toContain("Oculto");
+    const recientes = await listarColeccion(db, { tipo: "recientes" }, 2, new Date());
+    expect(recientes.productos).toHaveLength(2);
+    expect(recientes.productos.map((p) => p.nombre)).not.toContain("Oculto");
   });
 });

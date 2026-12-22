@@ -10,8 +10,8 @@ export default async function CategoriasDeLaTienda() {
   const categorias = await categoriasDeLaTienda({});
   return (
     <section>
-      <h1 className="text-[40px] leading-[1.08] font-bold tracking-[-0.03em] lg:text-[64px]">Categorías.</h1>
-      <p className="mt-2 text-[19px] leading-[1.35] text-muted-foreground lg:text-2xl">Elige una para ver lo que hay.</p>
+      <h1 className="text-[32px] leading-[1.1] font-bold tracking-[-0.03em] lg:text-[44px]">Categorías</h1>
+      <p className="mt-2 text-[16px] leading-[1.35] text-muted-foreground lg:text-[18px]">Elige una para ver lo que hay.</p>
       {!categorias.ok ? (
         <div className="mt-10 rounded-xl border border-border p-8 text-center">
           <p className="font-semibold">No pudimos cargar las categorías</p>
@@ -25,7 +25,7 @@ export default async function CategoriasDeLaTienda() {
             <li key={categoria.codigo}>
               <Link
                 href={`/tienda/categoria/${categoria.codigo}`}
-                className="flex min-h-24 items-center gap-4 rounded-[22px] bg-muted px-5 py-4 transition-[background-color,transform] duration-200 hover:bg-relleno active:scale-[0.985]"
+                className="flex min-h-24 items-center gap-4 rounded-[22px] bg-(--tienda-lienzo) px-5 py-4 transition-[background-color,transform] duration-200 hover:bg-(--tienda-marca-suave) active:scale-[0.985]"
               >
                 <span className="flex size-14 shrink-0 items-center justify-center">
                   <ProductoDibujado icono={categoria.icono} />

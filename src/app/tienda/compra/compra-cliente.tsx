@@ -16,7 +16,7 @@ type Revision = Extract<Awaited<ReturnType<typeof validarCarritoDeLaTienda>>, { 
 const titulosDeLosPasos = ["Tus datos", "Dónde y cuándo", "Revisa y reserva"] as const;
 const claveGuardada = "clave-de-compra";
 const estiloDeCampo =
-  "h-11 w-full rounded-xl border border-border bg-background px-4 text-base font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+  "h-12 w-full rounded-xl border border-transparent bg-(--tienda-lienzo) px-4 text-base font-normal outline-none transition-[background-color,box-shadow] duration-200 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-(--tienda-marca) aria-invalid:border-destructive aria-invalid:ring-destructive/30";
 
 function claveParaEstaCompra(firma: string): string {
   const guardada = claveGuardadaParaLaFirma(window.sessionStorage.getItem(claveGuardada), firma);
@@ -99,17 +99,17 @@ export function CompraCliente() {
   }
   if (lineas.length === 0 && !enCurso) {
     return (
-      <div className="mt-10 rounded-xl border border-border p-10 text-center">
+      <div className="mt-10 rounded-[28px] bg-(--tienda-lienzo) p-10 text-center">
         <p className="font-semibold">Tu carrito está vacío</p>
-        <Link href="/tienda/categorias" className={`${buttonVariants({ size: "lg" })} mt-4`}>
-          Ver categorías
+        <Link href="/tienda/productos" className={`${buttonVariants({ size: "lg" })} mt-4`}>
+          Ver productos
         </Link>
       </div>
     );
   }
   if (fallo) {
     return (
-      <div className="mt-10 rounded-xl border border-border p-8 text-center">
+      <div className="mt-10 rounded-[28px] bg-(--tienda-lienzo) p-8 text-center">
         <p className="font-semibold">No pudimos revisar tu carrito</p>
         <Link href="/tienda/carrito" className={`${buttonVariants({ size: "lg" })} mt-4`}>
           Volver al carrito
@@ -122,7 +122,7 @@ export function CompraCliente() {
   }
   if (!revision.puedeContinuar || sucursalDeLaCompra === undefined) {
     return (
-      <div className="mt-10 rounded-xl border border-border p-8 text-center">
+      <div className="mt-10 rounded-[28px] bg-(--tienda-lienzo) p-8 text-center">
         <p className="font-semibold">{textosDeRechazoDeLaTienda["carrito_invalido"]}</p>
         <Link href="/tienda/carrito" className={`${buttonVariants({ size: "lg" })} mt-4`}>
           Volver al carrito
@@ -172,7 +172,7 @@ export function CompraCliente() {
   return (
     <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_340px] lg:items-start lg:gap-16">
       <div>
-        <div role="progressbar" aria-label="Progreso de la compra" aria-valuemin={1} aria-valuemax={3} aria-valuenow={paso} className="h-1.5 w-full rounded-full bg-muted">
+        <div role="progressbar" aria-label="Progreso de la compra" aria-valuemin={1} aria-valuemax={3} aria-valuenow={paso} className="h-1.5 w-full rounded-full bg-(--tienda-lienzo)">
           <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${(paso / 3) * 100}%` }} />
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -216,7 +216,7 @@ export function CompraCliente() {
         {paso === 2 ? (
           <div className="mt-6 grid gap-6">
             {conEntrega ? (
-              <p className="rounded-xl border border-border px-4 py-4 text-sm">
+              <p className="rounded-2xl bg-(--tienda-lienzo) px-4 py-4 text-sm">
                 {textosDeModalidad.entrega} desde <b className="font-semibold">{sucursalDeLaCompra.nombre}</b>.
               </p>
             ) : (
@@ -225,7 +225,7 @@ export function CompraCliente() {
                 {sucursales.map((sucursal) => (
                   <label
                     key={sucursal.id}
-                    className="relative flex min-h-14 items-center gap-3 rounded-xl border border-border px-4 py-2 has-checked:border-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                    className="relative flex min-h-14 items-center gap-3 rounded-2xl bg-(--tienda-lienzo) px-4 py-2 ring-2 ring-transparent transition-shadow duration-200 has-checked:bg-white has-checked:ring-(--tienda-marca-texto) has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
                   >
                     <input
                       type="radio"
@@ -235,7 +235,7 @@ export function CompraCliente() {
                       onChange={() => { setSucursalElegida(sucursal.id); }}
                       className="peer absolute inset-0 size-full cursor-pointer opacity-0"
                     />
-                    <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full border border-foreground/40 peer-checked:border-foreground peer-checked:after:size-2.5 peer-checked:after:rounded-full peer-checked:after:bg-foreground" />
+                    <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full border border-foreground/30 peer-checked:border-(--tienda-marca-texto) peer-checked:after:size-2.5 peer-checked:after:rounded-full peer-checked:after:bg-(--tienda-marca-texto)" />
                     <span className="text-sm font-semibold">{sucursal.nombre}</span>
                   </label>
                 ))}
@@ -291,7 +291,7 @@ export function CompraCliente() {
         ) : null}
       </div>
 
-      <aside aria-label="Resumen de tu pedido" className="rounded-xl border border-border p-5 lg:sticky lg:top-24">
+      <aside aria-label="Resumen de tu pedido" className="rounded-[28px] bg-(--tienda-lienzo) p-6 lg:sticky lg:top-24">
         <h2 className="text-lg font-semibold">Tu pedido</h2>
         <ul className="mt-4 grid gap-3 text-sm">
           {revision.lineas.map((linea) => (

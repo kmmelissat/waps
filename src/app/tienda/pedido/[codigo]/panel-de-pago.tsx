@@ -25,13 +25,13 @@ export function PanelDePagoDePrueba({ codigo, token }: { readonly codigo: string
   }
 
   return (
-    <section aria-label="Pago de prueba" className="grid gap-4 rounded-xl border border-border p-5">
+    <section aria-label="Pago de prueba" className="grid gap-4 rounded-[24px] bg-(--tienda-lienzo) p-5">
       <p className={`rounded-xl px-4 py-3 text-sm font-medium ${paleta.aviso}`}>Demo: no se cobra nada. Este botón solo marca tu pedido como pagado.</p>
       <Button size="lg" disabled={enCurso} onClick={() => { ejecutar(pagarPedidoDeLaTienda); }}>
         {enCurso && !confirmandoCancelar ? "Confirmando…" : "Confirmar pago de prueba"}
       </Button>
       {confirmandoCancelar ? (
-        <div className="grid gap-3 rounded-xl bg-muted/60 p-4">
+        <div className="grid gap-3 rounded-2xl bg-white p-4">
           <p className="text-sm font-medium">¿Cancelar tu pedido? Liberamos lo que reservaste.</p>
           <div className="flex flex-col gap-3 md:flex-row">
             <Button variant="destructive" size="lg" disabled={enCurso} onClick={() => { ejecutar(cancelarPedidoDeLaTienda); }}>

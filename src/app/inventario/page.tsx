@@ -21,6 +21,9 @@ export default async function PaginaDeInventario() {
       <TituloDePagina titulo="Inventario" texto="Disponible por producto y sucursal. R = reservadas.">
         {esDueno ? (
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Link href="/inventario/productos" className={buttonVariants({ className: "w-full sm:w-auto" })}>
+              Productos
+            </Link>
             <Link href="/compras" className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
               Órdenes de compra
             </Link>

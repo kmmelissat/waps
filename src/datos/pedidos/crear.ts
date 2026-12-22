@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { randomBytes, randomInt } from "node:crypto";
 import { estadosDeEntrega, estadosDePedido } from "@/config/estados";
+import { precioCobrado } from "@/dominio/carrito";
 import { cantidadPositiva } from "@/dominio/dinero";
 import { limpiarReferencia } from "@/dominio/entregas";
 import { codigoDePedido } from "@/dominio/pedidos";
@@ -31,6 +32,7 @@ export interface DatosDePedido {
   readonly claveDeCreacion?: string;
   readonly tokenDeSeguimiento?: string;
   readonly entrega?: EntregaDePedido;
+  readonly preciosDeOferta?: ReadonlyMap<string, number>;
 }
 
 interface LineaResuelta {
@@ -52,7 +54,7 @@ function rechazar(motivo: MotivoDeRechazo): never {
   throw new PedidoRechazado(rechazo(motivo));
 }
 
-async function resolverLinea(tx: Transaccion, linea: LineaSolicitada, sucursalId: string): Promise<LineaResuelta> {
+async function resolverLinea(tx: Transaccion, linea: LineaSolicitada, sucursalId: string, ofertas: ReadonlyMap<string, number> | undefined): Promise<LineaResuelta> {
   if (linea.tipo === "cantidad") {
     const [fila] = await tx
       .select({
@@ -75,7 +77,7 @@ async function resolverLinea(tx: Transaccion, linea: LineaSolicitada, sucursalId
       productoId: linea.productoId,
       unidadId: null,
       cantidad: linea.cantidad,
-      precioCentavos: fila.precio,
+      precioCentavos: precioCobrado(fila.precio, ofertas?.get(linea.productoId)),
       costoCentavos: fila.costo,
     };
   }
@@ -101,7 +103,7 @@ async function resolverLinea(tx: Transaccion, linea: LineaSolicitada, sucursalId
     productoId: fila.productoId,
     unidadId: linea.unidadId,
     cantidad: cantidadPositiva(1),
-    precioCentavos: fila.precio,
+    precioCentavos: precioCobrado(fila.precio, ofertas?.get(fila.productoId)),
     costoCentavos: fila.costo,
   };
 }
@@ -143,7 +145,7 @@ export async function crearPedido(
     return await ejecutor.transaction(async (tx) => {
       const resueltas: LineaResuelta[] = [];
       for (const linea of datos.lineas) {
-        resueltas.push(await resolverLinea(tx, linea, datos.sucursalId));
+        resueltas.push(await resolverLinea(tx, linea, datos.sucursalId, datos.preciosDeOferta));
       }
       resueltas.sort((a, b) => a.clave.localeCompare(b.clave));
       const creado = await insertarPedido(tx, datos);

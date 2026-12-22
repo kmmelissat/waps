@@ -12,9 +12,9 @@ export default async function BusquedaDeLaTienda({ searchParams }: { readonly se
   const resultado = texto === "" ? null : await buscarEnLaTienda({ texto });
   return (
     <section>
-      <h1 className="text-[40px] leading-[1.08] font-bold tracking-[-0.03em] lg:text-[64px]">Buscar.</h1>
+      <h1 className="text-[32px] leading-[1.1] font-bold tracking-[-0.03em] lg:text-[44px]">Buscar</h1>
       <div className="mt-5 max-w-xl">
-        <BuscadorDeLaTienda valor={texto} grande enfocar={texto === ""} />
+        <BuscadorDeLaTienda valor={texto} enfocar={texto === ""} />
       </div>
       {resultado === null ? (
         <p className="mt-8 text-[19px] text-muted-foreground">Escribe un producto, un modelo o una categoría.</p>
@@ -29,16 +29,16 @@ export default async function BusquedaDeLaTienda({ searchParams }: { readonly se
         <div className="mt-10">
           <p className="text-[21px] font-semibold tracking-[-0.02em]">No encontramos «{texto}»</p>
           <p className="mt-1 text-[17px] text-muted-foreground">Prueba con otra palabra o mira las categorías.</p>
-          <Link href="/tienda/categorias" className={`${buttonVariants({ size: "lg", variant: "secondary" })} mt-5`}>
-            Ver categorías
+          <Link href="/tienda/productos" className={`${buttonVariants({ size: "lg", variant: "secondary" })} mt-5`}>
+            Ver todos los productos
           </Link>
         </div>
       ) : (
         <>
-          <p role="status" className="mt-8 text-[19px] text-muted-foreground">
+          <p role="status" className="mt-6 text-[16px] text-muted-foreground">
             {resultado.datos.productos.length === 1 ? "1 resultado" : `${resultado.datos.productos.length} resultados`} para «{texto}»
           </p>
-          <ul aria-label="Resultados" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <ul aria-label="Resultados" className="mt-6 grid grid-cols-2 gap-x-3.5 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10">
             {resultado.datos.productos.map((producto) => (
               <li key={producto.id}>
                 <TarjetaDeProducto producto={producto} />

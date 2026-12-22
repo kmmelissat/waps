@@ -42,8 +42,8 @@ export default async function CategoriaDeLaTienda({
       </Link>
       {parte.ok ? (
         <>
-          <h1 className="mt-2 text-[40px] leading-[1.08] font-bold tracking-[-0.03em] lg:text-[64px]">{parte.datos.categoria.nombre}</h1>
-          <p className="mt-2 text-[19px] leading-[1.35] text-muted-foreground lg:text-2xl">{parte.datos.total === 1 ? "1 producto" : `${parte.datos.total} productos`}</p>
+          <h1 className="mt-2 text-[32px] leading-[1.1] font-bold tracking-[-0.03em] lg:text-[44px]">{parte.datos.categoria.nombre}</h1>
+          <p className="mt-2 text-[16px] leading-[1.35] text-muted-foreground lg:text-[18px]">{parte.datos.total === 1 ? "1 producto" : `${parte.datos.total} productos`}</p>
         </>
       ) : (
         <h1 className="mt-2 text-4xl font-semibold tracking-tight">Categoría</h1>
@@ -54,7 +54,7 @@ export default async function CategoriaDeLaTienda({
           <select
             name="sucursal"
             defaultValue={sucursalElegida ?? ""}
-            className="h-11 w-full rounded-xl border border-border bg-background px-4 text-base font-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-11 w-full rounded-xl border border-transparent bg-(--tienda-lienzo) px-4 text-base font-normal outline-none focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-(--tienda-marca)"
           >
             <option value="">Todas las sucursales</option>
             {lista.map((s) => (

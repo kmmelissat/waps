@@ -59,7 +59,7 @@ export default async function PedidoDeLaTienda({
       <p className="text-sm font-semibold text-muted-foreground">Mi pedido</p>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight lg:text-4xl">Pedido {pedido.codigo}</h1>
       <p className="mt-3 flex flex-wrap items-center gap-3">
-        <span className="inline-flex rounded-full bg-muted px-3 py-1 text-sm font-semibold">{pedido.etiqueta}</span>
+        <span className="inline-flex rounded-full bg-(--tienda-marca-suave) px-3 py-1 text-sm font-semibold text-(--tienda-marca-hondo)">{pedido.etiqueta}</span>
         {pedido.plazo === null ? null : <span className="text-sm text-muted-foreground">{pedido.plazo}</span>}
       </p>
 
@@ -75,10 +75,10 @@ export default async function PedidoDeLaTienda({
         <div className="grid gap-10">
           {pedido.pagoSimulado ? <PanelDePagoDePrueba codigo={pedido.codigo} token={token} /> : null}
           {pedido.estado === "reservado" && !pedido.pagoSimulado ? (
-            <p className="rounded-xl border border-border px-4 py-4 text-sm">Tu pedido está reservado. {pedido.plazo}. El pago de prueba no está activo en esta tienda.</p>
+            <p className="rounded-[24px] bg-(--tienda-lienzo) px-4 py-4 text-sm">Tu pedido está reservado. {pedido.plazo}. El pago de prueba no está activo en esta tienda.</p>
           ) : null}
           {cancelado ? (
-            <div className="rounded-xl border border-border p-5">
+            <div className="rounded-[24px] bg-(--tienda-lienzo) p-5">
               <p className="font-semibold">{pedido.vencido ? "Venció el plazo para pagar" : "Este pedido se canceló"}</p>
               <p className="mt-1 text-sm text-muted-foreground">Liberamos lo que tenías reservado.</p>
               <Link href="/tienda" className={`${buttonVariants({ size: "lg" })} mt-4`}>
@@ -90,14 +90,14 @@ export default async function PedidoDeLaTienda({
           <div>
             <h2 className="text-lg font-semibold">{pedido.entrega === null ? "Dónde lo recoges" : "Entrega local"}</h2>
             {pedido.entrega === null ? (
-              <div className="mt-3 rounded-xl border border-border px-4 py-4 text-sm">
+              <div className="mt-3 rounded-[24px] bg-(--tienda-lienzo) px-4 py-4 text-sm">
                 <b className="block font-semibold">{pedido.sucursal.nombre}</b>
                 {pedido.sucursal.direccion === null ? null : <span className="block text-muted-foreground">{pedido.sucursal.direccion}</span>}
                 {pedido.sucursal.horario === null ? null : <span className="block text-muted-foreground">{pedido.sucursal.horario}</span>}
                 <span className="mt-2 block text-muted-foreground">Presenta tu código {pedido.codigo}.</span>
               </div>
             ) : (
-              <div className="mt-3 rounded-xl border border-border px-4 py-4 text-sm">
+              <div className="mt-3 rounded-[24px] bg-(--tienda-lienzo) px-4 py-4 text-sm">
                 <b className="block font-semibold">{pedido.entrega.etiqueta}</b>
                 <span className="block text-muted-foreground">{pedido.entrega.direccion}</span>
                 {pedido.entrega.referencia === null ? null : <span className="block text-muted-foreground">Referencia: {pedido.entrega.referencia}</span>}
@@ -108,7 +108,7 @@ export default async function PedidoDeLaTienda({
 
           <div>
             <h2 className="text-lg font-semibold">Historial</h2>
-            <ol aria-label="Historial del pedido" className="mt-3 divide-y divide-black/5 rounded-xl border border-border">
+            <ol aria-label="Historial del pedido" className="mt-3 divide-y divide-black/5 rounded-[24px] bg-(--tienda-lienzo)">
               {[...pedido.historial].reverse().map((cambio, indice) => (
                 <li key={`${cambio.estado}-${String(indice)}`} className="flex min-h-11 items-center justify-between gap-4 px-4 py-2.5 text-sm">
                   <b className="font-semibold">{cambio.etiqueta}</b>
@@ -119,7 +119,7 @@ export default async function PedidoDeLaTienda({
           </div>
         </div>
 
-        <aside aria-label="Resumen del pedido" className="rounded-xl border border-border p-5 lg:sticky lg:top-24">
+        <aside aria-label="Resumen del pedido" className="rounded-[24px] bg-(--tienda-lienzo) p-5 lg:sticky lg:top-24">
           <h2 className="text-lg font-semibold">Productos</h2>
           <ul aria-label="Productos del pedido" className="mt-4 grid gap-3 text-sm">
             {pedido.lineas.map((linea) => (

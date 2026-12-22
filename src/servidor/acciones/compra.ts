@@ -18,7 +18,8 @@ import { cambiarEstadoDePedido } from "@/datos/pedidos/cambiar-estado";
 import { buscarPedidoParaSeguimiento, buscarPedidoPorClave, idDePedidoDeCliente, obtenerPedidoDeCliente } from "@/datos/pedidos/consultas";
 import { crearPedido, type LineaSolicitada } from "@/datos/pedidos/crear";
 import { vencerPedidosSegunPlazoDelComercio } from "@/datos/pedidos/vencer-sin-pagar";
-import { evaluarCarrito } from "@/dominio/carrito";
+import { escaparateDelComercio } from "@/datos/escaparate";
+import { aplicarOfertasAlCarrito, evaluarCarrito } from "@/dominio/carrito";
 import { validarDatosDeCompra } from "@/dominio/compra";
 import { cantidadPositiva, centavos, formatearUsd } from "@/dominio/dinero";
 import { fechaCorta, plazoRestante } from "@/dominio/panel";
@@ -78,7 +79,9 @@ export const crearPedidoDeLaTienda = definirAccionPublica({
     const ids = [...new Set(entrada.lineas.map((linea) => linea.productoId))];
     for (let intento = 0; intento < intentosDeReserva; intento += 1) {
       const ahora = new Date();
-      const { productos, sucursales } = await leerProductosDelCarrito(db, ids, ahora);
+      const [leidos, escaparate] = await Promise.all([leerProductosDelCarrito(db, ids, ahora), escaparateDelComercio(db)]);
+      const sucursales = leidos.sucursales;
+      const productos = aplicarOfertasAlCarrito(leidos.productos, escaparate.ofertas);
       const evaluado = evaluarCarrito(entrada.lineas, productos, sucursales.map((sucursal) => sucursal.id));
       if (!evaluado.puedeContinuar) {
         return { ok: false, error: "rechazado", detalle: "carrito_invalido" };
@@ -116,6 +119,7 @@ export const crearPedidoDeLaTienda = definirAccionPublica({
           creadoPorId: null,
           lineas,
           ahora,
+          preciosDeOferta: new Map([...productos].map(([id, producto]) => [id, producto.precioCentavos])),
           claveDeCreacion: entrada.clave,
           tokenDeSeguimiento: token,
           ...(datos.direccion === null

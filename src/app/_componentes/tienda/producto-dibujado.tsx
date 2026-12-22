@@ -1,5 +1,6 @@
 import { Package } from "lucide-react";
 import { useId } from "react";
+import { tonosDelDibujo } from "../paleta";
 
 const sombra = (id: string) => (
   <filter id={`s${id}`} x="-30%" y="-10%" width="160%" height="140%">
@@ -20,7 +21,7 @@ function Celular({ id }: { readonly id: string }) {
   return (
     <svg viewBox="0 0 200 450" className="h-full w-auto" aria-hidden="true">
       <defs>
-        <Degradado id={id} de="#e2dfd9" a="#b8b3aa" />
+        <Degradado id={id} de={tonosDelDibujo.celular.de} a={tonosDelDibujo.celular.a} />
         {sombra(id)}
       </defs>
       <g filter={`url(#s${id})`}>
@@ -32,7 +33,7 @@ function Celular({ id }: { readonly id: string }) {
           [86, 38],
           [73, 64],
         ].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="9.5" fill="#1b1b1d" stroke="#ffffff30" strokeWidth="2" />
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="9.5" fill={tonosDelDibujo.celular.lente} stroke="#ffffff30" strokeWidth="2" />
         ))}
       </g>
     </svg>
@@ -43,13 +44,13 @@ function Portatil({ id }: { readonly id: string }) {
   return (
     <svg viewBox="0 0 400 250" className="h-full w-auto" aria-hidden="true">
       <defs>
-        <Degradado id={id} de="#2b2b30" a="#0d0d10" />
+        <Degradado id={id} de={tonosDelDibujo.laptop.de} a={tonosDelDibujo.laptop.a} />
         <linearGradient id={`b${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#d9d9de" />
-          <stop offset="1" stopColor="#b5b5bb" />
+          <stop offset="0" stopColor={tonosDelDibujo.laptopTapa.de} />
+          <stop offset="1" stopColor={tonosDelDibujo.laptopTapa.a} />
         </linearGradient>
       </defs>
-      <rect x="52" y="10" width="296" height="196" rx="12" fill="#1a1a1d" />
+      <rect x="52" y="10" width="296" height="196" rx="12" fill={tonosDelDibujo.laptop.base} />
       <rect x="58" y="16" width="284" height="184" rx="7" fill={`url(#g${id})`} />
       <path d="M20 212h360l-10 14a8 8 0 0 1-7 4H37a8 8 0 0 1-7-4z" fill={`url(#b${id})`} />
       <rect x="168" y="212" width="64" height="5" rx="2.5" fill="#00000026" />
@@ -61,9 +62,9 @@ function Tableta({ id }: { readonly id: string }) {
   return (
     <svg viewBox="0 0 300 220" className="h-full w-auto" aria-hidden="true">
       <defs>
-        <Degradado id={id} de="#2c2c31" a="#0e0e11" />
+        <Degradado id={id} de={tonosDelDibujo.tableta.de} a={tonosDelDibujo.tableta.a} />
       </defs>
-      <rect x="10" y="10" width="280" height="200" rx="20" fill="#cfcfd4" />
+      <rect x="10" y="10" width="280" height="200" rx="20" fill={tonosDelDibujo.tableta.marco} />
       <rect x="14" y="14" width="272" height="192" rx="17" fill="#111" />
       <rect x="24" y="24" width="252" height="172" rx="8" fill={`url(#g${id})`} />
     </svg>
@@ -73,12 +74,12 @@ function Tableta({ id }: { readonly id: string }) {
 function Reloj() {
   return (
     <svg viewBox="0 0 160 300" className="h-full w-auto" aria-hidden="true">
-      <rect x="52" y="0" width="56" height="300" rx="18" fill="#cfcfd4" />
-      <rect x="26" y="78" width="108" height="144" rx="34" fill="#b9b9bf" />
-      <rect x="32" y="84" width="96" height="132" rx="29" fill="#0b0b0d" />
+      <rect x="52" y="0" width="56" height="300" rx="18" fill={tonosDelDibujo.reloj.correa} />
+      <rect x="26" y="78" width="108" height="144" rx="34" fill={tonosDelDibujo.reloj.caja} />
+      <rect x="32" y="84" width="96" height="132" rx="29" fill={tonosDelDibujo.reloj.pantalla} />
       <circle cx="80" cy="150" r="30" fill="none" stroke="#ffffff30" strokeWidth="3" />
       <path d="M80 150V130M80 150l14 8" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-      <rect x="132" y="116" width="8" height="26" rx="4" fill="#a4a4aa" />
+      <rect x="132" y="116" width="8" height="26" rx="4" fill={tonosDelDibujo.reloj.corona} />
     </svg>
   );
 }
@@ -94,7 +95,7 @@ export function ProductoDibujado({ icono }: { readonly icono: string | null }) {
   const id = useId().replaceAll(":", "");
   const alto = icono === null ? undefined : proporciones[icono];
   if (alto === undefined) {
-    return <Package aria-hidden="true" strokeWidth={1} className="size-10 text-muted-foreground" />;
+    return <Package aria-hidden="true" strokeWidth={1.1} className="size-12 max-h-full max-w-full text-(--tienda-marca-texto) opacity-45" />;
   }
   return (
     <span aria-hidden="true" className={`flex w-full items-center justify-center ${alto}`}>

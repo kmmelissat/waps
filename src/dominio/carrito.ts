@@ -6,6 +6,7 @@ export interface LineaPedidaDelCarrito {
 
 export interface ProductoDelCarrito {
   readonly id: string;
+  readonly sku?: string;
   readonly nombre: string;
   readonly categoria: string;
   readonly precioCentavos: number;
@@ -29,6 +30,25 @@ export interface CarritoEvaluado {
   readonly totalCentavos: number;
   readonly sucursalesConTodo: readonly string[];
   readonly puedeContinuar: boolean;
+}
+
+/** Carrito · Precio que se cobra: el de oferta si es menor al de lista, y si no el de lista */
+export function precioCobrado(listaCentavos: number, ofertaCentavos: number | undefined): number {
+  return ofertaCentavos !== undefined && ofertaCentavos < listaCentavos ? ofertaCentavos : listaCentavos;
+}
+
+/** Carrito · Aplicar las ofertas vigentes (por SKU) a los productos de un carrito, sin tocar los originales */
+export function aplicarOfertasAlCarrito(
+  productos: ReadonlyMap<string, ProductoDelCarrito>,
+  ofertas: readonly { readonly sku: string; readonly precioCentavos: number }[],
+): Map<string, ProductoDelCarrito> {
+  const porSku = new Map(ofertas.map((oferta) => [oferta.sku.toLowerCase(), oferta.precioCentavos]));
+  return new Map(
+    [...productos].map(([id, producto]) => [
+      id,
+      producto.sku === undefined ? producto : { ...producto, precioCentavos: precioCobrado(producto.precioCentavos, porSku.get(producto.sku.toLowerCase())) },
+    ]),
+  );
 }
 
 function disponibleEn(producto: ProductoDelCarrito, sucursalId: string): number {

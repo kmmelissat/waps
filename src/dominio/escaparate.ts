@@ -20,6 +20,18 @@ export function fotoDeSku(fotos: ReadonlyMap<string, string>, sku: string): stri
   return fotos.get(sku.toLowerCase()) ?? null;
 }
 
+/** Tienda · Todas las fotos de un SKU: la principal y las numeradas (SKU.2, SKU.3…), en orden */
+export function galeriaDeSku(fotos: ReadonlyMap<string, string>, sku: string): readonly string[] {
+  const principal = fotoDeSku(fotos, sku);
+  if (principal === null) return [];
+  const prefijo = `${sku.toLowerCase()}.`;
+  const numeradas = [...fotos]
+    .flatMap(([clave, ruta]) => (clave.startsWith(prefijo) && /^\d+$/.test(clave.slice(prefijo.length)) ? [{ numero: Number(clave.slice(prefijo.length)), ruta }] : []))
+    .sort((a, b) => a.numero - b.numero)
+    .map((foto) => foto.ruta);
+  return [principal, ...numeradas];
+}
+
 /** Tienda · Dejar solo las promociones que siguen vigentes en la fecha dada (AAAA-MM-DD) */
 export function promocionesVigentes<T extends { readonly vigenciaHasta?: string | undefined }>(promociones: readonly T[], hoy: string): readonly T[] {
   return promociones.filter((promocion) => promocion.vigenciaHasta === undefined || hoy <= promocion.vigenciaHasta);

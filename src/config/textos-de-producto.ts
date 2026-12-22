@@ -1,0 +1,41 @@
+import { textosDeRechazo } from "./rechazos";
+
+export const textosDeRechazoDeProducto: Readonly<Record<string, string>> = {
+  ...textosDeRechazo,
+  no_encontrado: "No encontramos ese producto, la categoría o el proveedor",
+};
+
+export const textosDeProducto = {
+  tituloDeLista: "Productos",
+  textoDeLista: "Todos los productos del catálogo, también los desactivados.",
+  nuevo: "Nuevo producto",
+  tituloDeNuevo: "Nuevo producto",
+  textoDeNuevo: "Se crea sin existencias. Después se cargan con una compra, una carga de Excel o un ajuste.",
+  tituloDeEditar: "Editar producto",
+  textoDeEditar: "La categoría y el costo promedio no se cambian aquí.",
+  editar: "Editar",
+  volver: "Volver a productos",
+  buscar: "Buscar por nombre, SKU o categoría",
+  vacio: "Todavía no hay productos.",
+  sinCoincidencias: "Nada coincide con tu búsqueda",
+  desactivado: "Desactivado",
+  activo: "Activo",
+  sku: "SKU",
+  ayudaDelSku: "Código único. Se guarda en mayúsculas.",
+  nombre: "Nombre",
+  categoria: "Categoría",
+  proveedor: "Proveedor",
+  sinProveedor: "Sin proveedor",
+  precio: "Precio de venta (USD)",
+  ayudaDelPrecio: "Por ejemplo 1299.50",
+  estado: "Visible en la tienda y en el inventario",
+  ayudaDelEstado: "Si lo desactivas, deja de venderse y de mostrarse. No se borra nada.",
+  camposPropios: "Características",
+  sinCamposPropios: "Esta categoría no tiene características propias.",
+  elegirOpcion: "Elige una opción",
+  guardar: "Guardar producto",
+  guardando: "Guardando…",
+  creado: "Producto creado",
+  guardado: "Cambios guardados",
+  obligatorio: "obligatorio",
+} as const;

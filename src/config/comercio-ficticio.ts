@@ -26,6 +26,7 @@ export const configuracionComercioFicticio = esquemaConfiguracionComercio.parse(
     garantia: { titulo: "Garantía", texto: "Seis meses de garantía de la casa.", puntos: ["Aplica con tu comprobante."] },
     pagos: { titulo: "Formas de pago", formas: [{ titulo: "Tarjeta", texto: "Hasta tres cuotas." }, { titulo: "Contado", texto: "Efectivo o transferencia." }] },
     redes: [],
+    credito: { desdeCentavos: 30_000, cuotas: 3 },
   },
   reorden: { diasEntregaProveedorPorDefecto: 10, reservaPorDefecto: 1, diasDeVentana: 21, diasDeCobertura: 30 },
   contactos: [],

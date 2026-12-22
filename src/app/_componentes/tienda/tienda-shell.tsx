@@ -25,15 +25,15 @@ export async function TiendaShell({ children }: { readonly children: ReactNode }
   return (
     <div className="tienda flex min-h-dvh flex-col bg-background text-foreground">
       {datosDelEscaparate.anuncio === undefined ? null : <BarraDeAnuncio texto={datosDelEscaparate.anuncio} />}
-      <header className="sticky top-0 z-20 bg-white/80 shadow-[0_0.5px_0_rgb(0_0_0/0.12)] backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto flex min-h-14 w-full max-w-[1180px] items-center justify-between gap-4 px-6 lg:min-h-14">
+      <header className="sticky top-0 z-20 bg-white/85 shadow-[0_0.5px_0_rgb(0_0_0/0.1)] backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto flex min-h-16 w-full max-w-[1180px] items-center justify-between gap-4 px-4 lg:px-6">
           <Link href="/tienda" className="flex min-h-11 items-center gap-2.5">
             <Logo texto={logo} />
             <InsigniaDemo />
           </Link>
           <div className="flex items-center gap-2">
-            <div className="hidden w-64 lg:block">
-              <BuscadorDeLaTienda />
+            <div className="hidden w-60 lg:block">
+              <BuscadorDeLaTienda compacto />
             </div>
             <Link href="/tienda/buscar" aria-label="Buscar productos" className="inline-flex size-11 items-center justify-center rounded-full lg:hidden">
               <Search aria-hidden="true" className="size-5" />
@@ -42,7 +42,7 @@ export async function TiendaShell({ children }: { readonly children: ReactNode }
           </div>
         </div>
       </header>
-      <main id="contenido" className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-8 pb-20 lg:px-6 lg:pt-14">
+      <main id="contenido" className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-4 pb-4 lg:px-6 lg:pt-6">
         {children}
       </main>
       <PieDeLaTienda

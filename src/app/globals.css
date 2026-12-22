@@ -155,9 +155,79 @@
 }
 
 .tienda {
+  --tienda-marca: var(--primary);
+  --tienda-marca-texto: color-mix(in oklab, var(--primary) 62%, black);
+  --tienda-marca-hondo: color-mix(in oklab, var(--primary) 30%, black);
+  --tienda-marca-suave: color-mix(in oklab, var(--primary) 16%, white);
+  --tienda-marca-media: color-mix(in oklab, var(--primary) 34%, white);
+  --tienda-lienzo: #f5f5f7;
+  --tienda-sombra: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -8px rgb(0 0 0 / 0.14);
+  --marca-enlace: var(--tienda-marca-texto);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
   letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
+}
+
+@keyframes tienda-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tienda-flotar {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(var(--giro, 0deg)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--giro, 0deg)) scale(1);
+  }
+}
+
+@keyframes tienda-pulso {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tienda-progreso {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.tienda .entrada {
+  animation: tienda-entrada 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--retraso, 0ms);
+}
+
+.tienda .flotar {
+  animation: tienda-flotar 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--retraso, 0ms);
+}
+
+.tienda .pulso {
+  animation: tienda-pulso 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tienda .progreso {
+  transform-origin: left;
+  animation: tienda-progreso var(--duracion, 6s) linear both;
 }
 
 @media (prefers-reduced-transparency: reduce) {

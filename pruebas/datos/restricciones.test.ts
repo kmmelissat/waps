@@ -34,6 +34,8 @@ function invalidos(): Record<string, string> {
     campo_definicion_tipo_valido: `insert into campo_definicion (categoria_id, clave, etiqueta, tipo) values ('${e.categoriaEquiposId}','k','k','fecha_hora')`,
     producto_precio_no_negativo: `insert into producto (categoria_id, sku, nombre, precio_centavos) values ('${e.categoriaAccesoriosId}','P-1','x',-1)`,
     producto_costo_no_negativo: `insert into producto (categoria_id, sku, nombre, precio_centavos, costo_promedio_centavos) values ('${e.categoriaAccesoriosId}','P-2','x',1,-1)`,
+    producto_foto_tipo_valido: `insert into producto_foto (producto_id, tipo, contenido, tamano) values ('${e.accesorioId}','image/svg+xml','\\x01',1)`,
+    producto_foto_tamano_positivo: `insert into producto_foto (producto_id, tipo, contenido, tamano) values ('${e.accesorioId}','image/png','\\x01',0)`,
     unidad_condicion_valida: `insert into unidad (producto_id, sucursal_id, identificador, condicion, costo_centavos) values ('${e.equipoId}','${e.centroId}','U-1','reacondicionado',1)`,
     unidad_estado_valido: `insert into unidad (producto_id, sucursal_id, identificador, condicion, estado, costo_centavos) values ('${e.equipoId}','${e.centroId}','U-2','nuevo','perdida',1)`,
     unidad_costo_no_negativo: `insert into unidad (producto_id, sucursal_id, identificador, condicion, costo_centavos) values ('${e.equipoId}','${e.centroId}','U-3','nuevo',-1)`,

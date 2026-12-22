@@ -57,6 +57,13 @@
       "when": 1797918693538,
       "tag": "0007_easy_squirrel_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797959339337,
+      "tag": "0008_unusual_shadow_king",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -154,6 +155,7 @@ export const producto = pgTable(
     sku: text("sku").notNull().unique(),
     nombre: text("nombre").notNull(),
     atributos: jsonb("atributos").notNull().default({}),
+    descripcion: text("descripcion"),
     precioCentavos: integer("precio_centavos").notNull(),
     costoPromedioCentavos: integer("costo_promedio_centavos").notNull().default(0),
     activo: boolean("activo").notNull().default(true),
@@ -162,6 +164,28 @@ export const producto = pgTable(
   (tabla) => [
     check("producto_precio_no_negativo", sql`${tabla.precioCentavos} >= 0`),
     check("producto_costo_no_negativo", sql`${tabla.costoPromedioCentavos} >= 0`),
+  ],
+);
+
+const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+export const productoFoto = pgTable(
+  "producto_foto",
+  {
+    id: id(),
+    productoId: uuid("producto_id")
+      .notNull()
+      .references(() => producto.id, { onDelete: "cascade" }),
+    orden: integer("orden").notNull().default(0),
+    tipo: text("tipo").notNull(),
+    contenido: bytes("contenido").notNull(),
+    tamano: integer("tamano").notNull(),
+    ...marcasDeTiempo,
+  },
+  (tabla) => [
+    index("producto_foto_producto_orden").on(tabla.productoId, tabla.orden),
+    check("producto_foto_tipo_valido", sql`${tabla.tipo} in ('image/jpeg', 'image/png', 'image/webp')`),
+    check("producto_foto_tamano_positivo", sql`${tabla.tamano} > 0`),
   ],
 );
 

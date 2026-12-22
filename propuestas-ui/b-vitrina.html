@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dirección B · Vitrina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tablero.css">
+<style>
+.app{
+  --bg:#F2F6F3;--surf:#fff;--deep:#0E2B21;--deep2:#173B2E;--deepline:rgba(255,255,255,.12);
+  --ink:#0E2B21;--ink2:#4C6258;--ink3:#7D9086;--line:#DCE6DF;
+  --brand:#5CBA90;--on-brand:#0E2B21;--acc:#FCEFB6;--link:#1A66F8;
+  font-family:"Bricolage Grotesque",-apple-system,sans-serif;font-size:15px;line-height:22px;color:var(--ink);background:var(--bg);
+  font-variant-numeric:tabular-nums;
+}
+.app button{font:inherit}
+.app h1,.app h2,.app h3,.app p{margin:0}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--brand);color:var(--on-brand);font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
+.btn:hover{background:#6fc6a0}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{background:#fff}
+.btn.sm{min-height:44px}
+.circ{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--deepline);display:grid;place-items:center;color:#fff;flex:none}
+.circ:hover{background:var(--deep2)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:24px;letter-spacing:-.03em;color:var(--deep)}
+.logo svg{color:var(--brand)}
+.demo{font-size:12px;font-weight:600;background:var(--acc);color:var(--deep);padding:2px 10px;border-radius:999px;letter-spacing:0;line-height:20px}
+@container app (min-width:900px){.only-m{display:none!important}}
+@container app (max-width:899px){.only-d{display:none!important}}
+
+.nav{height:72px;display:flex;align-items:center;gap:32px;padding:0 40px}
+.nav nav{display:flex;gap:4px;margin-left:8px}
+.nav nav a{height:44px;padding:0 18px;display:flex;align-items:center;border-radius:999px;color:var(--ink2);text-decoration:none;font-weight:500}
+.nav nav a:hover{background:#E3ECE6}
+.nav nav a.on{background:var(--deep);color:#fff}
+.av{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#DCE6DF;display:grid;place-items:center;color:var(--deep);font-weight:600}
+.wrap{padding:8px 40px 48px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+.hoy{background:var(--deep);color:#fff;border-radius:28px;padding:36px;display:grid;gap:24px}
+.hoy .fecha{color:#A9C4B7}
+.hoy h1{font-size:48px;line-height:52px;font-weight:700;letter-spacing:-.035em;max-width:14ch}
+.dest{background:var(--acc);color:var(--deep);border-radius:20px;padding:24px;display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center}
+.dest .q{font-size:13px;font-weight:600;opacity:.7}
+.dest h2{font-size:28px;line-height:32px;font-weight:700;letter-spacing:-.025em}
+.dest p{color:#4b4623}
+.dest .cd{text-align:right}
+.dest .cd b{display:block;font-size:40px;line-height:40px;letter-spacing:-.03em}
+.lis{display:grid}
+.it{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid var(--deepline)}
+.it:first-child{border-top:0}
+.it .ico{width:44px;height:44px;border-radius:14px;background:var(--deep2);color:var(--brand);display:grid;place-items:center;flex:none}
+.it .tx{flex:1;min-width:0}
+.it h3{font-size:17px;line-height:22px;font-weight:600}
+.it p{color:#A9C4B7;font-size:14px;line-height:20px}
+.card{background:var(--surf);border-radius:24px;padding:28px}
+.card h3{font-size:17px;font-weight:600}
+.col{display:grid;gap:24px}
+.big{font-size:56px;line-height:56px;font-weight:700;letter-spacing:-.04em}
+.big small{font-size:24px;color:var(--ink3);font-weight:500;letter-spacing:0}
+.delta{display:inline-flex;align-items:center;gap:4px;background:#DCF2E7;color:#14724A;border-radius:999px;padding:2px 10px;font-weight:600;font-size:13px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:104px;margin:24px 0 8px}
+.bars div{flex:1;display:flex;align-items:flex-end;height:100%}
+.bars i{display:block;width:100%;border-radius:8px 8px 4px 4px;background:#CFE9DC;min-height:3px}
+.bars div.ult i{background:var(--deep)}
+.dias{display:flex;gap:10px;font-size:12px;color:var(--ink3)}.dias span{flex:1;text-align:center}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.tri small{display:block;color:var(--ink2);font-size:13px;line-height:18px}
+.tri b{font-size:22px;line-height:28px;letter-spacing:-.02em}
+.rec{grid-column:1/-1}
+.reci{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.reci:first-of-type{border-top:0}
+.tag{font-size:13px;font-weight:600;padding:2px 12px;border-radius:999px;background:#E6EDE8;color:var(--ink2)}
+.tag.ok{background:#DCF2E7;color:#14724A}
+.sub{color:var(--ink3);font-size:13px;line-height:18px}
+
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 8px}
+.mwrap{padding:8px 16px 112px;display:grid;gap:16px}
+.mwrap .hoy{padding:24px 20px;border-radius:24px}
+.mwrap .hoy h1{font-size:36px;line-height:40px}
+.mwrap .dest{grid-template-columns:1fr;padding:20px}
+.mwrap .dest .cd{text-align:left;display:flex;align-items:baseline;gap:8px}
+.mwrap .dest .cd b{font-size:32px}
+.mwrap .card{padding:20px;border-radius:24px}
+.mwrap .big{font-size:48px;line-height:52px}
+.floatnav{position:sticky;bottom:12px;margin:0 16px;height:64px;border-radius:999px;background:var(--deep);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:6px;z-index:5;box-shadow:0 8px 24px rgba(14,43,33,.3)}
+.floatnav a{height:52px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#A9C4B7;text-decoration:none;font-size:11px;line-height:12px;font-weight:600}
+.floatnav a.on{background:var(--brand);color:var(--deep)}
+
+/* catálogo */
+.band{background:var(--deep);color:#fff;border-radius:0 0 40px 40px;padding:0 40px 40px}
+.band .nav{padding:0;height:80px}
+.band .logo{color:#fff}
+.band .nav nav a{color:#A9C4B7}.band .nav nav a:hover{background:var(--deep2)}
+.band .nav nav a.on{background:var(--deep2);color:#fff}
+.hero{display:grid;grid-template-columns:1fr 1.3fr;gap:32px;align-items:end}
+.cat{font-size:14px!important}
+.hero h1{font-size:64px;line-height:64px;font-weight:700;letter-spacing:-.045em}
+.hero h1 em{font-style:normal;color:var(--acc)}
+.hero p{color:#A9C4B7;font-size:17px;line-height:26px;margin:16px 0 24px;max-width:38ch}
+.sbox{background:var(--surf);border-radius:20px;padding:8px;display:flex;align-items:center;gap:8px;max-width:520px;color:var(--ink3)}
+.sbox span{flex:1;padding-left:12px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cat{background:var(--deep2);border-radius:20px;padding:16px;display:flex;align-items:center;gap:12px;font-weight:600;font-size:15px;line-height:20px}
+.cat .t{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
+.pwrap{padding:40px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.ph h2{font-size:32px;line-height:36px;font-weight:700;letter-spacing:-.03em;display:flex;align-items:center;gap:12px}
+.suc{height:44px;padding:0 16px;border-radius:999px;background:#fff;display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.pc{background:#fff;border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
+.pc .im{aspect-ratio:1/1;display:grid;place-items:center;position:relative}
+.pc .im .t{width:88px;height:88px;border-radius:28px;background:rgba(255,255,255,.7);display:grid;place-items:center}
+.pc .im .st{position:absolute;left:12px;top:12px}
+.pc .bd{padding:16px 20px 20px;display:grid;gap:4px}
+.pc h4{font-size:16px;line-height:22px;font-weight:600;margin:0}
+.pc .pr{font-size:28px;line-height:32px;font-weight:700;letter-spacing:-.03em;margin:4px 0 12px}
+.pc .pr small{font-size:14px;color:var(--ink3);font-weight:500}
+.cf{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px}
+.cf div{background:#E6EEE8;border-radius:20px;padding:20px 24px}
+.cf b{display:block;font-size:17px}
+.cf span{color:var(--ink2)}
+@container app (max-width:899px){
+  .band{padding:0 16px 24px;border-radius:0 0 28px 28px}
+  .band .nav{height:64px}
+  .hero{grid-template-columns:1fr;gap:20px}
+  .hero h1{font-size:44px;line-height:44px}
+  .hero p{margin:12px 0 16px;font-size:16px;line-height:24px}
+  .cats{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+  .cat{flex-direction:column;padding:12px 4px;font-size:12px;line-height:16px;text-align:center;gap:8px;border-radius:16px}
+  .cat .t{width:44px;height:44px}
+  .pwrap{padding:24px 16px 112px}
+  .ph{flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:16px}
+  .ph h2{font-size:28px}
+  .pg{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .pc{border-radius:20px}
+  .pc .im .t{width:64px;height:64px;border-radius:20px}
+  .pc .bd{padding:12px 14px 16px}
+  .pc .pr{font-size:24px;margin-bottom:0}
+  .pc .btn{display:none}
+  .cf{grid-template-columns:1fr;gap:12px;margin-top:24px}
+}
+</style>
+</head>
+<body>
+<div class="cab">
+  <h1>Dirección B · Vitrina</h1>
+  <p>La marca con presencia. El verde oscuro de Waps hace de escenario y el verde claro aparece solo donde se toca. El amarillo del acento marca lo más urgente de hoy. Titulares grandes y redondeados, como un escaparate: lo primero que se lee es qué atender hoy. En la tienda, un bloque oscuro con búsqueda y categorías, y productos en tarjetas de color.</p>
+  <nav><a href="a-mostrador.html">A · Mostrador</a><a href="b-vitrina.html">B · Vitrina</a><a href="c-etiqueta.html">C · Etiqueta</a></nav>
+</div>
+<div id="tablero"></div>
+<script src="datos.js"></script>
+<script>
+const logo = (x = "") => `<div class="logo">${ic("map-pin", 26, 2.25)}<span>waps</span>${x}</div>`;
+const flecha = `<span class="circ">${ic("chevron-right", 20, 2)}</span>`;
+
+function lista() {
+  return D.hoy.slice(1).map((t) => `<div class="it"><div class="ico">${ic(t.icono, 22)}</div><div class="tx"><h3>${t.titulo}</h3><p>${t.detalle}</p></div>${flecha}</div>`).join("");
+}
+function destacado() {
+  return `<div class="dest"><div><p class="q">Lo más urgente</p><h2>Claudia Interiano · $50.00</h2><p>Su reserva vence hoy. Si no paga, el equipo vuelve al inventario.</p></div>
+    <div class="cd"><b>2 h</b><span class="sub" style="color:#4b4623">para vencer</span></div>
+    <div style="grid-column:1/-1;display:flex;gap:8px;margin-top:8px"><button class="btn" style="background:var(--deep);color:#fff">Ver las 4 reservas</button></div></div>`;
+}
+function ventas() {
+  const max = Math.max(...D.ventas.dias.map((d) => d[1]));
+  return `<p style="color:var(--ink2);font-weight:500">Ventas del mes</p>
+  <p class="big" style="margin:8px 0 12px">${D.ventas.mes}<small>.00</small></p>
+  <span class="delta">${ic("trending-up", 14, 2.25)}${D.ventas.variacion}</span> <span class="sub" style="margin-left:6px">frente al ${D.ventas.comparado}</span>
+  <div class="bars">${D.ventas.dias.map(([d, v], i) => `<div class="${i === 6 ? "ult" : ""}"><i style="height:${Math.max(3, (v / max) * 100)}%"></i></div>`).join("")}</div>
+  <div class="dias">${D.ventas.dias.map(([d]) => `<span>${d}</span>`).join("")}</div>
+  <div class="tri"><div><small>Por pagar</small><b>${D.inventario.porPagar}</b></div><div><small>Inventario</small><b>${D.inventario.valor}</b></div><div><small>Agotados</small><b>${D.inventario.agotados}</b></div></div>`;
+}
+function sucursales() {
+  const max = D.sucursales[0][1];
+  return `<div class="card"><h3 style="margin-bottom:16px">Unidades por sucursal</h3>${D.sucursales.map(([n, u]) => `<div style="display:grid;grid-template-columns:104px 1fr auto;gap:12px;align-items:center;padding:6px 0"><span>${n}</span><span style="height:8px;border-radius:4px;background:#E6EDE8"><i style="display:block;height:100%;width:${(u / max) * 100}%;border-radius:4px;background:#9FCFB7"></i></span><b style="font-weight:600">${u}</b></div>`).join("")}</div>`;
+}
+function recientes(corto) {
+  return D.recientes.map((r) => `<div class="reci"><div><b style="font-weight:600">${r[0]}</b><div class="sub">${r[1]} · ${r[2]}</div></div>${corto ? "" : `<span class="tag ${r[4] === "Pagado" ? "ok" : ""}">${r[4]}</span>`}<b style="font-weight:600">${r[3]}</b></div>`).join("");
+}
+function resumen(el) {
+  el.innerHTML = `
+  <div class="only-d">
+    <div class="nav">${logo()}<nav>${["Resumen", "Pedidos", "Inventario", "Entregas", "Compras"].map((n, i) => `<a href="#" class="${i === 0 ? "on" : ""}">${n}</a>`).join("")}</nav><span class="demo">Demo</span><div class="av">D</div></div>
+    <div class="wrap">
+      <section class="hoy"><div><p class="fecha">${D.fecha} · ${D.saludo}</p></div><h1>4 cosas por atender hoy</h1>${destacado()}<div class="lis">${lista()}</div></section>
+      <div class="col"><div class="card">${ventas()}</div>${sucursales()}</div>
+      <div class="card rec"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3>Pedidos recientes</h3><a href="#" style="color:var(--link);font-weight:600;text-decoration:none">Ver todos</a></div>${recientes()}</div>
+    </div>
+  </div>
+  <div class="only-m">
+    <div class="mhead">${logo()}<span class="demo">Demo</span></div>
+    <div class="mwrap">
+      <section class="hoy"><p class="fecha">${D.fecha} · ${D.saludo}</p><h1>4 cosas por atender hoy</h1>${destacado()}<div class="lis">${lista()}</div></section>
+      <div class="card">${ventas().replace('class="tri"', 'class="tri" style="grid-template-columns:1fr 1fr 1fr;gap:8px"')}</div>
+      <div class="card"><h3 style="margin-bottom:4px">Pedidos recientes</h3>${recientes(true)}</div>
+    </div>
+    <nav class="floatnav">${[["house", "Resumen", 1], ["clipboard-list", "Pedidos"], ["package", "Inventario"], ["menu", "Más"]].map(([i, n, on]) => `<a href="#" class="${on ? "on" : ""}">${ic(i, 20, 2)}${n}</a>`).join("")}</nav>
+  </div>`;
+}
+
+function producto(p) {
+  const c = D.categorias[p.cat];
+  return `<article class="pc"><div class="im" style="background:${c[3]}"><span class="tag ok st" style="background:#fff">${p.donde}</span><div class="t" style="color:${c[2]}">${ic(p.icono, 40, 1.5)}</div></div>
+  <div class="bd"><h4>${p.nombre}</h4><p class="pr">${p.precio}<small>.${p.centavos}</small></p><button class="btn">Reservar hoy</button></div></article>`;
+}
+function catalogo(el) {
+  el.innerHTML = `
+  <div class="band">
+    <div class="nav only-d">${logo()}<nav>${["Inicio", "Categorías", "Mi pedido"].map((n, i) => `<a href="#" class="${i === 0 ? "on" : ""}">${n}</a>`).join("")}</nav><span class="demo">Demo</span><button class="btn" style="margin-left:auto">${ic("shopping-bag", 18, 2)}Carrito</button></div>
+    <div class="nav only-m">${logo()}<span class="demo">Demo</span><span class="circ" style="margin-left:auto">${ic("shopping-bag", 20, 2)}</span></div>
+    <div class="hero"><div><h1>Tu próximo celular, <em>sin vueltas.</em></h1><p>Mira lo que hay hoy en cada sucursal y compra sin crear una cuenta.</p>
+      <div class="sbox">${ic("search", 20, 2)}<span>Buscar iPhone, MacBook, JBL…</span><button class="btn">Buscar</button></div></div>
+      <div class="cats only-d">${D.categorias.map((c) => `<div class="cat"><span class="t" style="background:${c[3]};color:${c[2]}">${ic(c[1], 22, 1.75)}</span>${c[0]}</div>`).join("")}</div></div>
+    <div class="cats only-m" style="margin-top:20px">${D.categorias.slice(0, 4).map((c) => `<div class="cat"><span class="t" style="background:${c[3]};color:${c[2]}">${ic(c[1], 22, 1.75)}</span>${c[0].split(" ")[0]}</div>`).join("")}</div>
+  </div>
+  <div class="pwrap">
+    <div class="ph"><h2>Disponible hoy</h2><span class="suc">${ic("map-pin", 18, 2)}Todas las sucursales</span></div>
+    <div class="pg">${D.productos.map(producto).join("")}</div>
+    <div class="cf">${D.confianza.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>
+  </div>
+  <nav class="floatnav only-m">${[["house", "Inicio", 1], ["layout-grid", "Categorías"], ["shopping-bag", "Carrito"], ["package", "Mi pedido"]].map(([i, n, on]) => `<a href="#" class="${on ? "on" : ""}">${ic(i, 20, 2)}${n}</a>`).join("")}</nav>`;
+}
+tablero({ resumen, catalogo });
+</script>
+</body>
+</html>

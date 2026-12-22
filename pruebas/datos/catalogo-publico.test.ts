@@ -12,7 +12,9 @@ const sesion = vi.hoisted(() => ({ actual: null as SesionUsuario | null }));
 vi.mock("@/servidor/sesion", () => ({ sesionActual: () => Promise.resolve(sesion.actual) }));
 vi.mock("@/servidor/auth", () => ({ signIn: vi.fn(), signOut: vi.fn(), auth: vi.fn(), handlers: {} }));
 
-const { categoriasDeLaTienda, catalogoDeLaTienda, destacadosDeLaTienda, sucursalesDeLaTienda } = await import("@/servidor/acciones/tienda");
+const { buscarEnLaTienda, categoriasDeLaTienda, catalogoDeLaTienda, destacadosDeLaTienda, sucursalesDeLaTienda, vitrinasDeLaTienda } = await import(
+  "@/servidor/acciones/tienda"
+);
 const { crearPedidoDeSucursal } = await import("@/servidor/acciones/pedidos");
 const { db, sql: conexion } = conectarBasePrueba();
 let e: Escenario;
@@ -158,5 +160,65 @@ describe("catálogo público", () => {
   it("las sucursales públicas traen nombre, dirección y horario", async () => {
     const resultado = await sucursalesDeLaTienda({});
     expect(resultado.ok && resultado.datos.map((s) => s.nombre).sort()).toEqual(["Sucursal Centro", "Sucursal Norte"]);
+  });
+});
+
+describe("búsqueda pública", () => {
+  it("encuentra por nombre sin distinguir mayúsculas ni pedir sesión", async () => {
+    const resultado = await buscarEnLaTienda({ texto: "usb" });
+    expect(resultado.ok && resultado.datos.productos.map((p) => p.id)).toEqual([e.accesorioId]);
+    const otra = await buscarEnLaTienda({ texto: "ALFA" });
+    expect(otra.ok && otra.datos.productos.map((p) => p.id)).toEqual([e.equipoId]);
+  });
+
+  it("encuentra por SKU y por nombre de categoría", async () => {
+    const porSku = await buscarEnLaTienda({ texto: "eq-1" });
+    expect(porSku.ok && porSku.datos.productos.map((p) => p.id)).toEqual([e.equipoId]);
+    const porCategoria = await buscarEnLaTienda({ texto: "accesorios" });
+    expect(porCategoria.ok && porCategoria.datos.productos.map((p) => p.id)).toEqual([e.accesorioId]);
+  });
+
+  it("no encuentra nada que no exista y trata % y _ como letras", async () => {
+    const nada = await buscarEnLaTienda({ texto: "zzzz" });
+    expect(nada.ok && nada.datos.productos).toEqual([]);
+    const comodin = await buscarEnLaTienda({ texto: "%" });
+    expect(comodin.ok && comodin.datos.productos).toEqual([]);
+    const guion = await buscarEnLaTienda({ texto: "_" });
+    expect(guion.ok && guion.datos.productos).toEqual([]);
+  });
+
+  it("no ofrece productos inactivos", async () => {
+    await db.update(producto).set({ activo: false }).where(eq(producto.id, e.accesorioId));
+    const resultado = await buscarEnLaTienda({ texto: "usb" });
+    expect(resultado.ok && resultado.datos.productos).toEqual([]);
+  });
+
+  it("rechaza un texto vacío o demasiado largo", async () => {
+    expect((await buscarEnLaTienda({ texto: "   " })).ok).toBe(false);
+    expect((await buscarEnLaTienda({ texto: "a".repeat(81) })).ok).toBe(false);
+  });
+
+  it("trae la disponibilidad de cada resultado", async () => {
+    await stock(e.accesorioId, e.centroId, 3);
+    const resultado = await buscarEnLaTienda({ texto: "usb" });
+    expect(resultado.ok && resultado.datos.productos.map((p) => p.disponibilidad)).toEqual(["hoy"]);
+  });
+});
+
+describe("vitrinas de la portada", () => {
+  it("trae como máximo cuatro productos por categoría y el total", async () => {
+    await db.insert(producto).values(
+      ["B", "C", "D", "E", "F"].map((letra) => ({ categoriaId: e.categoriaAccesoriosId, sku: `ACC-${letra}`, nombre: `Funda ${letra}`, precioCentavos: 900 })),
+    );
+    const resultado = await vitrinasDeLaTienda({});
+    const accesorios = resultado.ok ? resultado.datos.find((v) => v.categoria.codigo === "accesorios") : undefined;
+    expect(accesorios?.total).toBe(6);
+    expect(accesorios?.productos).toHaveLength(4);
+  });
+
+  it("deja fuera las categorías sin productos", async () => {
+    await db.update(producto).set({ activo: false }).where(eq(producto.id, e.equipoId));
+    const resultado = await vitrinasDeLaTienda({});
+    expect(resultado.ok && resultado.datos.map((v) => v.categoria.codigo)).toEqual(["accesorios"]);
   });
 });

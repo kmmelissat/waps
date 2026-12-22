@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda · C Bento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:#b9b9b3;font-family:Geist,system-ui,sans-serif}
+.ctl{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;padding:10px;background:#0e0e0e;color:#fff;font-size:13px}
+.ctl div{display:flex;gap:4px}
+.ctl button{font:inherit;color:#fff;background:transparent;border:1px solid #ffffff40;border-radius:8px;padding:6px 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#5CBA90;color:#0e0e0e;border-color:#5CBA90}
+#escenario{margin:24px auto;max-width:100%;container-type:inline-size;background:#efeee9;box-shadow:0 10px 40px #0003;transition:width .3s;position:relative}
+.t{--p:#5CBA90;--ink:#0e0e0e;--sec:#62625b;--am:#FCEFB6;--dur:#ffe2cf;font-size:14px;line-height:1.45;color:var(--ink)}
+.t h1,.t h2,.t h3,.disp{font-family:"Bricolage Grotesque",sans-serif;letter-spacing:-.035em}
+.t button,.t a{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+.anuncio{background:var(--p);color:#0e0e0e;text-align:center;font-size:12px;font-weight:600;padding:8px 14px}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px}
+.logo{font-family:"Bricolage Grotesque";font-weight:800;font-size:28px;letter-spacing:-.06em}
+.cab nav{display:flex;gap:4px;background:#fff;border-radius:14px;padding:4px}
+.cab nav a{padding:10px 14px;border-radius:10px;font-weight:500;font-size:13px}
+.cab nav a:hover{background:var(--ink);color:#fff}
+.bento{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:0 14px 14px}
+.tile{border-radius:28px;padding:20px;background:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.tile.ink{background:var(--ink);color:#fff}.tile.am{background:var(--am)}.tile.dur{background:var(--dur)}.tile.p{background:var(--p)}
+.tile .k,.k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:600;opacity:.65}
+.tile h3{font-size:22px;line-height:1.05;font-weight:800}.tile p{font-size:13px;opacity:.75;margin-top:4px}
+.span2{grid-column:span 2}
+.hero h1{font-size:42px;line-height:.98;font-weight:800}
+.hero p{color:#ffffffb0;max-width:34ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:14px;border:0;background:var(--p);color:#0e0e0e!important;font-weight:600;width:fit-content}
+.btn.k{background:var(--ink);color:#fff!important}.btn.l{background:transparent;border:1.5px solid var(--ink)}
+.cat{display:flex;align-items:center;gap:12px;padding:16px;min-height:72px;border-radius:20px;background:#fff;font-weight:500}
+.cat i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--am);flex:none}
+.cat:nth-child(3n+2) i{background:var(--dur)}.cat:nth-child(3n) i{background:#d6efe2}
+.sec{padding:24px 14px 0}.sec>h2{font-size:28px;font-weight:800;margin-bottom:14px}
+.catg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.prods{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.prod{background:#fff;border-radius:24px;padding:8px 8px 16px;display:flex;flex-direction:column;gap:3px}
+.prod .foto{aspect-ratio:1;border-radius:18px;background:var(--am);display:grid;place-items:center;margin-bottom:8px;color:#8a7a2c}
+.prod:nth-child(3n+2) .foto{background:var(--dur);color:#a6683d}.prod:nth-child(3n) .foto{background:#d6efe2;color:#2f7d5a}
+.prod h3{font-family:Geist;letter-spacing:0;font-size:14px;font-weight:500;padding:0 8px;line-height:1.3}
+.prod .pc{font-family:"Bricolage Grotesque";font-size:22px;font-weight:800;padding:0 8px}
+.est{margin:2px 8px 0;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:5px;color:#14573b}.est:before{content:"";width:7px;height:7px;border-radius:50%;background:#2f9e6b}
+.est.otra{color:#6b5200}.est.otra:before{background:#c99a00}.est.agotado{color:#6d6d66}.est.agotado:before{background:#a5a59d}
+.ben{display:grid;gap:10px}.ben .tile{min-height:120px}
+.fila{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #0e0e0e18;font-size:13px}.fila span{opacity:.7;text-align:right}
+.tile.ink .fila{border-color:#ffffff22}
+.suc{display:grid;grid-template-columns:1fr;gap:10px}
+.suc .tile{min-height:0;gap:2px}.suc b{font-family:"Bricolage Grotesque";font-size:20px;letter-spacing:-.03em}.suc span{opacity:.75;font-size:13px}
+.pie{margin:36px 0 0;background:var(--ink);color:#fff;padding:36px 20px 100px;display:grid;gap:26px;font-size:13px;border-radius:32px 32px 0 0}
+.pie h4{font-size:11px;opacity:.5;text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px;font-weight:600}
+.pie ul{padding:0}.pie li{list-style:none;padding:6px 0}.pie small{opacity:.55;display:block;margin-top:6px}
+.pie .logo{font-size:44px;color:var(--p)}
+.mig{padding:6px 14px 0;font-size:13px;color:var(--sec)}
+.ttl{padding:18px 14px 8px}.ttl h1{font-size:46px;font-weight:800;line-height:1}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 14px 16px;scrollbar-width:none}.chips button{flex:none;min-height:44px;border:0;background:#fff;border-radius:14px;padding:0 18px;font-weight:500}.chips button.on{background:var(--ink);color:#fff}
+.fch{display:grid;gap:10px;padding:8px 14px 20px}
+.fch .gran{aspect-ratio:1;border-radius:32px;background:var(--am);display:grid;place-items:center;color:#8a7a2c}
+.fch h1{font-size:38px;line-height:1;font-weight:800}
+.fch .precio{font-family:"Bricolage Grotesque";font-size:40px;font-weight:800;letter-spacing:-.04em}
+.compra{position:sticky;bottom:64px;z-index:20;display:flex;gap:8px;padding:12px 14px;background:#efeee9ee;backdrop-filter:blur(10px);margin:0 -14px;grid-column:1/-1}
+.compra .btn{flex:1}
+.lado{display:none}
+.lado button{min-height:48px;border:0;background:#fff;border-radius:14px;padding:0 16px;text-align:left;font-weight:500}.lado button.on{background:var(--ink);color:#fff}
+.tabs{position:sticky;bottom:10px;z-index:30;margin:0 14px;display:flex;background:var(--ink);border-radius:20px;padding:6px;gap:2px}
+.tabs a{flex:1;text-align:center;padding:12px 4px;border-radius:14px;color:#ffffffb0;font-size:12px;font-weight:500}
+@container (min-width:760px){
+ .cab{padding:20px 40px}
+ .bento{grid-template-columns:repeat(12,1fr);padding:0 40px 24px;gap:14px}
+ .hero{grid-column:span 7;grid-row:span 2;padding:40px;min-height:440px}
+ .hero h1{font-size:76px}
+ .b-promo1{grid-column:span 5}.b-promo2{grid-column:span 3}.b-promo3{grid-column:span 2}
+ .bento .tile{border-radius:32px}
+ .sec{padding:40px 40px 0;max-width:1280px;margin:auto}.sec>h2{font-size:40px}
+ .catg{grid-template-columns:repeat(4,1fr);gap:14px}
+ .prods{grid-template-columns:repeat(4,1fr);gap:14px}.prods.tres{grid-template-columns:repeat(3,1fr)}
+ .ben{grid-template-columns:repeat(3,1fr);gap:14px}
+ .two{grid-template-columns:1fr 1fr!important;gap:14px!important}
+ .suc{grid-template-columns:repeat(6,1fr);gap:14px}.suc .tile{grid-column:span 2}
+ .pie{grid-template-columns:1.4fr 1fr 1fr 1fr;padding:56px 40px;border-radius:40px 40px 0 0}
+ .ttl,.mig{padding-left:40px;padding-right:40px}.ttl h1{font-size:80px}
+ .chips{display:none}
+ .lay{display:grid;grid-template-columns:230px 1fr;gap:20px;padding:0 40px 56px;max-width:1280px;margin:auto}
+ .lay .sec{padding:0;max-width:none;margin:0}
+ .lado{display:grid;gap:6px;align-content:start;position:sticky;top:20px}
+ .fch{grid-template-columns:1.15fr 1fr;gap:14px;padding:16px 40px 56px;max-width:1280px;margin:auto;align-items:start}
+ .fch .gran{grid-row:span 3;border-radius:40px}
+ .fch h1{font-size:58px}
+ .compra{position:static;background:none;backdrop-filter:none;margin:0;padding:0;grid-column:2}
+ .tabs{display:none}
+}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <div><button data-ir="portada">Portada</button><button data-ir="catalogo">Catálogo</button><button data-ir="ficha">Ficha</button></div>
+  <div><button data-ancho="celular">Celular 375</button><button data-ancho="escritorio">Escritorio 1280</button></div>
+</div>
+<div id="escenario" class="t">
+  <div class="anuncio" id="anuncio"></div>
+  <header class="cab"><div class="logo" id="logo"></div><nav><a data-ir="portada">Inicio</a><a data-ir="catalogo">Categorías</a><a>Carrito</a></nav></header>
+
+  <main>
+    <section data-v="portada">
+      <div class="bento">
+        <div class="tile ink hero span2"><div><p class="k" style="color:#fff">Tienda en línea · 5 sucursales</p><h1 id="h1" style="margin-top:10px"></h1></div><div><p id="sub" style="margin-bottom:18px"></p><a class="btn" data-ir="catalogo">Ver categorías</a></div></div>
+        <div class="tile p b-promo1 span2" id="p0"></div>
+        <div class="tile am b-promo2" id="p1"></div>
+        <div class="tile dur b-promo3" id="p2"></div>
+      </div>
+      <div class="sec"><h2>Categorías</h2><div class="catg" id="cats"></div></div>
+      <div class="sec"><h2>Disponible hoy</h2><div class="prods" id="dest"></div></div>
+      <div class="sec"><div class="ben" id="ben"></div></div>
+      <div class="sec"><div class="two" style="display:grid;gap:10px">
+        <div class="tile ink"><h3>Garantía</h3><p id="gar" style="opacity:.85"></p><div id="garp"></div></div>
+        <div class="tile"><h3>Formas de pago y cuotas</h3><div id="pagos"></div><p id="nota" style="font-size:12px"></p></div>
+      </div></div>
+      <div class="sec"><h2>5 sucursales para recoger</h2><div class="suc" id="suc"></div></div>
+    </section>
+
+    <section data-v="catalogo">
+      <div class="ttl"><p class="k" style="color:var(--sec)">Categoría</p><h1>Celulares</h1></div>
+      <p class="mig">10 productos · Precios con IVA incluido</p>
+      <div class="chips" id="chips" style="margin-top:8px"></div>
+      <div class="lay"><div class="lado" id="lado"></div><div class="sec" style="padding-top:0"><div class="prods tres" id="cat"></div></div></div>
+    </section>
+
+    <section data-v="ficha">
+      <p class="mig" style="padding-top:14px"><a data-ir="catalogo" style="font-weight:600">← Celulares</a></p>
+      <div class="fch">
+        <div class="gran" id="gran"></div>
+        <div class="tile" style="gap:6px"><p class="k" style="color:var(--sec)">Celulares</p><h1 id="fn"></h1><div class="precio" id="fp"></div><span class="est" style="margin:0">Disponible hoy</span></div>
+        <div class="tile am"><div id="fd"></div></div>
+        <div class="compra"><a class="btn k">Agregar al carrito</a><a class="btn l">WhatsApp</a></div>
+        <div class="tile" style="grid-column:1/-1"><h3>Dónde lo recoges</h3><div id="fs"></div></div>
+        <div class="tile p" style="grid-column:1/-1"><h3>Garantía y pago</h3><p id="fg" style="opacity:.85"></p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie" id="pie"></footer>
+  <nav class="tabs"><a data-ir="portada">Inicio</a><a data-ir="catalogo">Categorías</a><a>Carrito</a><a>Mi pedido</a></nav>
+</div>
+<script src="tienda-datos.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const est = (e) => `<span class="est ${e}">${textoDe[e]}</span>`;
+const prod = (n, p, k, e) => `<article class="prod"><div class="foto">${ico(k, 56, 1.1)}</div><h3>${n}</h3><div class="pc">${fmt(p)}</div>${est(e)}</article>`;
+$("anuncio").textContent = D.anuncio;
+$("logo").textContent = D.nombre;
+$("h1").textContent = D.titulo;
+$("sub").textContent = D.subtitulo;
+D.promos.forEach((p, i) => ($("p" + i).innerHTML = `<p class="k">${p[0]}</p><div><h3 style="${i ? "" : "font-size:36px"}">${p[1]}</h3><p>${p[2]}</p></div>`));
+$("cats").innerHTML = D.cats.map((c) => `<a class="cat" data-ir="catalogo"><i>${ico(c[1], 24)}</i>${c[0]}</a>`).join("");
+$("dest").innerHTML = D.destacados.map((d) => prod(d[0], d[1], d[2], d[3])).join("");
+$("ben").innerHTML = D.beneficios.map((b, i) => `<div class="tile ${["am", "", "dur"][i]}"><h3>${b[0]}</h3><p>${b[1]}</p></div>`).join("");
+$("gar").textContent = D.garantia.texto;
+$("garp").innerHTML = D.garantia.puntos.map((p) => `<div class="fila"><span style="text-align:left">${p}</span></div>`).join("");
+$("pagos").innerHTML = D.pagos.formas.map((f) => `<div class="fila"><b>${f[0]}</b><span>${f[1]}</span></div>`).join("");
+$("nota").textContent = D.pagos.nota;
+$("suc").innerHTML = D.sucursales.map((s, i) => `<div class="tile ${i ? "" : "p"}"><b>${s[0]}</b><span>${s[1]}</span><span>${s[2]}</span></div>`).join("");
+const filtros = ["Todos", "Disponible hoy", ...D.sucursales.slice(0, 3).map((s) => s[0])];
+$("chips").innerHTML = filtros.map((f, i) => `<button class="${i ? "" : "on"}">${f}</button>`).join("");
+$("lado").innerHTML = filtros.map((f, i) => `<button class="${i ? "" : "on"}">${f}</button>`).join("");
+$("cat").innerHTML = D.celulares.map((c) => prod(c[0], c[1], "phone", c[2])).join("");
+$("gran").innerHTML = ico("phone", 150, 0.55);
+$("fn").textContent = D.ficha.nombre;
+$("fp").textContent = fmt(D.ficha.precio);
+$("fd").innerHTML = D.ficha.datos.map((d, i) => `<div class="fila" style="${i ? "" : "border:0"}"><span style="text-align:left">${d[0]}</span><b>${d[1]}</b></div>`).join("");
+$("fs").innerHTML = D.sucursales.map((s) => `<div class="fila" style="align-items:center"><div><b>${s[0]}</b><div style="opacity:.65;font-size:12px">${s[2]}</div></div>${est(s[3])}</div>`).join("");
+$("fg").textContent = "12 meses de garantía Apple en equipos nuevos sellados. Hasta 24 cuotas con tarjeta, o CrediWaps sin tarjeta. " + D.pagos.nota;
+$("pie").innerHTML = `<div><div class="logo">${D.nombre}</div><small>Esto es un demo. No se cobra nada. Los productos, precios y existencias son de prueba.</small><small>${D.redes.join(" · ")}</small></div>
+<div><h4>Sucursales</h4><ul>${D.sucursales.map((s) => `<li>${s[0]}</li>`).join("")}</ul></div>
+<div><h4>Información</h4><ul><li>Formas de pago y cuotas</li><li>Garantía</li><li>Seguir mi pedido</li></ul></div>
+<div><h4>Escríbenos</h4><ul>${D.contactos.map((c) => `<li>${c[0]} · <b>${c[1]}</b></li>`).join("")}</ul><small>${D.aviso}</small></div>`;
+montar("portada");
+</script>
+</body>
+</html>

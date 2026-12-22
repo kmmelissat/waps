@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda · B Marca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:#cfd3dc;font-family:Montserrat,system-ui,sans-serif}
+.ctl{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;padding:10px;background:#1b1340;color:#fff;font-size:13px}
+.ctl div{display:flex;gap:4px}
+.ctl button{font:inherit;color:#fff;background:transparent;border:1px solid #ffffff50;border-radius:99px;padding:6px 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#fff;color:#1b1340}
+#escenario{margin:24px auto;max-width:100%;container-type:inline-size;background:#f4f5f9;box-shadow:0 10px 40px #0003;transition:width .3s;position:relative;overflow:hidden}
+.t{--p:#5CBA90;--morado:#5634CC;--azul:#1C68FC;--tinta:#16162a;--sec:#5b5d70;--wa:#24D266;font-size:14px;line-height:1.5;color:var(--tinta)}
+.t button,.t a{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+.anuncio{background:#16162a;color:#fff;text-align:center;font-size:11.5px;font-weight:600;padding:8px 14px}
+.top{background:linear-gradient(160deg,var(--morado),var(--azul));color:#fff;padding-bottom:28px;border-radius:0 0 32px 32px}
+.cab{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:12px}
+.logo{font-weight:800;font-size:26px;letter-spacing:-.04em;display:flex;align-items:center;gap:8px}
+.logo:before{content:"";width:14px;height:18px;background:var(--p);border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.cab nav{display:flex;gap:6px}
+.cab nav a{padding:10px 12px;border-radius:99px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.cab .logo{font-size:23px}
+.cab nav a:first-child{background:#ffffff26}
+.busca{margin:0 20px;background:#fff;color:var(--sec);border-radius:99px;padding:0 20px;min-height:48px;display:flex;align-items:center;gap:10px;font-weight:500}
+.hero{padding:22px 20px 0}
+.hero h1{font-size:34px;line-height:1.08;font-weight:800;letter-spacing:-.03em}
+.hero p{opacity:.85;margin:10px 0 18px;max-width:42ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border-radius:99px;border:0;font-weight:700;background:var(--p);color:#16162a!important}
+.btn.b{background:#fff}.btn.wa{background:var(--wa);color:#073b1c!important}.btn.o{background:transparent;border:2px solid var(--morado);color:var(--morado)!important}
+.sl{display:flex;gap:12px;overflow-x:auto;padding:18px 20px 4px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.sl::-webkit-scrollbar{display:none}
+.pr{flex:0 0 78%;scroll-snap-align:start;border-radius:24px;padding:20px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;background:#fff;color:var(--tinta)}
+.pr:nth-child(1){background:var(--p)}.pr:nth-child(2){background:#FCEFB6}.pr:nth-child(3){background:#fff}
+.pr small{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.7}
+.pr h3{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.pr p{font-size:13px;opacity:.8;margin-top:4px}
+.cuerpo{padding:0 20px}
+.sec{padding:28px 0 4px}.sec h2{font-size:21px;font-weight:800;letter-spacing:-.02em;margin-bottom:16px;display:flex;justify-content:space-between;align-items:baseline}
+.sec h2 a{font-size:13px;color:var(--azul);font-weight:600}
+.circ{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px}
+.circ a{display:grid;justify-items:center;gap:8px;text-align:center;font-size:11.5px;font-weight:600;line-height:1.2}
+.circ i{width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--morado);box-shadow:0 2px 10px #5634cc1a}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:#fff;border-radius:24px;padding:10px 10px 16px;box-shadow:0 2px 12px #16162a0d;display:flex;flex-direction:column;gap:4px}
+.card .foto{aspect-ratio:1;border-radius:18px;background:linear-gradient(145deg,#eef0ff,#f9f0ff);display:grid;place-items:center;color:#8f86d4;margin-bottom:8px}
+.card h3{font-size:14px;font-weight:600;line-height:1.3;padding:0 6px}
+.card .pc{font-size:19px;font-weight:800;padding:0 6px}
+.est{margin:4px 6px 0;align-self:flex-start;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:#ddf2e8;color:#14573b}.est.otra{background:#fcefb6;color:#4a3b00}.est.agotado{background:#e8e8ee;color:#4c4d5c}
+.pan{background:#fff;border-radius:24px;padding:20px}
+.pan h3{font-size:17px;font-weight:800;margin-bottom:6px}
+.ben{display:grid;gap:10px}.ben .pan{display:flex;gap:14px;align-items:center;padding:16px}
+.ben i{flex:0 0 44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--morado),var(--azul));color:#fff;display:grid;place-items:center;font-style:normal;font-weight:800}
+.ben b{display:block}.ben span{color:var(--sec);font-size:13px}
+.fila{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #16162a14;font-size:13px}.fila span{color:var(--sec);text-align:right}
+.dosc{display:grid;gap:12px}
+.suc{display:grid;gap:10px}.suc .pan{padding:16px 18px}.suc b{display:flex;gap:8px;align-items:center}.suc span{display:block;color:var(--sec);font-size:13px}
+.mat{background:var(--p);font-size:10px;padding:3px 9px;border-radius:99px;font-weight:800;color:#16162a;text-transform:uppercase;letter-spacing:.06em}
+.pie{margin-top:36px;background:#16162a;color:#fff;border-radius:32px 32px 0 0;padding:32px 20px 110px;display:grid;gap:24px;font-size:13px}
+.pie h4{font-size:12px;opacity:.55;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.pie ul{padding:0}.pie li{list-style:none;padding:6px 0}.pie small{opacity:.6;display:block;margin-top:6px}
+.tabs{position:sticky;bottom:12px;margin:0 16px;z-index:10;background:#ffffffee;backdrop-filter:blur(10px);border-radius:99px;display:flex;justify-content:space-around;padding:6px;box-shadow:0 6px 24px #16162a33}
+.tabs a{padding:10px 12px;font-size:12px;white-space:nowrap;font-weight:700;border-radius:99px;color:var(--sec)}.tabs a.on{background:var(--morado);color:#fff}
+.wa-f{position:sticky;bottom:80px;float:right;margin-right:16px;width:52px;height:52px;border-radius:50%;background:var(--wa);display:grid;place-items:center;font-weight:800;color:#073b1c;box-shadow:0 6px 18px #24d26666;z-index:11}
+.mini{padding:20px 20px 0;font-size:13px;color:var(--sec)}
+.fch{padding:8px 20px 20px;display:grid;gap:16px}
+.fch .gran{aspect-ratio:1;border-radius:28px;background:linear-gradient(145deg,#eef0ff,#f9f0ff);display:grid;place-items:center;color:#8f86d4}
+.fch h1{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.fch .precio{font-size:32px;font-weight:800}
+.fch .est{margin:8px 0 0}
+.barra{display:grid;gap:8px;margin-top:6px}
+.dest{display:none}
+@container (min-width:760px){
+ .anuncio{font-size:12.5px}
+ .top{border-radius:0 0 48px 48px;padding-bottom:56px}
+ .cab{padding:18px 56px}.busca{margin:0 56px;max-width:640px}
+ .hero{padding:40px 56px 0;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+ .hero h1{font-size:60px}
+ .sl{padding:0;flex-direction:column;overflow:visible}
+ .pr{flex:none}.pr:nth-child(1){min-height:190px}
+ .cuerpo{padding:0 56px;max-width:1280px;margin:auto}
+ .circ{grid-template-columns:repeat(8,1fr)}.circ i{width:84px;height:84px}
+ .cards{grid-template-columns:repeat(4,1fr);gap:20px}.cards.cinco{grid-template-columns:repeat(4,1fr)}
+ .ben{grid-template-columns:repeat(3,1fr)}
+ .dosc{grid-template-columns:1fr 1fr}
+ .suc{grid-template-columns:repeat(3,1fr)}
+ .pie{grid-template-columns:1.4fr 1fr 1fr 1fr;padding:48px 56px 56px;border-radius:48px 48px 0 0}
+ .tabs{display:none}.wa-f{bottom:24px}
+ .fch{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;padding:32px 56px 56px;max-width:1280px;margin:auto}
+ .fch h1{font-size:44px}
+ .cat-layout{display:grid;grid-template-columns:240px 1fr;gap:32px;align-items:start}
+ .cat-layout .cards{grid-template-columns:repeat(3,1fr)}
+ .lado-f{display:flex!important}
+}
+.lado-f{display:none;flex-direction:column;gap:6px}
+.lado-f button{border:0;background:#fff;border-radius:99px;min-height:44px;padding:0 18px;text-align:left;font-weight:600}
+.lado-f button.on{background:var(--morado);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}.chips button{flex:none;border:0;background:#fff;border-radius:99px;min-height:40px;padding:0 16px;font-weight:600}.chips button.on{background:var(--morado);color:#fff}
+@container (min-width:760px){.chips{display:none}}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <div><button data-ir="portada">Portada</button><button data-ir="catalogo">Catálogo</button><button data-ir="ficha">Ficha</button></div>
+  <div><button data-ancho="celular">Celular 375</button><button data-ancho="escritorio">Escritorio 1280</button></div>
+</div>
+<div id="escenario" class="t">
+  <div class="anuncio" id="anuncio"></div>
+  <div class="top">
+    <header class="cab"><div class="logo" id="logo"></div><nav><a data-ir="portada">Inicio</a><a data-ir="catalogo">Categorías</a><a>Carrito</a></nav></header>
+    <div class="busca">Buscar iPhone, MacBook, JBL…</div>
+    <div class="hero" data-v="portada">
+      <div><h1 id="h1"></h1><p id="sub"></p><a class="btn b" data-ir="catalogo">Ver categorías</a></div>
+      <div class="sl" id="promos"></div>
+    </div>
+  </div>
+
+  <main class="cuerpo">
+    <section data-v="portada">
+      <div class="sec"><h2>Categorías</h2><div class="circ" id="cats"></div></div>
+      <div class="sec"><h2>Disponible hoy <a data-ir="catalogo">Ver todo</a></h2><div class="cards" id="dest"></div></div>
+      <div class="sec"><div class="ben" id="ben"></div></div>
+      <div class="sec"><div class="dosc">
+        <div class="pan"><h3>Garantía</h3><p id="gar" style="font-size:13px"></p><div id="garp"></div></div>
+        <div class="pan"><h3>Formas de pago y cuotas</h3><div id="pagos"></div><p id="nota" style="font-size:12px;color:var(--sec);margin-top:10px"></p></div>
+      </div></div>
+      <div class="sec"><h2>5 sucursales para recoger</h2><div class="suc" id="suc"></div></div>
+    </section>
+
+    <section data-v="catalogo">
+      <div class="sec"><h2>Celulares <span style="font-size:13px;font-weight:600;color:var(--sec)">10 productos</span></h2>
+        <div class="chips" id="chips"></div>
+        <div class="cat-layout"><div class="lado-f" id="lado"></div><div class="cards" id="cat"></div></div>
+      </div>
+    </section>
+
+    <section data-v="ficha">
+      <p class="mini"><a data-ir="catalogo" style="color:var(--azul);font-weight:600">‹ Celulares</a></p>
+      <div class="fch">
+        <div class="gran" id="gran"></div>
+        <div>
+          <h1 id="fn"></h1><div class="precio" id="fp"></div><span class="est" style="display:inline-block">Disponible hoy</span>
+          <div class="pan" style="margin:18px 0"><div id="fd"></div></div>
+          <div class="barra"><a class="btn">Agregar al carrito</a><a class="btn wa">Preguntar por WhatsApp</a></div>
+          <div class="pan" style="margin-top:18px"><h3>Dónde lo recoges</h3><div id="fs"></div></div>
+          <div class="pan" style="margin-top:12px"><h3>Garantía y pago</h3><p id="fg" style="font-size:13px;color:var(--sec)"></p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie" id="pie"></footer>
+  <a class="wa-f">WA</a>
+  <nav class="tabs"><a class="on" data-ir="portada">Inicio</a><a data-ir="catalogo">Categorías</a><a>Carrito</a><a>Mi pedido</a></nav>
+</div>
+<script src="tienda-datos.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const est = (e) => `<span class="est ${e}">${textoDe[e]}</span>`;
+const card = (n, p, k, e) => `<article class="card"><div class="foto">${ico(k, 56, 1.2)}</div><h3>${n}</h3><div class="pc">${fmt(p)}</div>${est(e)}</article>`;
+$("anuncio").textContent = D.anuncio;
+$("logo").textContent = D.nombre;
+$("h1").textContent = D.titulo;
+$("sub").textContent = D.subtitulo;
+$("promos").innerHTML = D.promos.map((p) => `<article class="pr"><small>${p[0]}</small><div><h3>${p[1]}</h3><p>${p[2]}</p></div></article>`).join("");
+$("cats").innerHTML = D.cats.map((c) => `<a data-ir="catalogo"><i>${ico(c[1], 28)}</i>${c[0]}</a>`).join("");
+$("dest").innerHTML = D.destacados.map((d) => card(d[0], d[1], d[2], d[3])).join("");
+$("ben").innerHTML = D.beneficios.map((b, i) => `<div class="pan"><i>${["✓", "%", "★"][i]}</i><div><b>${b[0]}</b><span>${b[1]}</span></div></div>`).join("");
+$("gar").textContent = D.garantia.texto;
+$("garp").innerHTML = D.garantia.puntos.map((p) => `<div class="fila"><span style="text-align:left">${p}</span></div>`).join("");
+$("pagos").innerHTML = D.pagos.formas.map((f) => `<div class="fila"><b>${f[0]}</b><span>${f[1]}</span></div>`).join("");
+$("nota").textContent = D.pagos.nota;
+$("suc").innerHTML = D.sucursales.map((s, i) => `<div class="pan"><b>${s[0]}${i === 0 ? '<em class="mat" style="font-style:normal">Casa matriz</em>' : ""}</b><span>${s[1].replace(" · Casa matriz", "")}</span><span>${s[2]}</span></div>`).join("");
+const filtros = ["Todos", "Disponible hoy", ...D.sucursales.slice(0, 3).map((s) => s[0])];
+$("chips").innerHTML = filtros.map((f, i) => `<button class="${i ? "" : "on"}">${f}</button>`).join("");
+$("lado").innerHTML = `<b style="margin:0 0 6px 6px">Filtrar</b>` + filtros.map((f, i) => `<button class="${i ? "" : "on"}">${f}</button>`).join("");
+$("cat").innerHTML = D.celulares.map((c) => card(c[0], c[1], "phone", c[2])).join("");
+$("gran").innerHTML = ico("phone", 140, 0.6);
+$("fn").textContent = D.ficha.nombre;
+$("fp").textContent = fmt(D.ficha.precio);
+$("fd").innerHTML = D.ficha.datos.map((d, i) => `<div class="fila" style="${i ? "" : "border:0"}"><span style="text-align:left">${d[0]}</span><b>${d[1]}</b></div>`).join("");
+$("fs").innerHTML = D.sucursales.map((s) => `<div class="fila" style="align-items:center"><div><b>${s[0]}</b><div style="color:var(--sec);font-size:12px">${s[2]}</div></div>${est(s[3])}</div>`).join("");
+$("fg").textContent = "12 meses de garantía Apple en equipos nuevos sellados. Hasta 24 cuotas con tarjeta, o CrediWaps sin tarjeta. " + D.pagos.nota;
+$("pie").innerHTML = `<div><div class="logo" style="margin-bottom:8px">${D.nombre}</div><small>Esto es un demo. No se cobra nada. Los productos, precios y existencias son de prueba.</small><small>${D.redes.join(" · ")}</small></div>
+<div><h4>Sucursales</h4><ul>${D.sucursales.map((s) => `<li>${s[0]}</li>`).join("")}</ul></div>
+<div><h4>Información</h4><ul><li>Formas de pago y cuotas</li><li>Garantía</li><li>Seguir mi pedido</li></ul></div>
+<div><h4>Escríbenos</h4><ul>${D.contactos.map((c) => `<li>${c[0]} · <b>${c[1]}</b></li>`).join("")}</ul><small>${D.aviso}</small></div>`;
+montar("portada");
+const hero = document.querySelector(".hero");
+const sincro = () => { const v = location.hash.slice(1) || "portada"; hero.hidden = v !== "portada"; document.querySelector(".top").style.paddingBottom = v === "portada" ? "" : "20px"; };
+document.addEventListener("click", () => setTimeout(sincro));
+sincro();
+</script>
+</body>
+</html>

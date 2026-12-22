@@ -49,11 +49,11 @@ export function BannerDePromociones({ promociones }: { readonly promociones: rea
 export function BeneficiosDeLaTienda({ beneficios }: { readonly beneficios: EscaparateDelComercio["beneficios"] }) {
   if (beneficios.length === 0) return null;
   return (
-    <ul aria-label="Beneficios" className="grid gap-8 px-2 md:grid-cols-3 lg:gap-12">
+    <ul aria-label="Beneficios" className="grid grid-cols-2 gap-x-6 gap-y-6 rounded-[22px] bg-muted px-5 py-6 lg:grid-cols-4 lg:gap-x-10 lg:px-8">
       {beneficios.map((beneficio) => (
         <li key={beneficio.titulo}>
-          <h3 className="text-[21px] leading-[1.2] font-semibold tracking-[-0.02em]">{beneficio.titulo}</h3>
-          <p className="mt-2 max-w-[34ch] text-[15px] leading-[1.4] text-muted-foreground">{beneficio.texto}</p>
+          <h3 className="text-[15px] leading-[1.3] font-semibold">{beneficio.titulo}</h3>
+          <p className="mt-1 text-[13px] leading-[1.4] text-muted-foreground">{beneficio.texto}</p>
         </li>
       ))}
     </ul>

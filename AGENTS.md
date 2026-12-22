@@ -32,11 +32,8 @@ Reglas, módulos y etapas: `docs/reto-comercio-agente.md`. Verificación: `npm r
 ## Marca
 - Se permiten el nombre, el logo y el estilo de Waps solo en el demo, según la excepción de `docs/reto-comercio-agente.md`.
 - La marca va en la configuración del comercio, nunca escrita en el código. Mantener otra configuración ficticia para probar que la app es genérica.
-- Guía: `docs/referencia-marca-waps.md`. Los logos los entrega el dueño; no descargarlos.
+- Guía: `docs/referencia-marca-waps.md`. 
 - Inventario, clientes, pedidos y costos son inventados.
-- El demo muestra "Demo" de forma visible, sin pagos reales, y no se publica sin aprobación del dueño.
-- Aplicar la marca cuando haya pantallas; no ampliar el alcance de la etapa en curso.
-
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

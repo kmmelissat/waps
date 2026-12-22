@@ -59,6 +59,23 @@ function porProducto(sucursalId: string | undefined) {
   `;
 }
 
+/** Tienda · Buscar productos activos por nombre, SKU o nombre de categoría, sin distinguir mayúsculas */
+export async function buscarProductos(ejecutor: Ejecutor, texto: string, limite: number, ahora: Date): Promise<ProductoDeCatalogo[]> {
+  await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
+  const patron = `%${texto.replace(/[\\%_]/g, "\\$&")}%`;
+  const filas = await ejecutor.execute<FilaDeProducto>(sql`
+    select p.id, p.sku, p.nombre, c.codigo as categoria, p.precio_centavos as precio,
+           coalesce(pp.total, 0)::int as total, 0 as en_sucursal
+    from producto p
+    join categoria c on c.id = p.categoria_id
+    left join (${porProducto(undefined)}) pp on pp.producto_id = p.id
+    where p.activo and (p.nombre ilike ${patron} or p.sku ilike ${patron} or c.nombre ilike ${patron})
+    order by p.nombre, p.id
+    limit ${limite}
+  `);
+  return [...filas].map((fila) => aProducto(fila, false));
+}
+
 /** Tienda · Ver las categorías con cuántos productos tienen y cuántos hay hoy */
 export async function listarCategoriasDeCatalogo(ejecutor: Ejecutor, ahora: Date): Promise<CategoriaDeCatalogo[]> {
   await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);

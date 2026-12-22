@@ -50,6 +50,7 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
       { etiqueta: "TikTok", url: "https://www.tiktok.com/@waps.sv" },
     ],
     aviso: "Productos DJI y JBL bajo pedido.",
+    busquedasSugeridas: ["iPhone 17", "Galaxy S25", "MacBook", "iPad", "Like New"],
   },
   pagos: { simulados: true },
   sucursales: [

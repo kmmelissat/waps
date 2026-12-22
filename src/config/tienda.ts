@@ -7,6 +7,8 @@ export const ventanaDeLimitesMs = 600_000;
 
 export const productosPorParteEnLaTienda = 12;
 export const destacadosEnElInicio = 4;
+export const productosPorVitrina = 4;
+export const resultadosMaximosDeBusqueda = 48;
 
 export const textosDeDisponibilidadEnSucursal = { hay: "Hoy", noHay: "Agotado" } as const;
 export const textosDeRechazoDeLaTienda: Readonly<Record<string, string>> = {

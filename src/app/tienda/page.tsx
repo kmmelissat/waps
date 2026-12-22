@@ -1,6 +1,15 @@
 import Link from "next/link";
-import { categoriasDeLaTienda, destacadosDeLaTienda, escaparateDeLaTienda, portadaDeLaTienda, sucursalesDeLaTienda } from "@/servidor/acciones/tienda";
+import { escaparateVacio, type EscaparateDelComercio } from "@/config/escaparate";
+import {
+  categoriasDeLaTienda,
+  destacadosDeLaTienda,
+  escaparateDeLaTienda,
+  portadaDeLaTienda,
+  sucursalesDeLaTienda,
+  vitrinasDeLaTienda,
+} from "@/servidor/acciones/tienda";
 import { buttonVariants } from "../_componentes/ui/button";
+import { BuscadorDeLaTienda, BusquedasSugeridas } from "../_componentes/tienda/buscador-de-la-tienda";
 import { BannerDePromociones, BeneficiosDeLaTienda, GarantiaYPagos, SucursalesDeLaTienda } from "../_componentes/tienda/escaparate";
 import { ProductoDibujado } from "../_componentes/tienda/producto-dibujado";
 import { FotoDelProducto, TarjetaDeProducto } from "../_componentes/tienda/tarjeta-de-producto";
@@ -9,14 +18,16 @@ export const dynamic = "force-dynamic";
 
 const enlaceDeTexto =
   "inline-flex min-h-11 items-center text-[19px] text-(--marca-enlace) after:ml-1.5 after:text-[1.15em] after:leading-none after:content-['›'] hover:underline lg:text-[21px]";
+const tituloDeSeccion = "text-[28px] leading-[1.15] font-bold tracking-[-0.025em] lg:text-[48px] lg:leading-[1.08]";
 
 export default async function InicioDeLaTienda() {
-  const [portada, categorias, destacados, sucursales, escaparate] = await Promise.all([
+  const [portada, categorias, destacados, sucursales, escaparate, vitrinas] = await Promise.all([
     portadaDeLaTienda({}),
     categoriasDeLaTienda({}),
     destacadosDeLaTienda({}),
     sucursalesDeLaTienda({}),
     escaparateDeLaTienda({}),
+    vitrinasDeLaTienda({}),
   ]);
   if (!portada.ok || !categorias.ok || !destacados.ok) {
     return (
@@ -29,14 +40,26 @@ export default async function InicioDeLaTienda() {
     );
   }
   const listaDeSucursales = sucursales.ok ? sucursales.datos : [];
-  const bloques = escaparate.ok ? escaparate.datos : { promociones: [], beneficios: [], redes: [] };
+  const vacio: EscaparateDelComercio = escaparateVacio();
+  const bloques = escaparate.ok ? escaparate.datos : vacio;
+  const filas = vitrinas.ok ? vitrinas.datos : [];
   const [primero, segundo] = destacados.datos;
+  const franja = [
+    ...bloques.beneficios.slice(0, 3),
+    ...(listaDeSucursales.length === 0
+      ? []
+      : [{ titulo: listaDeSucursales.length === 1 ? "1 sucursal" : `${listaDeSucursales.length} sucursales`, texto: "Recoge hoy donde te quede cerca." }]),
+  ];
   return (
     <div className="grid gap-20 lg:gap-32">
       <section className="overflow-hidden text-center">
         <h1 className="mx-auto max-w-[14ch] text-[40px] leading-[1.08] font-bold tracking-[-0.03em] lg:text-[80px] lg:leading-[1.04]">{portada.datos.titulo}</h1>
         <p className="mx-auto mt-4 max-w-[30ch] text-[19px] leading-[1.35] text-muted-foreground lg:mt-5 lg:text-[28px]">{portada.datos.subtitulo}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-x-7">
+        <div className="mx-auto mt-7 grid max-w-xl gap-3">
+          <BuscadorDeLaTienda grande />
+          <BusquedasSugeridas sugeridas={bloques.busquedasSugeridas} />
+        </div>
+        <div className="mt-3 flex flex-wrap justify-center gap-x-7">
           <Link href="/tienda/categorias" className={enlaceDeTexto}>
             Ver categorías
           </Link>
@@ -58,10 +81,13 @@ export default async function InicioDeLaTienda() {
         )}
       </section>
 
-      <BannerDePromociones promociones={bloques.promociones} />
+      <div className="-mt-8 grid gap-3 lg:-mt-16">
+        <BeneficiosDeLaTienda beneficios={franja} />
+        <BannerDePromociones promociones={bloques.promociones} />
+      </div>
 
       <section aria-labelledby="titulo-categorias" className="-mx-4 min-w-0 lg:mx-0">
-        <h2 id="titulo-categorias" className="px-4 text-[28px] leading-[1.15] font-bold tracking-[-0.025em] lg:px-0 lg:text-[48px] lg:leading-[1.08]">
+        <h2 id="titulo-categorias" className={`px-4 lg:px-0 ${tituloDeSeccion}`}>
           Explora por categoría.
         </h2>
         <ul aria-label="Categorías" className="mt-7 flex snap-x snap-proximity gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mt-10 lg:px-0 [&::-webkit-scrollbar]:hidden">
@@ -83,7 +109,7 @@ export default async function InicioDeLaTienda() {
 
       {destacados.datos.length === 0 ? null : (
         <section aria-labelledby="titulo-hoy">
-          <h2 id="titulo-hoy" className="text-[28px] leading-[1.15] font-bold tracking-[-0.025em] lg:text-[48px] lg:leading-[1.08]">
+          <h2 id="titulo-hoy" className={tituloDeSeccion}>
             Disponible hoy
           </h2>
           <ul aria-label="Disponible hoy" className="mt-7 grid grid-cols-2 gap-3 lg:mt-10 lg:grid-cols-4">
@@ -96,22 +122,33 @@ export default async function InicioDeLaTienda() {
         </section>
       )}
 
-      <SucursalesDeLaTienda sucursales={listaDeSucursales} titulo="Recógelo hoy, en la sucursal que te quede cerca." />
-      <BeneficiosDeLaTienda beneficios={bloques.beneficios} />
-      <GarantiaYPagos garantia={bloques.garantia} pagos={bloques.pagos} />
+      {filas.length === 0 ? null : (
+        <div className="grid gap-14 lg:gap-20">
+          {filas.map((fila) => (
+            <section key={fila.categoria.codigo} aria-label={fila.categoria.nombre} className="-mx-4 min-w-0 lg:mx-0">
+              <div className="flex items-baseline justify-between gap-4 px-4 lg:px-0">
+                <h2 className="text-[24px] leading-[1.15] font-bold tracking-[-0.025em] lg:text-[32px]">{fila.categoria.nombre}</h2>
+                <Link
+                  href={`/tienda/categoria/${fila.categoria.codigo}`}
+                  className="inline-flex min-h-11 shrink-0 items-center text-[17px] text-(--marca-enlace) after:ml-1 after:content-['›'] hover:underline"
+                >
+                  Ver todo{fila.total > fila.productos.length ? ` (${fila.total})` : ""}
+                </Link>
+              </div>
+              <ul className="mt-3 flex snap-x snap-proximity gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mt-4 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+                {fila.productos.map((producto) => (
+                  <li key={producto.id} className="w-[200px] shrink-0 snap-start lg:w-auto">
+                    <TarjetaDeProducto producto={producto} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
 
-      <section aria-label="Por qué comprar aquí" className="grid gap-8 border-t border-black/10 px-2 pt-10 md:grid-cols-3 lg:gap-12">
-        {[
-          ["Existencias reales", "Lo que ves es lo que hay hoy en cada sucursal."],
-          ["Sin cuenta", "Compra con tu nombre y tu teléfono. Nada más."],
-          ["Recoge o recibe", "Elige recoger en la sucursal o la entrega local."],
-        ].map(([titulo, texto]) => (
-          <div key={titulo}>
-            <h3 className="text-[21px] leading-[1.2] font-semibold tracking-[-0.02em]">{titulo}</h3>
-            <p className="mt-2 max-w-[34ch] text-[15px] leading-[1.4] text-muted-foreground">{texto}</p>
-          </div>
-        ))}
-      </section>
+      <SucursalesDeLaTienda sucursales={listaDeSucursales} titulo="Recógelo hoy, en la sucursal que te quede cerca." />
+      <GarantiaYPagos garantia={bloques.garantia} pagos={bloques.pagos} />
     </div>
   );
 }

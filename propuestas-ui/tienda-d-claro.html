@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda · D Claro</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:#d2d2d7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.ctl{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;padding:10px;background:#1d1d1f;color:#fff;font-size:13px}
+.ctl div{display:flex;gap:4px}
+.ctl button{font:inherit;color:#fff;background:transparent;border:1px solid #ffffff50;border-radius:99px;padding:6px 14px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#fff;color:#1d1d1f}
+#escenario{margin:24px auto;max-width:100%;container-type:inline-size;background:#fff;box-shadow:0 10px 40px #0003;transition:width .3s;position:relative}
+.t{--tinta:#1d1d1f;--sec:#6e6e73;--gris:#f5f5f7;--azul:#0071e3;--link:#0066cc;--verde:#34a56f;--p:#5CBA90;font-size:17px;line-height:1.47;letter-spacing:-.011em;color:var(--tinta)}
+.t a,.t button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;letter-spacing:inherit}
+.t svg{display:block}
+.aviso{background:var(--gris);text-align:center;font-size:12px;line-height:1.4;padding:11px 16px;color:var(--tinta);letter-spacing:0}
+.aviso a{color:var(--link);margin-left:6px}
+.nav{position:sticky;top:41px;z-index:20;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#fffc;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 .5px 0 #0000001f}
+.logo{font-weight:700;font-size:22px;letter-spacing:-.045em;display:flex;align-items:center;gap:7px;min-height:44px}
+.logo:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--p)}
+.nav .links{display:none;gap:30px;font-size:12px;color:#1d1d1fcc;letter-spacing:0}
+.nav .links a{min-height:44px;display:flex;align-items:center}
+.nav .links a[aria-current]{color:#000;font-weight:500}
+.nav .acc{display:flex}
+.nav .acc a,.nav .acc button{width:44px;height:44px;display:grid;place-items:center;background:none;border:0}
+.hero{text-align:center;padding:56px 24px 0;overflow:hidden;background:#fff}
+.eyebrow{font-size:14px;font-weight:600;color:#bf4800;letter-spacing:0;margin-bottom:6px}
+.hero h1{font-size:40px;line-height:1.08;font-weight:700;letter-spacing:-.03em;max-width:14ch;margin:0 auto}
+.hero p{font-size:19px;line-height:1.35;color:var(--sec);margin:14px auto 0;max-width:30ch;letter-spacing:-.01em}
+.enl{display:flex;gap:6px 26px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.enl a{color:var(--link);display:inline-flex;align-items:center;min-height:44px;font-size:19px}
+.enl a:after{content:"›";margin-left:6px;font-size:1.15em;line-height:1}
+.enl a:hover{text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 24px;border-radius:99px;background:var(--azul);color:#fff!important;border:0;font-size:17px;transition:background .2s,transform .1s}
+.btn:hover{background:#0077ed}.btn:active{transform:scale(.97);background:#006edb}
+.btn.s{background:#e8e8ed;color:var(--tinta)!important}.btn.s:hover{background:#dcdce1}
+.escena{position:relative;height:300px;margin-top:36px;display:flex;justify-content:center;align-items:flex-end}
+.escena .d{position:absolute;bottom:-40px}
+.escena .d1{width:150px;transform:translateX(-62px) rotate(-5deg);z-index:1}
+.escena .d2{width:150px;transform:translateX(62px) rotate(4deg)}
+.bloque{padding:12px 12px 0;background:#fff;display:grid;gap:12px}
+.tile{position:relative;border-radius:28px;background:var(--gris);overflow:hidden;text-align:center;padding:44px 24px 0;min-height:520px;display:flex;flex-direction:column;align-items:center}
+.tile.osc{background:#000;color:#f5f5f7}
+.tile h3{font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.025em}
+.tile .sub{font-size:19px;line-height:1.3;margin-top:8px;color:inherit;opacity:.8;letter-spacing:-.01em}
+.tile .enl{margin-top:8px}.tile.osc .enl a{color:#2997ff}
+.tile .eyebrow{color:#bf4800}.tile.osc .eyebrow{color:#ff9f0a}
+.tile .d{margin-top:auto;width:200px;transform:translateY(34px)}
+.tile .d.lap{width:min(86%,380px);transform:translateY(8px)}
+.tile .d.tab{width:230px}
+.tile .d.wat{width:150px;transform:translateY(60px)}
+.tile.ancho{min-height:0;padding:56px 24px;background:#fbfbfd;box-shadow:inset 0 0 0 1px #0000000f}
+.tile.ancho h3{max-width:16ch}
+.sec{padding:72px 0 0;background:#fff}
+.sec>h2{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.025em;padding:0 24px;max-width:22ch}
+.sec>h2 em{font-style:normal;color:#86868b}
+.fila-cat{display:flex;gap:10px;overflow-x:auto;padding:28px 24px 4px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:24px}
+.fila-cat::-webkit-scrollbar{display:none}
+.fila-cat a{flex:0 0 132px;scroll-snap-align:start;display:grid;justify-items:center;align-content:space-between;gap:14px;text-align:center;font-size:14px;line-height:1.25;font-weight:600;padding:22px 10px 18px;border-radius:22px;background:var(--gris);min-height:150px;color:var(--tinta);transition:background .2s,transform .1s}
+.fila-cat a:hover{background:#ececf0}.fila-cat a:active{transform:scale(.97)}
+.fila-cat .ic{height:56px;display:grid;place-items:center;width:100%}
+.fila-cat .ic svg.dev{height:56px;width:auto}
+.fila-cat .ic>svg:not(.dev){color:#515154}
+.recoge{padding:0 24px;display:grid;gap:28px}
+.h2r{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.025em}
+.h2r em{font-style:normal;color:#86868b}
+.recoge p.tx{font-size:19px;line-height:1.35;color:var(--sec);margin-top:12px;max-width:34ch}
+.lista{border-radius:22px;background:var(--gris);overflow:hidden}
+.lista>*{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 20px;min-height:68px;position:relative}
+.lista>*+*:before{content:"";position:absolute;left:20px;right:0;top:0;height:.5px;background:#00000026}
+.lista b{font-weight:600;display:block;font-size:16px;line-height:1.3}
+.lista span.s{display:block;font-size:13px;color:var(--sec);letter-spacing:0}
+.lista .mat{font-size:11px;font-weight:600;color:#bf4800;margin-left:6px;letter-spacing:0}
+.pt{display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap;letter-spacing:0}
+.pt:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--verde)}
+.pt.otra:before{background:#f0a30a}.pt.agotado{color:var(--sec)}.pt.agotado:before{background:#c7c7cc}
+.nums{display:grid;gap:36px;padding:0 24px}
+.nums b{display:block;font-size:56px;line-height:1;font-weight:700;letter-spacing:-.04em}
+.nums h4{font-size:19px;font-weight:600;margin:8px 0 4px;letter-spacing:-.015em}
+.nums p{font-size:15px;color:var(--sec);line-height:1.4;max-width:34ch}
+.fin{margin-top:80px;background:var(--gris);padding:28px 24px 36px;font-size:12px;line-height:1.5;color:var(--sec);letter-spacing:0}
+.fin .cols{display:grid;gap:18px;margin-top:20px;padding-top:18px;border-top:.5px solid #00000026}
+.fin h5{font-size:12px;font-weight:600;color:var(--tinta);margin-bottom:4px}
+.fin a{color:var(--sec);display:inline-block;padding:2px 0}
+.fin .nota{margin-top:20px}
+.cat-cab{padding:40px 24px 0;background:#fff}
+.cat-cab h1{font-size:40px;line-height:1.08;font-weight:700;letter-spacing:-.03em}
+.cat-cab p{font-size:19px;color:var(--sec);line-height:1.35;margin-top:8px;letter-spacing:-.01em}
+.barra{position:sticky;top:93px;z-index:10;display:flex;gap:8px;overflow-x:auto;padding:16px 24px 12px;background:#fffc;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);scrollbar-width:none}
+.barra::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--gris);font-size:15px;display:inline-flex;align-items:center;transition:background .2s}
+.chip[aria-pressed=true]{background:var(--tinta);color:#fff}
+.rej{display:grid;grid-template-columns:1fr;gap:12px;padding:12px 12px 0;background:#fff}
+.pr{display:grid;grid-template-columns:132px 1fr;gap:4px 18px;align-items:center;background:var(--gris);border-radius:28px;padding:22px 22px 22px 12px;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.pr:active{transform:scale(.985)}
+.pr .im{grid-row:1/4;display:grid;place-items:center;height:150px}
+.pr .im svg{height:140px;width:auto}
+.pr h3{font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-.02em;align-self:end}
+.pr .pc{font-size:15px;color:var(--tinta)}
+.pr .pt{align-self:start;margin-top:4px}
+.pr.ag .im{opacity:.45}
+.ficha{display:grid;background:#fff}
+.ficha .vis{background:var(--gris);margin:12px 12px 0;border-radius:28px;min-height:380px;display:grid;place-items:center;padding:36px 0}
+.ficha .vis svg{height:300px;width:auto}
+.ficha .dat{padding:28px 24px 8px}
+.ficha h1{font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.028em}
+.ficha .pre{font-size:21px;margin-top:8px;letter-spacing:-.015em}
+.ficha .pre small{display:block;font-size:13px;color:var(--sec);letter-spacing:0;margin-top:2px}
+.ficha h2{font-size:21px;font-weight:700;letter-spacing:-.02em;margin:32px 0 12px}
+.ficha h2 span{color:#86868b;font-weight:700}
+.opc{display:grid;gap:10px}
+.opc button{display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:68px;padding:14px 20px;border-radius:14px;border:1px solid #d2d2d7;background:#fff;transition:border-color .2s,box-shadow .2s}
+.opc button b{font-size:17px;font-weight:600}
+.opc button span{font-size:13px;color:var(--sec);letter-spacing:0;text-align:right}
+.opc button[aria-pressed=true]{border-color:var(--azul);box-shadow:0 0 0 1px var(--azul)}
+.col{display:flex;align-items:center;gap:12px;font-size:15px}
+.col i{width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#8fb5ee,#4b78c4);box-shadow:inset 0 0 0 1px #0002,0 0 0 3px #fff,0 0 0 4.5px var(--azul)}
+.datos .lista>*{min-height:52px;padding:12px 20px}
+.datos .lista>* span{color:var(--sec);font-size:15px;letter-spacing:0}
+.dato-lista{margin-top:28px}
+.compra{position:sticky;bottom:0;z-index:15;background:#fffd;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 #0000001f;padding:12px 24px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:28px}
+.compra b{font-size:21px;font-weight:700;letter-spacing:-.02em}.compra small{display:block;font-size:12px;color:var(--sec);letter-spacing:0;line-height:1.2}
+.compra .btn{min-height:48px}
+.gar{margin-top:28px;display:grid;gap:14px}
+.gar p{font-size:15px;color:var(--sec);line-height:1.4}
+.gar p b{color:var(--tinta);font-weight:600}
+@container (min-width:820px){
+.aviso{font-size:13px}
+.nav{top:42px;height:48px;padding:0 max(22px,calc(50% - 480px))}
+.nav .links{display:flex}
+.nav .menu{display:none}
+.hero{padding-top:88px}
+.hero h1{font-size:80px;max-width:12ch}
+.hero p{font-size:28px;max-width:26ch}
+.enl a{font-size:21px}
+.escena{height:480px;margin-top:56px}
+.escena .d1,.escena .d2{width:260px}
+.escena .d1{transform:translateX(-120px) rotate(-5deg)}
+.escena .d2{transform:translateX(120px) rotate(4deg)}
+.bloque{grid-template-columns:1fr 1fr;padding:12px 12px 0;gap:12px}
+.h2r{font-size:48px}
+.tile{min-height:600px;padding-top:56px}
+.tile h3{font-size:40px}
+.tile .sub{font-size:21px}
+.tile .d{width:280px;transform:translateY(40px)}
+.tile .d.lap{width:min(92%,560px);transform:translateY(14px)}
+.tile .d.tab{width:min(88%,380px);transform:translateY(30px)}
+.tile .d.wat{width:200px;transform:translateY(70px)}
+.tile.ancho{grid-column:1/-1;min-height:0;padding:80px 24px}
+.tile.ancho h3{font-size:48px;max-width:20ch}
+.sec{padding-top:112px}
+.sec>h2{font-size:48px;padding:0 max(24px,calc(50% - 480px));max-width:none}
+.fila-cat{padding:44px max(24px,calc(50% - 480px)) 4px;gap:14px;scroll-padding:0 max(24px,calc(50% - 480px))}
+.fila-cat a{flex:1 0 150px;min-height:180px}
+.recoge{padding:0 max(24px,calc(50% - 480px));grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.nums{padding:0 max(24px,calc(50% - 480px));grid-template-columns:repeat(3,1fr);gap:48px}
+.nums b{font-size:96px}
+.fin{padding:32px max(24px,calc(50% - 480px)) 44px}
+.fin .cols{grid-template-columns:repeat(4,1fr)}
+.cat-cab{padding:72px max(24px,calc(50% - 480px)) 16px}
+.cat-cab h1{font-size:64px}
+.cat-cab p{font-size:24px}
+.barra{top:90px;padding:20px max(24px,calc(50% - 480px)) 14px}
+.rej{grid-template-columns:repeat(3,1fr);padding:12px 12px 0;gap:12px}
+.pr{grid-template-columns:1fr;grid-template-rows:auto;text-align:center;justify-items:center;padding:36px 24px 32px;gap:6px}
+.pr .im{grid-row:auto;height:280px;margin-bottom:14px}
+.pr .im svg{height:260px}
+.pr h3{font-size:21px;align-self:auto}
+.ficha{grid-template-columns:1.15fr 1fr;align-items:start;gap:0}
+.ficha .vis{position:sticky;top:104px;margin:12px 0 12px 12px;min-height:640px}
+.ficha .vis svg{height:480px}
+.ficha .dat{padding:56px max(32px,calc(50% - 480px)) 0 56px}
+.ficha h1{font-size:48px}
+.ficha .pre{font-size:24px}
+.compra{position:static;background:none;backdrop-filter:none;box-shadow:none;padding:0;margin-top:32px}
+.compra .btn{min-width:240px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <div><button data-ir="portada">Portada</button><button data-ir="catalogo">Catálogo</button><button data-ir="ficha">Ficha</button></div>
+  <div><button data-ancho="celular">Celular 375</button><button data-ancho="escritorio">Escritorio 1280</button></div>
+</div>
+<div id="escenario" class="t">
+  <div class="aviso" id="aviso"></div>
+  <header class="nav" id="nav"></header>
+  <main id="app"></main>
+</div>
+<script src="tienda-datos.js"></script>
+<script>
+const grad = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+let n = 0;
+const dev = {
+  phone: (c = ["#e2dfd9", "#b8b3aa"], sam = false) => { const i = "g" + n++; const cam = sam ? [34, 58, 82].map((y) => `<circle cx="52" cy="${y}" r="8.5" fill="#1b1b1d" stroke="#ffffff30" stroke-width="2"/>`).join("") : `<rect x="42" y="20" width="62" height="62" rx="16" fill="#00000012" stroke="#ffffff55"/><circle cx="60" cy="38" r="9.5" fill="#1b1b1d" stroke="#ffffff30" stroke-width="2"/><circle cx="86" cy="38" r="9.5" fill="#1b1b1d" stroke="#ffffff30" stroke-width="2"/><circle cx="73" cy="64" r="9.5" fill="#1b1b1d" stroke="#ffffff30" stroke-width="2"/><circle cx="92" cy="62" r="3" fill="#ffffff90"/>`; return `<svg class="dev" viewBox="0 0 200 450" aria-hidden="true"><defs>${grad(i, c[0], c[1])}<filter id="s${i}" x="-30%" y="-10%" width="160%" height="130%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000" flood-opacity=".22"/></filter></defs><g filter="url(#s${i})"><rect x="30" y="8" width="140" height="390" rx="32" fill="url(#${i})"/><rect x="31.5" y="9.5" width="137" height="387" rx="30.5" fill="none" stroke="#fff" stroke-opacity=".5"/>${cam}</g></svg>`; },
+  laptop: () => { const i = "g" + n++; return `<svg class="dev" viewBox="0 0 400 250" aria-hidden="true"><defs>${grad(i, "#2b2b30", "#0d0d10")}<linearGradient id="b${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d9de"/><stop offset="1" stop-color="#b5b5bb"/></linearGradient></defs><rect x="52" y="10" width="296" height="196" rx="12" fill="#1a1a1d"/><rect x="58" y="16" width="284" height="184" rx="7" fill="url(#${i})"/><circle cx="200" cy="22" r="1.6" fill="#444"/><path d="M58 200l60-86 80 40 60-70 84 116z" fill="#ffffff08"/><path d="M20 212h360l-10 14a8 8 0 0 1-7 4H37a8 8 0 0 1-7-4z" fill="url(#b${i})"/><rect x="168" y="212" width="64" height="5" rx="2.5" fill="#00000026"/></svg>`; },
+  tablet: () => { const i = "g" + n++; return `<svg class="dev" viewBox="0 0 300 220" aria-hidden="true"><defs>${grad(i, "#2c2c31", "#0e0e11")}</defs><rect x="10" y="10" width="280" height="200" rx="20" fill="#cfcfd4"/><rect x="14" y="14" width="272" height="192" rx="17" fill="#111"/><rect x="24" y="24" width="252" height="172" rx="8" fill="url(#${i})"/><path d="M24 196l70-80 70 40 60-60 52 100z" fill="#ffffff08"/></svg>`; },
+  watch: () => `<svg class="dev" viewBox="0 0 160 300" aria-hidden="true"><rect x="52" y="0" width="56" height="300" rx="18" fill="#d8742a"/><rect x="52" y="0" width="56" height="300" rx="18" fill="none" stroke="#0002"/><rect x="26" y="78" width="108" height="144" rx="34" fill="#c9c9cf"/><rect x="32" y="84" width="96" height="132" rx="29" fill="#0b0b0d"/><text x="80" y="160" text-anchor="middle" font-size="30" font-weight="600" fill="#fff" font-family="-apple-system,system-ui,sans-serif">10:09</text><circle cx="80" cy="190" r="4" fill="#ff9f0a"/><rect x="132" y="116" width="8" height="26" rx="4" fill="#b4b4ba"/></svg>`,
+};
+const imgDe = (k, c) => (dev[k] ? dev[k](c) : `<span style="color:#86868b">${ico(k, 44, 1)}</span>`);
+const titanio = { phone: [["#e2dfd9", "#b8b3aa"], ["#3a3a3d", "#1c1c1e"], ["#8aa9d6", "#5a7db4"], ["#f0e3d0", "#cdb89a"]] };
+const phone = (i = 0, sam = false) => dev.phone(titanio.phone[i % 4], sam);
+const dotes = (e) => `<span class="pt ${e}">${textoDe[e]}</span>`;
+const buscar = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>`;
+const bolsa = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>`;
+const menu = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9h16M4 15h16"/></svg>`;
+const sucs = D.sucursales.map(([nombre, dir, hor, e], i) => `<div><div><b>${nombre}${i === 0 ? '<span class="mat">Casa matriz</span>' : ""}</b><span class="s">${dir.replace(" · Casa matriz", "")}</span></div>${dotes(e)}</div>`).join("");
+
+document.getElementById("aviso").innerHTML = `Especial Navidad hasta el 31/12. Hasta 24 cuotas con tarjeta.<a href="#">Ver ofertas ›</a>`;
+document.getElementById("nav").innerHTML = `<a class="logo" href="#">waps</a><nav class="links"><a href="#" aria-current="page">Celulares</a><a href="#">MacBook</a><a href="#">iPad</a><a href="#">Watch</a><a href="#">Consolas</a><a href="#">Accesorios</a><a href="#">Sucursales</a></nav><div class="acc"><a href="#" aria-label="Buscar">${buscar}</a><a href="#" aria-label="Carrito">${bolsa}</a><button class="menu" aria-label="Menú">${menu}</button></div>`;
+
+const tarjeta = ([nombre, precio, e], i) => {
+  const partes = nombre.match(/^(.*?)( \d+ GB)$/);
+  return `<a class="pr ${e === "agotado" ? "ag" : ""}" href="#"><div class="im">${phone(i, /^Samsung/.test(nombre))}</div><h3>${partes ? partes[1] : nombre}<br><span style="color:#86868b;font-weight:500">${partes ? partes[2].trim() : ""}</span></h3><div class="pc">${fmt(precio)}</div>${dotes(e)}</a>`;
+};
+
+document.getElementById("app").innerHTML = `
+<div data-v="portada">
+  <section class="hero">
+    <div class="eyebrow">Celulares</div>
+    <h1>${D.titulo}</h1>
+    <p>${D.subtitulo}</p>
+    <div class="enl"><a href="#">Comprar</a><a href="#">Ver sucursales</a></div>
+    <div class="escena"><div class="d d1">${phone(1)}</div><div class="d d2">${phone(0)}</div></div>
+  </section>
+  <section class="bloque">
+    <article class="tile osc"><div class="eyebrow">Nuevo</div><h3>iPhone 17 Pro Max</h3><p class="sub">Desde ${fmt(1599)}. Disponible hoy.</p><div class="enl"><a href="#">Comprar</a><a href="#">Más información</a></div><div class="d">${phone(2)}</div></article>
+    <article class="tile"><div class="eyebrow">MacBook</div><h3>MacBook Pro 14"</h3><p class="sub">Chip M4 y 512 GB. Desde ${fmt(1599)}.</p><div class="enl"><a href="#">Comprar</a><a href="#">Más información</a></div><div class="d lap">${dev.laptop()}</div></article>
+    <article class="tile"><div class="eyebrow">iPad</div><h3>iPad Pro 11"</h3><p class="sub">256 GB. Desde ${fmt(999)}.</p><div class="enl"><a href="#">Comprar</a><a href="#">Más información</a></div><div class="d tab">${dev.tablet()}</div></article>
+    <article class="tile osc"><div class="eyebrow">Watch</div><h3>Apple Watch Ultra 2</h3><p class="sub">Desde ${fmt(799)}.</p><div class="enl"><a href="#">Comprar</a><a href="#">Más información</a></div><div class="d wat">${dev.watch()}</div></article>
+    <article class="tile ancho"><div class="eyebrow">Like New</div><h3>Como nuevos, con garantía Waps.</h3><p class="sub" style="color:#6e6e73;opacity:1">Cada equipo muestra su estado de batería y viene con 5 meses de garantía.</p><div class="enl"><a href="#">Ver equipos Like New</a></div></article>
+  </section>
+  <section class="sec"><h2>Explora por categoría. <em>Todo en una sola tienda.</em></h2>
+    <div class="fila-cat">${D.cats.map(([nom, k]) => `<a href="#"><span class="ic">${imgDe(k)}</span>${nom}</a>`).join("")}</div>
+  </section>
+  <section class="sec"><div class="recoge"><div><h2 class="h2r">Recógelo hoy. <em>En la sucursal que te quede cerca.</em></h2><p class="tx">Mira qué hay en cada sucursal antes de salir. Compras sin crear una cuenta.</p></div><div class="lista">${sucs}</div></div></section>
+  <section class="sec"><div class="nums">${[["12","meses","Garantía de fábrica","Equipos nuevos sellados."],["24","cuotas","Con tarjeta de crédito","O sin tarjeta con CrediWaps."],["5","meses","Garantía Waps","En todos los equipos Like New."]].map(([a, u, t, d]) => `<div><b>${a}<span style="font-size:.38em;letter-spacing:-.02em;margin-left:6px;color:#86868b">${u}</span></b><h4>${t}</h4><p>${d}</p></div>`).join("")}</div></section>
+  <footer class="fin"><div>${D.pagos.nota} ${D.aviso}</div><div class="cols"><div><h5>Comprar</h5><a href="#">Celulares</a><br><a href="#">MacBook y portátiles</a><br><a href="#">iPad y tabletas</a></div><div><h5>Sucursales</h5><a href="#">Las Cascadas</a><br><a href="#">Santa Tecla</a><br><a href="#">San Miguel</a></div><div><h5>Contacto</h5>${D.contactos.map(([a, b]) => `<a href="#">${a} ${b}</a><br>`).join("")}</div><div><h5>Síguenos</h5>${D.redes.map((r) => `<a href="#">${r}</a><br>`).join("")}</div></div></footer>
+</div>
+
+<div data-v="catalogo">
+  <section class="cat-cab"><h1>Celulares.</h1><p>Elige el tuyo y recógelo hoy.</p></section>
+  <div class="barra"><button class="chip" aria-pressed="true">Todos</button><button class="chip" aria-pressed="false">iPhone</button><button class="chip" aria-pressed="false">Samsung</button><button class="chip" aria-pressed="false">Disponible hoy</button><button class="chip" aria-pressed="false">Ordenar</button></div>
+  <section class="rej">${D.celulares.map(tarjeta).join("")}</section>
+  <div style="height:80px;background:#fff"></div>
+  <footer class="fin"><div>${D.pagos.nota} ${D.aviso}</div></footer>
+</div>
+
+<div data-v="ficha">
+  <section class="ficha">
+    <div class="vis">${phone(2)}</div>
+    <div class="dat">
+      <h1>${D.ficha.nombre.replace(" 128 GB", "")}</h1>
+      <div class="pre">Desde ${fmt(799)}<small>Precio con IVA incluido</small></div>
+      <h2>Almacenamiento. <span>¿Cuánto necesitas?</span></h2>
+      <div class="opc"><button aria-pressed="true"><b>128 GB</b><span>${fmt(799)}</span></button><button aria-pressed="false"><b>256 GB</b><span>${fmt(899)}</span></button></div>
+      <h2>Color. <span>Ultramarino</span></h2>
+      <div class="col"><i></i>Ultramarino</div>
+      <h2>Recógelo. <span>Elige sucursal.</span></h2>
+      <div class="lista">${sucs}</div>
+      <div class="datos dato-lista"><div class="lista">${D.ficha.datos.map(([a, b]) => `<div><b style="font-weight:500">${a}</b><span>${b}</span></div>`).join("")}</div></div>
+      <div class="gar"><p><b>Garantía de fábrica.</b> 12 meses en equipos nuevos sellados.</p><p><b>Cuotas.</b> Hasta 24 con tarjeta de crédito, o sin tarjeta con CrediWaps.</p></div>
+      <div class="compra"><div><b>${fmt(799)}</b><small>${textoDe.hoy} en Las Cascadas</small></div><button class="btn">Agregar al carrito</button></div>
+    </div>
+  </section>
+  <footer class="fin"><div>${D.pagos.nota}</div></footer>
+</div>`;
+document.querySelectorAll(".chip,.opc button").forEach((b) => b.addEventListener("click", () => { b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+montar("portada");
+</script>
+</body>
+</html>

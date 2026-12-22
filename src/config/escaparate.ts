@@ -11,7 +11,7 @@ const esquemaPromocion = z.object({
 
 const esquemaBeneficio = z.object({ titulo: texto, texto });
 
-export const escaparateVacio = () => ({ promociones: [], beneficios: [], redes: [] });
+export const escaparateVacio = () => ({ promociones: [], beneficios: [], redes: [], busquedasSugeridas: [] });
 
 export const esquemaEscaparate = z
   .object({
@@ -22,6 +22,7 @@ export const esquemaEscaparate = z
     pagos: z.object({ titulo: texto, formas: z.array(esquemaBeneficio).min(1), nota: texto.optional() }).optional(),
     redes: z.array(z.object({ etiqueta: texto, url: z.url({ protocol: /^https$/ }) })).default([]),
     aviso: texto.optional(),
+    busquedasSugeridas: z.array(texto).max(6).default([]),
   })
   .default(escaparateVacio);
 

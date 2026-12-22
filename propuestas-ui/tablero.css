@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+html{background:#E4E4E0}
+body{margin:0;padding:32px 32px 64px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1c1c1a}
+.cab{max-width:1200px;margin:0 auto 32px}
+.cab h1{margin:0 0 4px;font-size:22px;line-height:28px;font-weight:600}
+.cab p{margin:0;max-width:70ch;color:#5e5e58;font-size:14px;line-height:20px}
+.cab nav{margin-top:12px;display:flex;gap:16px;font-size:14px}
+.cab a{color:#1a66f8}
+#tablero{max-width:1200px;margin:0 auto}
+#tablero section{margin-bottom:48px}
+#tablero>section>h2{font-size:14px;line-height:20px;font-weight:600;margin:0 0 12px;color:#1c1c1a}
+.par{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+figure{margin:0}
+figcaption{margin-top:8px;font-size:12px;line-height:16px;color:#6d6d66}
+.dview{width:calc(1280px*.6);height:calc(860px*.6);overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.12);background:#fff;position:relative}
+.dview .app{width:1280px;height:860px;zoom:.6;overflow:auto}
+.pview{width:calc(375px*.9);height:calc(780px*.9);overflow:hidden;border-radius:28px;box-shadow:0 0 0 6px #1c1c1a,0 12px 32px rgba(0,0,0,.2);background:#fff}
+.pview .app{width:375px;height:780px;zoom:.9;overflow:auto}
+.app{container-type:inline-size;container-name:app;position:relative;scrollbar-width:none}
+.app::-webkit-scrollbar{display:none}
+.app *{box-sizing:border-box}
+.ic{flex:none;display:block}
+@media (max-width:900px){.dview{width:100%;height:auto;aspect-ratio:1280/860}.dview .app{zoom:1;transform:scale(calc(100vw/1500));transform-origin:0 0}}

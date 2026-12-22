@@ -1,8 +1,8 @@
 "use server";
 import { z } from "zod";
-import { destacadosEnElInicio, productosPorParteEnLaTienda } from "@/config/tienda";
+import { destacadosEnElInicio, productosPorParteEnLaTienda, productosPorVitrina, resultadosMaximosDeBusqueda } from "@/config/tienda";
 import { ajustesDelPanelDelComercio } from "@/datos/comercio";
-import { leerProductosDelCarrito, listarCatalogo, listarCategoriasDeCatalogo, listarDisponiblesHoy, obtenerFichaDeProducto, type ProductoDeCatalogo } from "@/datos/inventario/catalogo";
+import { buscarProductos, leerProductosDelCarrito, listarCatalogo, listarCategoriasDeCatalogo, listarDisponiblesHoy, obtenerFichaDeProducto, type ProductoDeCatalogo } from "@/datos/inventario/catalogo";
 import { evaluarCarrito } from "@/dominio/carrito";
 import { listarSucursales } from "@/datos/sucursales";
 import { centavos, formatearUsd } from "@/dominio/dinero";
@@ -222,12 +222,63 @@ export const destacadosDeLaTienda = definirAccionPublica({
   },
 });
 
+/** Tienda · Buscar productos por nombre, SKU o categoría, sin iniciar sesión */
+export const buscarEnLaTienda = definirAccionPublica({
+  entrada: z.object({ texto: z.string().trim().min(1).max(80) }),
+  async ejecutar({ entrada, db }) {
+    const [productos, ajustes, categorias, fotos] = await Promise.all([
+      buscarProductos(db, entrada.texto, resultadosMaximosDeBusqueda, new Date()),
+      ajustesDelPanelDelComercio(db),
+      listarCategoriasDeCatalogo(db, new Date()),
+      fotosDeProductos(),
+    ]);
+    const nombreDe = new Map(categorias.map((categoria) => [categoria.codigo, categoria.nombre]));
+    return {
+      ok: true,
+      datos: {
+        texto: entrada.texto,
+        productos: productos.map((producto) => aTarjeta(producto, ajustes.iconosDeCategoria[nombreDe.get(producto.categoria) ?? ""], fotos)),
+      },
+    };
+  },
+});
+
+/** Tienda · Ver unos pocos productos de cada categoría para la portada, sin iniciar sesión */
+export const vitrinasDeLaTienda = definirAccionPublica({
+  entrada: z.object({}),
+  async ejecutar({ db }) {
+    const ahora = new Date();
+    const [categorias, ajustes, fotos] = await Promise.all([listarCategoriasDeCatalogo(db, ahora), ajustesDelPanelDelComercio(db), fotosDeProductos()]);
+    const conProductos = ordenarComoEnLaConfiguracion(categorias, ajustes.ordenDeCategorias).filter((categoria) => categoria.productos > 0);
+    const partes = await Promise.all(
+      conProductos.map((categoria) => listarCatalogo(db, { categoria: categoria.codigo, soloDisponibleHoy: false, limite: productosPorVitrina }, ahora)),
+    );
+    return {
+      ok: true,
+      datos: partes.flatMap((parte) => {
+        if (parte === null || parte.productos.length === 0) return [];
+        const icono = ajustes.iconosDeCategoria[parte.categoria.nombre];
+        return [
+          {
+            categoria: { ...parte.categoria, icono: icono ?? null },
+            total: parte.total,
+            productos: parte.productos.map((producto) => aTarjeta(producto, icono, fotos)),
+          },
+        ];
+      }),
+    };
+  },
+});
+
 /** Tienda · Ver el anuncio, las promociones vigentes, beneficios, garantía, pagos y redes de la portada, sin iniciar sesión */
 export const escaparateDeLaTienda = definirAccionPublica({
   entrada: z.object({}),
   async ejecutar({ db }) {
     const [escaparate, ajustes] = await Promise.all([escaparateDelComercio(db), ajustesDelPanelDelComercio(db)]);
     const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: ajustes.zonaHoraria, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    return { ok: true, datos: { ...escaparate, promociones: promocionesVigentes(escaparate.promociones, hoy) } };
+    return {
+      ok: true,
+      datos: { ...escaparate, promociones: promocionesVigentes(escaparate.promociones, hoy), whatsapp: enlaceDeWhatsapp(ajustes.tienda.whatsapp, "Hola, quiero información") },
+    };
   },
 });

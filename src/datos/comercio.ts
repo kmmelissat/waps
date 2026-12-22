@@ -3,6 +3,7 @@ import { esquemaConfiguracionComercio, esquemaMarca, esquemaPagos, esquemaReserv
 import type { Marca } from "@/dominio/marca";
 import type { Ejecutor } from "./cliente";
 import { comercio } from "./esquema";
+import type { AjustesDeQuiebres } from "./inventario/quiebres";
 
 const esquemaDeLoGuardado = z.object({ reservas: esquemaReservas }).loose();
 
@@ -65,6 +66,39 @@ export async function configuracionDelComercio(ejecutor: Ejecutor): Promise<Conf
     throw new Error("No hay un comercio configurado");
   }
   return esquemaConfiguracionComercio.parse(fila.configuracion);
+}
+
+const esquemaDeReorden = z
+  .object({
+    reorden: z
+      .object({
+        diasEntregaProveedorPorDefecto: z.number().int().positive(),
+        reservaPorDefecto: z.number().int().nonnegative(),
+        diasDeVentana: z.number().int().min(1).max(365).default(28),
+        diasDeCobertura: z.number().int().min(0).max(365).default(14),
+      })
+      .loose(),
+  })
+  .loose();
+
+const ajustesDeQuiebresPorDefecto: AjustesDeQuiebres = { diasDeVentana: 28, diasDeCobertura: 14, porDefecto: { diasDeEntregaProveedor: 7, reserva: 2 } };
+
+/** Configuración · Leer la ventana, la cobertura y la regla por defecto del reorden */
+export async function ajustesDeQuiebresDelComercio(ejecutor: Ejecutor): Promise<AjustesDeQuiebres> {
+  const [fila] = await ejecutor.select({ configuracion: comercio.configuracion }).from(comercio).limit(1);
+  if (fila === undefined) {
+    return ajustesDeQuiebresPorDefecto;
+  }
+  const leido = esquemaDeReorden.safeParse(fila.configuracion);
+  if (!leido.success) {
+    return ajustesDeQuiebresPorDefecto;
+  }
+  const { reorden } = leido.data;
+  return {
+    diasDeVentana: reorden.diasDeVentana,
+    diasDeCobertura: reorden.diasDeCobertura,
+    porDefecto: { diasDeEntregaProveedor: reorden.diasEntregaProveedorPorDefecto, reserva: reorden.reservaPorDefecto },
+  };
 }
 
 /** Configuración · Leer cuántas horas tiene un cliente para pagar antes de que venza su reserva */

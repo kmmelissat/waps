@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
-import { ajustesDelPanelDelComercio, horasParaPagarDelComercio } from "@/datos/comercio";
+import { diasDeSimulacionPorDefecto } from "@/config/quiebres";
+import { ajustesDeQuiebresDelComercio, ajustesDelPanelDelComercio, horasParaPagarDelComercio } from "@/datos/comercio";
+import { leerQuiebres } from "@/datos/inventario/quiebres";
+import { simularConHistorial } from "@/datos/inventario/simulacion";
 import { leerProductosDelCarrito } from "@/datos/inventario/catalogo";
 import { buscarPedidoParaSeguimiento, obtenerPedidoDeCliente } from "@/datos/pedidos/consultas";
 import { leerEntorno } from "@/config/entorno";
@@ -173,6 +176,15 @@ medidos["accion.tienda_leer_carrito_ms"] = await mediana(repeticionesDePedidos, 
   leerProductosDelCarrito(db, [productoDeMedicion], new Date()),
 );
 await cancelarPedidosDeMedicion([pedidoParaLeer]);
+
+medidos["accion.quiebres_leer_ms"] = await mediana(repeticionesDePedidos, async () => {
+  const ajustes = await ajustesDeQuiebresDelComercio(db);
+  await leerQuiebres(db, { sucursalesIds: "todas", ahora: new Date(), ajustes });
+});
+medidos["accion.quiebres_simular_ms"] = await mediana(repeticionesDePedidos, async () => {
+  const ajustes = await ajustesDeQuiebresDelComercio(db);
+  await simularConHistorial(db, { sucursalesIds: "todas", hasta: new Date(), dias: diasDeSimulacionPorDefecto, ajustes });
+});
 
 if (existsSync("evidencia/tiempos-ui.json")) {
   Object.assign(medidos, medidasDeTiempo.parse(JSON.parse(readFileSync("evidencia/tiempos-ui.json", "utf8"))));

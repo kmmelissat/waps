@@ -8,7 +8,7 @@ import { BotonSalir } from "../../boton-salir";
 import { paleta } from "../paleta";
 import { InsigniaDemo, Logo } from "./logo";
 
-export type SeccionDelPanel = "resumen" | "inventario" | "pedidos" | "entregas" | "quiebres" | "agente";
+export type SeccionDelPanel = "resumen" | "inventario" | "pedidos" | "entregas" | "quiebres" | "agente" | "cuenta";
 
 const secciones = [
   { clave: "resumen", etiqueta: "Resumen", ruta: "/", Icono: LayoutGrid },
@@ -74,10 +74,15 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
             </div>
           )}
           <div className="flex items-center justify-between gap-3 px-2 text-sm text-muted-foreground">
-            <p className="min-w-0">
+            <Link
+              href="/cuenta"
+              aria-current={activo === "cuenta" ? "page" : undefined}
+              aria-label={`Mi cuenta: ${nombre}, ${rol}`}
+              className="-m-2 flex min-h-11 min-w-0 flex-col justify-center rounded-xl p-2 transition-colors hover:bg-white/70 aria-[current=page]:bg-white"
+            >
               <b className="block truncate text-foreground">{nombre}</b>
               {rol}
-            </p>
+            </Link>
             <BotonSalir />
           </div>
         </div>
@@ -88,7 +93,16 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
             <Logo texto={logo} />
             <InsigniaDemo />
           </div>
-          <BotonSalir />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/cuenta"
+              aria-current={activo === "cuenta" ? "page" : undefined}
+              className="flex h-11 items-center rounded-full px-3 text-sm font-semibold text-muted-foreground aria-[current=page]:text-foreground"
+            >
+              Mi cuenta
+            </Link>
+            <BotonSalir />
+          </div>
         </header>
         <main id="contenido" className="mx-auto w-full max-w-[1180px] px-5 pt-3 pb-32 lg:px-12 lg:pt-14 lg:pb-20">
           {children}

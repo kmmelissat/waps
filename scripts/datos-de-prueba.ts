@@ -87,7 +87,30 @@ export const existenciasForzadas: Readonly<Record<string, number>> = {
   "AC-CAR-20|ana": 0,
   "SG-A16-128|ahuachapan": 0,
   "AC-FUN-16|ahuachapan": 0,
+  "IP-15-128|cascadas": 2,
+  "SG-A16-128|tecla": 2,
+  "IP-16-128|ana": 2,
 };
+
+export const direccionesDeEntregaDePrueba: readonly string[] = [
+  "Colonia Escalón, calle Los Pinos 12, San Salvador",
+  "Residencial Las Cascadas, pasaje 4 casa 18, Antiguo Cuscatlán",
+  "Barrio San Jacinto, 5.ª avenida sur 210, San Salvador",
+  "Colonia Médica, edificio Plaza Salud local 3, San Salvador",
+  "Santa Tecla, 3.ª calle poniente 9-4, La Libertad",
+  "Urbanización Jardines de Merliot, polígono C casa 7, Santa Tecla",
+  "Colonia Miramonte, calle Chaparrastique 45, San Salvador",
+  "Residencial Altos de Cuscatlán, senda 2 casa 31, Antiguo Cuscatlán",
+  "Colonia San Benito, paseo General Escalón 3500, San Salvador",
+  "Boulevard Los Próceres, condominio Vista Hermosa apto. 5B, San Salvador",
+  "Colonia Flor Blanca, 25.ª avenida norte 1140, San Salvador",
+  "Soyapango, colonia Santa Lucía, pasaje 6 casa 22",
+];
+
+export const motivosDeEntregaFallidaDePrueba: readonly string[] = [
+  "Nadie atendió en la dirección",
+  "El cliente pidió reprogramar para mañana",
+];
 
 export const pesoDeSucursalesDePrueba: Readonly<Record<string, number>> = { cascadas: 30, tecla: 22, ana: 18, miguel: 18, ahuachapan: 12 };
 

@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { configuracionTiendaCelulares as configuracion } from "@/config/tienda-celulares";
 import { leerEntorno } from "@/config/entorno";
 import { conectarBaseLocal } from "@/datos/base-local";
@@ -7,6 +7,7 @@ import {
   campoDefinicion,
   categoria,
   comercio,
+  entrega,
   existencia,
   pedido,
   transicionDeEstado,
@@ -17,6 +18,7 @@ import {
   usuario,
   usuarioSucursal,
 } from "@/datos/esquema";
+import { asignarRepartidor, cambiarEntrega, crearEntrega } from "@/datos/entregas/cambios";
 import { fecharMovimientos, motivoDeReposicion, type ReposicionFechada } from "@/datos/inventario/fechar";
 import { registrarEntradaPorCantidad } from "@/datos/inventario/por-cantidad";
 import { reconstruirSeries } from "@/datos/inventario/simulacion";
@@ -31,9 +33,11 @@ import {
   accesoriosDePrueba,
   clientesDePrueba,
   contrasenaDePrueba,
+  direccionesDeEntregaDePrueba,
   equiposDePrueba,
   existenciasForzadas,
   horasDeVentaDePrueba,
+  motivosDeEntregaFallidaDePrueba,
   otrosEquiposDePrueba,
   pesoDeSucursalesDePrueba,
   skusMasVendidos,
@@ -369,6 +373,43 @@ for (const horas of [3, 7, 13, 26, 38, 41, 44, 46, 52, 70]) {
   const codigo = elegirDe(sucursalesPonderadas);
   const lineas = armarLineas(codigo);
   if (lineas.length > 0) await crearPedidoDePrueba(codigo, lineas, "reservado", hace(horas));
+}
+
+const duenoId = idsDeUsuarioPorRol.get("dueno");
+const repartidorId = idsDeUsuarioPorRol.get("repartidor");
+if (duenoId === undefined || repartidorId === undefined) throw new Error("Faltan el dueño o el repartidor de prueba");
+const personaDeEntregas = { id: duenoId, rol: "dueno", sucursalesIds: [] } as const;
+
+type DestinoDeEntrega = "pendiente" | "asignada" | "en_camino" | "fallida" | "entregada";
+const destinosPorEstadoDePedido: Readonly<Record<string, readonly DestinoDeEntrega[]>> = {
+  preparado: ["entregada", "en_camino", "asignada", "pendiente", "fallida", "en_camino", "asignada", "entregada"],
+  pagado: ["pendiente", "asignada", "pendiente"],
+  reservado: ["pendiente", "pendiente"],
+};
+
+function resolverEntrega(resultado: { readonly ok: boolean }, paso: string): void {
+  if (!resultado.ok) throw new Error(`La semilla no pudo ${paso}: ${JSON.stringify(resultado)}`);
+}
+
+let numeroDeEntrega = 0;
+for (const [estadoDePedido, destinos] of Object.entries(destinosPorEstadoDePedido)) {
+  const candidatos = await db.select({ id: pedido.id }).from(pedido).where(eq(pedido.estado, estadoDePedido)).orderBy(desc(pedido.creadoEn)).limit(destinos.length);
+  for (const [indice, candidato] of candidatos.entries()) {
+    const destino = destinos[indice];
+    if (destino === undefined) continue;
+    const direccion = direccionesDeEntregaDePrueba[numeroDeEntrega % direccionesDeEntregaDePrueba.length] ?? "Dirección de ejemplo";
+    numeroDeEntrega += 1;
+    resolverEntrega(await crearEntrega(db, { pedidoId: candidato.id, direccion, persona: personaDeEntregas }), "crear una entrega");
+    const [creada] = await db.select({ id: entrega.id }).from(entrega).where(eq(entrega.pedidoId, candidato.id));
+    if (creada === undefined) throw new Error("No se creó la entrega");
+    if (destino === "pendiente") continue;
+    resolverEntrega(await asignarRepartidor(db, { entregaId: creada.id, repartidorId, persona: personaDeEntregas }), "asignar un repartidor");
+    if (destino === "asignada") continue;
+    resolverEntrega(await cambiarEntrega(db, { entregaId: creada.id, a: "en_camino", persona: personaDeEntregas }), "sacar una entrega");
+    if (destino === "en_camino") continue;
+    const motivo = destino === "fallida" ? elegirDe(motivosDeEntregaFallidaDePrueba) : undefined;
+    resolverEntrega(await cambiarEntrega(db, { entregaId: creada.id, a: destino, ...(motivo === undefined ? {} : { motivo }), persona: personaDeEntregas }), `pasar una entrega a ${destino}`);
+  }
 }
 
 const reposiciones: ReposicionFechada[] = [];

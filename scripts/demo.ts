@@ -26,6 +26,7 @@ async function libroDeDemo(ancho: number): Promise<Buffer> {
     ["DEMO-1", "Teléfono demo 1", imeiDeDemo(base), "nuevo", "Las Cascadas", "Alfa", "128 GB", "Negro", "410.00", "589.00"],
     ["DEMO-2", "Teléfono demo 2", imeiDeDemo(base + 1), "nuevo", "Las Cascadas", "Alfa", "128 GB", "Azul", "410.00", "589.00"],
     ["DEMO-3", "Teléfono demo 3", "123", "nuevo", "Las Cascadas", "Alfa", "128 GB", "Negro", "410.00", "589.00"],
+    ...[3, 4, 5, 6, 7].map((n) => [`DEMO-${n + 1}`, `Teléfono demo ${n + 1}`, imeiDeDemo(base + n), "nuevo", n % 2 === 0 ? "Las Cascadas" : "Santa Tecla", "Alfa", "128 GB", n % 2 === 0 ? "Negro" : "Azul", "410.00", "589.00"]),
   ];
   const celdas = (valores: readonly string[]) => valores.map((valor) => ({ value: valor, type: String }));
   const libro = await writeExcelFile([{ sheet: "Equipos", data: [celdas(encabezados), ...filas.map(celdas)] }]).toArrayBuffer();
@@ -110,8 +111,27 @@ if (conCapturas) {
     await pagina.getByRole("alertdialog").getByRole("button", { name: "Guardar" }).click();
     await pagina.getByRole("heading", { name: /^Se guardó/ }).waitFor();
     await pagina.screenshot({ path: `evidencia/demo/carga-resultado-${ancho}.png`, fullPage: true });
+    for (const ruta of ["entregas", "quiebres"]) {
+      await pagina.goto(`${direccion}/${ruta}`);
+      await pagina.getByRole("heading", { level: 1 }).waitFor();
+      await pagina.screenshot({ path: `evidencia/demo/${ruta}-${ancho}.png`, fullPage: true });
+    }
     await contexto.close();
   }
+  const repartidor = usuariosDePrueba.find((persona) => persona.rol === "repartidor");
+  if (repartidor === undefined) {
+    throw new Error("Falta el usuario repartidor en los datos de prueba");
+  }
+  const contextoDelRepartidor = await navegador.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, locale: "es-SV" });
+  const paginaDelRepartidor = await contextoDelRepartidor.newPage();
+  await paginaDelRepartidor.goto(`${direccion}/login`);
+  await paginaDelRepartidor.getByLabel("Correo").fill(repartidor.correo);
+  await paginaDelRepartidor.getByLabel("Clave").fill(contrasenaDePrueba);
+  await paginaDelRepartidor.getByRole("button", { name: "Entrar" }).click();
+  await paginaDelRepartidor.goto(`${direccion}/entregas`);
+  await paginaDelRepartidor.getByRole("heading", { level: 1 }).waitFor();
+  await paginaDelRepartidor.screenshot({ path: "evidencia/demo/entregas-repartidor-375.png", fullPage: true });
+  await contextoDelRepartidor.close();
   await navegador.close();
   console.log("Capturas guardadas.");
 }

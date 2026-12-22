@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { textoDeRechazoDesconocido } from "@/config/rechazos";
+import { colorInicialDeProducto as colorInicial } from "@/config/colores-de-producto";
+import { maximoDeColores, maximoDeEspecificaciones } from "@/dominio/ficha-de-producto";
 import { textosDeProducto as textos, textosDeRechazoDeProducto } from "@/config/textos-de-producto";
 import { crearProducto, editarProducto } from "@/servidor/acciones/productos";
 import { Button } from "../../_componentes/ui/button";
@@ -29,6 +31,9 @@ interface Valores {
   readonly precio: string;
   readonly activo: boolean;
   readonly atributos: Readonly<Record<string, string>>;
+  readonly descripcion: string;
+  readonly colores: readonly { readonly nombre: string; readonly hex: string }[];
+  readonly especificaciones: readonly { readonly etiqueta: string; readonly valor: string }[];
 }
 
 interface Props {
@@ -53,6 +58,9 @@ export function FormularioDeProducto({ categorias, proveedores, inicial }: Props
   const [precio, setPrecio] = useState(inicial?.precio ?? "");
   const [activo, setActivo] = useState(inicial?.activo ?? true);
   const [atributos, setAtributos] = useState<Readonly<Record<string, string>>>(inicial?.atributos ?? {});
+  const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? "");
+  const [colores, setColores] = useState<readonly { readonly nombre: string; readonly hex: string }[]>(inicial?.colores ?? []);
+  const [especificaciones, setEspecificaciones] = useState<readonly { readonly etiqueta: string; readonly valor: string }[]>(inicial?.especificaciones ?? []);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [enCurso, iniciarTransicion] = useTransition();
@@ -64,7 +72,17 @@ export function FormularioDeProducto({ categorias, proveedores, inicial }: Props
     setError(null);
     setAviso(null);
     iniciarTransicion(async () => {
-      const comun = { sku, nombre, proveedorId, precio, activo, atributos };
+      const comun = {
+        sku,
+        nombre,
+        proveedorId,
+        precio,
+        activo,
+        atributos,
+        descripcion,
+        colores: colores.filter((color) => color.nombre.trim() !== ""),
+        especificaciones: especificaciones.filter((fila) => fila.etiqueta.trim() !== "" && fila.valor.trim() !== ""),
+      };
       const resultado = editando ? await editarProducto({ ...comun, id: inicial.id }) : await crearProducto({ ...comun, categoriaId });
       if (resultado.ok) {
         setAviso(editando ? textos.guardado : textos.creado);
@@ -173,6 +191,123 @@ export function FormularioDeProducto({ categorias, proveedores, inicial }: Props
               </label>
             ))}
           </div>
+        )}
+      </fieldset>
+
+      <label className={`${etiquetaBase} border-t border-border pt-5`}>
+        {textos.descripcion}
+        <textarea
+          value={descripcion}
+          maxLength={4000}
+          rows={4}
+          onChange={(e) => {
+            setDescripcion(e.target.value);
+          }}
+          className={`${campoBase} h-auto py-3`}
+        />
+        <span className={ayudaBase}>{textos.ayudaDeLaDescripcion}</span>
+      </label>
+
+      <fieldset className="grid gap-3 border-t border-border pt-5">
+        <legend className="mb-1 text-sm font-semibold">{textos.colores}</legend>
+        <p className={ayudaBase}>{textos.ayudaDeLosColores}</p>
+        {colores.map((color, posicion) => (
+          <div key={posicion} className="flex items-center gap-3">
+            <input
+              type="color"
+              aria-label={`${textos.colores} ${posicion + 1}`}
+              value={color.hex}
+              onChange={(e) => {
+                setColores(colores.map((otro, i) => (i === posicion ? { ...otro, hex: e.target.value } : otro)));
+              }}
+              className="size-12 shrink-0 cursor-pointer rounded-xl border border-border bg-background p-1"
+            />
+            <input
+              aria-label={textos.nombreDelColor}
+              placeholder={textos.nombreDelColor}
+              value={color.nombre}
+              maxLength={40}
+              onChange={(e) => {
+                setColores(colores.map((otro, i) => (i === posicion ? { ...otro, nombre: e.target.value } : otro)));
+              }}
+              className={campoBase}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                setColores(colores.filter((_, i) => i !== posicion));
+              }}
+            >
+              {textos.quitarColor}
+            </Button>
+          </div>
+        ))}
+        {colores.length >= maximoDeColores ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full sm:w-auto sm:justify-self-start"
+            onClick={() => {
+              setColores([...colores, { nombre: "", hex: colorInicial }]);
+            }}
+          >
+            {textos.agregarColor}
+          </Button>
+        )}
+      </fieldset>
+
+      <fieldset className="grid gap-3 border-t border-border pt-5">
+        <legend className="mb-1 text-sm font-semibold">{textos.especificaciones}</legend>
+        <p className={ayudaBase}>{textos.ayudaDeLasEspecificaciones}</p>
+        {especificaciones.map((fila, posicion) => (
+          <div key={posicion} className="grid gap-3 sm:grid-cols-[1fr_1.4fr_auto]">
+            <input
+              aria-label={textos.etiquetaDeLaEspecificacion}
+              placeholder={textos.etiquetaDeLaEspecificacion}
+              value={fila.etiqueta}
+              maxLength={40}
+              onChange={(e) => {
+                setEspecificaciones(especificaciones.map((otra, i) => (i === posicion ? { ...otra, etiqueta: e.target.value } : otra)));
+              }}
+              className={campoBase}
+            />
+            <input
+              aria-label={textos.valorDeLaEspecificacion}
+              placeholder={textos.valorDeLaEspecificacion}
+              value={fila.valor}
+              maxLength={80}
+              onChange={(e) => {
+                setEspecificaciones(especificaciones.map((otra, i) => (i === posicion ? { ...otra, valor: e.target.value } : otra)));
+              }}
+              className={campoBase}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                setEspecificaciones(especificaciones.filter((_, i) => i !== posicion));
+              }}
+            >
+              {textos.quitarEspecificacion}
+            </Button>
+          </div>
+        ))}
+        {especificaciones.length >= maximoDeEspecificaciones ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full sm:w-auto sm:justify-self-start"
+            onClick={() => {
+              setEspecificaciones([...especificaciones, { etiqueta: "", valor: "" }]);
+            }}
+          >
+            {textos.agregarEspecificacion}
+          </Button>
         )}
       </fieldset>
 

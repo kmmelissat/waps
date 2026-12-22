@@ -1,5 +1,6 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { validarAtributos, type Atributos, type DefinicionDeCampo } from "@/dominio/atributos";
+import { leerColores, leerEspecificaciones, type ColorDeProducto, type Especificacion } from "@/dominio/ficha-de-producto";
 import type { Ejecutor } from "../cliente";
 import { campoDefinicion, categoria, movimientoInventario, producto, productoFoto, proveedor } from "../esquema";
 import { rechazo, type Rechazo } from "./resultado";
@@ -19,6 +20,8 @@ export interface DatosDeProducto {
   readonly descripcion: string | null;
   readonly activo: boolean;
   readonly atributos: Atributos;
+  readonly colores: readonly ColorDeProducto[];
+  readonly especificaciones: readonly Especificacion[];
 }
 
 export interface CategoriaParaFormulario {
@@ -48,7 +51,7 @@ export interface ProductoDeLaLista {
 }
 
 export interface FichaDelProducto {
-  readonly fotos: readonly string[];
+  readonly fotos: readonly { readonly id: string; readonly color: string | null }[];
   readonly existencias: readonly { readonly sucursalId: string; readonly sucursal: string; readonly disponible: number; readonly reservada: number }[];
   readonly ventas: {
     readonly unidades: number;
@@ -176,6 +179,8 @@ export async function leerProductoParaEditar(ejecutor: Ejecutor, id: string): Pr
     descripcion: fila.descripcion,
     activo: fila.activo,
     atributos: fila.atributos as Atributos,
+    colores: leerColores(fila.colores),
+    especificaciones: leerEspecificaciones(fila.especificaciones),
   };
 }
 
@@ -184,7 +189,7 @@ export async function fichaDeProducto(ejecutor: Ejecutor, id: string, ahora: Dat
   const desde = new Date(ahora.getTime() - diasDeVentasDelProducto * 86_400_000).toISOString();
   const pagado = sql`exists (select 1 from transicion_de_estado t where t.entidad = 'pedido' and t.entidad_id = pe.id and t.a = 'pagado' and t.creado_en >= ${desde}::timestamptz)`;
   const [fotos, existencias, resumen, recientes, movimientos] = await Promise.all([
-    ejecutor.select({ id: productoFoto.id }).from(productoFoto).where(eq(productoFoto.productoId, id)).orderBy(asc(productoFoto.orden), asc(productoFoto.creadoEn)),
+    ejecutor.select({ id: productoFoto.id, color: productoFoto.color }).from(productoFoto).where(eq(productoFoto.productoId, id)).orderBy(asc(productoFoto.orden), asc(productoFoto.creadoEn)),
     ejecutor.execute<{ sucursal_id: string; sucursal: string; disponible: number; reservada: number }>(sql`
       select s.id as sucursal_id, s.nombre as sucursal,
              (case when c.rastreo = 'por_cantidad' then coalesce(e.cantidad - e.reservada, 0)
@@ -221,7 +226,7 @@ export async function fichaDeProducto(ejecutor: Ejecutor, id: string, ahora: Dat
   ]);
   const totales = [...resumen][0];
   return {
-    fotos: fotos.map((foto) => foto.id),
+    fotos: fotos.map((foto) => ({ id: foto.id, color: foto.color })),
     existencias: [...existencias].map((fila) => ({ sucursalId: fila.sucursal_id, sucursal: fila.sucursal, disponible: fila.disponible, reservada: fila.reservada })),
     ventas: {
       unidades: totales?.unidades ?? 0,
@@ -274,11 +279,15 @@ export async function editarProductoExistente(ejecutor: Ejecutor, id: string, da
 }
 
 /** Productos · Agregar una foto al final de las fotos de un producto, hasta el máximo permitido */
-export async function agregarFotoDeProducto(ejecutor: Ejecutor, productoId: string, foto: FotoGuardada): Promise<Resultado> {
+export async function agregarFotoDeProducto(ejecutor: Ejecutor, productoId: string, foto: FotoGuardada & { readonly color?: string | null }): Promise<Resultado> {
   return ejecutor.transaction(async (tx) => {
-    const [fila] = await tx.select({ id: producto.id }).from(producto).where(eq(producto.id, productoId)).for("update");
+    const [fila] = await tx.select({ id: producto.id, colores: producto.colores }).from(producto).where(eq(producto.id, productoId)).for("update");
     if (fila === undefined) {
       return rechazo("no_encontrado");
+    }
+    const color = nombreDeColorValido(fila.colores, foto.color ?? null);
+    if (color === undefined) {
+      return rechazo("color_invalido");
     }
     const [conteo] = await tx
       .select({ total: sql<number>`count(*)::int`, siguiente: sql<number>`coalesce(max(${productoFoto.orden}) + 1, 0)::int` })
@@ -289,10 +298,40 @@ export async function agregarFotoDeProducto(ejecutor: Ejecutor, productoId: stri
     }
     const [creada] = await tx
       .insert(productoFoto)
-      .values({ productoId, orden: conteo?.siguiente ?? 0, tipo: foto.tipo, contenido: foto.contenido, tamano: foto.contenido.length })
+      .values({ productoId, orden: conteo?.siguiente ?? 0, color, tipo: foto.tipo, contenido: foto.contenido, tamano: foto.contenido.length })
       .returning({ id: productoFoto.id });
     return creada === undefined ? rechazo("no_encontrado") : { ok: true, id: creada.id };
   });
+}
+
+function nombreDeColorValido(coloresGuardados: unknown, color: string | null): string | null | undefined {
+  if (color === null || color.trim() === "") {
+    return null;
+  }
+  return leerColores(coloresGuardados).find((candidato) => candidato.nombre.toLowerCase() === color.trim().toLowerCase())?.nombre;
+}
+
+/** Productos · Asignar una foto a uno de los colores del producto, o dejarla general con null */
+export async function cambiarColorDeFoto(ejecutor: Ejecutor, productoId: string, fotoId: string, color: string | null): Promise<Resultado> {
+  const [fila] = await ejecutor.select({ colores: producto.colores }).from(producto).where(eq(producto.id, productoId));
+  if (fila === undefined) {
+    return rechazo("no_encontrado");
+  }
+  const valido = nombreDeColorValido(fila.colores, color);
+  if (valido === undefined) {
+    return rechazo("color_invalido");
+  }
+  const cambiadas = await ejecutor
+    .update(productoFoto)
+    .set({ color: valido, actualizadoEn: new Date() })
+    .where(and(eq(productoFoto.id, fotoId), eq(productoFoto.productoId, productoId)))
+    .returning({ id: productoFoto.id });
+  return cambiadas.length === 0 ? rechazo("no_encontrado") : { ok: true, id: productoId };
+}
+
+/** Productos · Leer las fotos de un producto con su color, en orden, para la tienda */
+export async function fotosDeProductoConColor(ejecutor: Ejecutor, productoId: string): Promise<readonly { readonly id: string; readonly color: string | null }[]> {
+  return ejecutor.select({ id: productoFoto.id, color: productoFoto.color }).from(productoFoto).where(eq(productoFoto.productoId, productoId)).orderBy(asc(productoFoto.orden), asc(productoFoto.creadoEn));
 }
 
 /** Productos · Quitar una foto de un producto */

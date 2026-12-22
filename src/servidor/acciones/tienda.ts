@@ -7,7 +7,8 @@ import { aplicarOfertasAlCarrito, evaluarCarrito } from "@/dominio/carrito";
 import { listarSucursales } from "@/datos/sucursales";
 import { centavos, formatearUsd } from "@/dominio/dinero";
 import { capacidadDelNombre, contarFacetas, filtrarMercado, leerFiltrosDelMercado, marcaDelProducto, precioDeOferta } from "@/dominio/mercado";
-import { versionesDelModelo } from "@/dominio/versiones";
+import { opcionesDeCuotas, productosParecidos } from "@/dominio/ficha-de-producto";
+import { modeloDelNombre, versionesDelModelo } from "@/dominio/versiones";
 import { disponibilidadDeProducto, elegirDestacados, enlaceDeWhatsapp, filasDeDatos, ordenarComoEnLaConfiguracion } from "@/dominio/tienda";
 import { escaparateDelComercio } from "@/datos/escaparate";
 import { fotoDeSku, galeriaDeSku, promocionesVigentes } from "@/dominio/escaparate";
@@ -16,7 +17,8 @@ import { definirAccionPublica } from "../definir-accion";
 import { fotosDeProductos } from "../fotos-de-productos";
 import { datosDeVenta, productosVendibles, vendedorDeTarjetas } from "../tarjetas-de-la-tienda";
 
-const codigoDeCategoria = z.string().regex(/^[a-z][a-z0-9_]*$/);
+const parecidosEnLaFicha = 4;
+const codigoDeCategoria =z.string().regex(/^[a-z][a-z0-9_]*$/);
 
 function aTarjeta(producto: ProductoDeCatalogo, icono: string | undefined, fotos: ReadonlyMap<string, string>) {
   return {
@@ -128,10 +130,9 @@ export const productoDeLaTienda = definirAccionPublica({
     const fichas = new Map(ajustes.sucursales.map((s) => [s.codigo, s] as const));
     const color = typeof ficha.atributos.color === "string" && ficha.atributos.color.trim() !== "" ? ficha.atributos.color.trim() : null;
     const nombreDelProducto = new Map(mercado.productos.map((producto) => [producto.id, producto] as const));
-    const relacionados = mercado.productos
-      .filter((candidato) => candidato.categoria === ficha.categoria.codigo && candidato.id !== ficha.id)
-      .sort((a, b) => Number(fotoDeSku(fotos, b.sku) !== null) - Number(fotoDeSku(fotos, a.sku) !== null))
-      .slice(0, 8)
+    const conGrupo = mercado.productos.map((candidato) => ({ ...candidato, grupo: modeloDelNombre(candidato.nombre).toLowerCase() }));
+    const actualConGrupo = conGrupo.find((candidato) => candidato.id === ficha.id);
+    const relacionados = (actualConGrupo === undefined ? [] : productosParecidos(actualConGrupo, conGrupo, parecidosEnLaFicha))
       .map((candidato) => ({
         id: candidato.id,
         sku: candidato.sku,
@@ -152,7 +153,18 @@ export const productoDeLaTienda = definirAccionPublica({
         categoria: ficha.categoria,
         icono: ajustes.iconosDeCategoria[ficha.categoria.nombre] ?? null,
         foto: fotoDeSku(fotos, ficha.sku),
-        fotos: galeriaDeSku(fotos, ficha.sku),
+        galeria:
+          ficha.fotos.length > 0
+            ? ficha.fotos.map((foto) => ({ src: `/api/fotos/${foto.id}`, color: foto.color }))
+            : galeriaDeSku(fotos, ficha.sku).map((src) => ({ src, color: null })),
+        colores: ficha.colores.map((color) => ({ nombre: color.nombre, hex: color.hex })),
+        especificaciones: ficha.especificaciones,
+        descripcion: ficha.descripcion,
+        cuotas: opcionesDeCuotas(cobradoCentavos, mercado.escaparate.credito?.cuotas ?? null, mercado.escaparate.credito?.desdeCentavos ?? null).map((opcion) => ({
+          cantidad: opcion.cantidad,
+          monto: formatearUsd(centavos(opcion.montoCentavos)),
+          total: formatearUsd(centavos(opcion.montoCentavos * opcion.cantidad)),
+        })),
         marca: venta.marca ?? null,
         etiquetas: venta.etiquetas ?? [],
         color,

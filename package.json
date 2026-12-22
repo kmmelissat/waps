@@ -53,6 +53,7 @@
     "db:migrar": "tsx --conditions=react-server scripts/migrar.ts",
     "db:migrar:test": "tsx --conditions=react-server scripts/migrar.ts --prueba",
     "semilla": "tsx --conditions=react-server scripts/semilla.ts",
+    "db:migrar:nube": "tsx --conditions=react-server scripts/migrar-nube.ts",
     "demo:nube": "tsx --conditions=react-server scripts/demo-nube.ts",
     "waps:nube": "tsx --conditions=react-server scripts/waps-nube.ts",
     "conciliar": "tsx --conditions=react-server scripts/conciliar.ts",

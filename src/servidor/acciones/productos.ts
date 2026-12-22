@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   agregarFotoDeProducto,
   bytesMaximosDeUnaFoto,
+  cambiarColorDeFoto,
   camposDeCategoria,
   crearProductoNuevo,
   datosParaFormularioDeProducto,
@@ -13,6 +14,7 @@ import {
   listarProductosParaAdministrar,
   quitarFotoDeProducto,
 } from "@/datos/inventario/productos";
+import { maximoDeColores, maximoDeEspecificaciones } from "@/dominio/ficha-de-producto";
 import { atributosDeFormulario, centavosDeTexto, textoDeCentavos, tipoDeImagen } from "@/dominio/producto";
 import { definirAccion } from "../definir-accion";
 
@@ -46,6 +48,14 @@ const camposDelFormulario = {
     .pipe(z.string().max(4000, "La descripción es demasiado larga").nullable()),
   activo: z.union([z.boolean(), z.enum(["true", "false"]).transform((valor) => valor === "true")]).default(true),
   atributos: z.record(z.string(), z.string()).default({}),
+  colores: z
+    .array(z.object({ nombre: z.string().trim().min(1, "Falta el nombre del color").max(40), hex: z.string().regex(/^#[0-9a-fA-F]{6}$/, "El color debe ser un hex como #3a7bd5") }))
+    .max(maximoDeColores)
+    .default([]),
+  especificaciones: z
+    .array(z.object({ etiqueta: z.string().trim().min(1, "Falta la etiqueta").max(40), valor: z.string().trim().min(1, "Falta el valor").max(80) }))
+    .max(maximoDeEspecificaciones)
+    .default([]),
 };
 
 const entradaDeCrear = z.object({ ...camposDelFormulario, categoriaId: z.uuid() });
@@ -146,7 +156,7 @@ export const editarProducto = definirAccion({
 export const subirFotoDeProducto = definirAccion({
   roles: ["dueno"],
   sucursales: "no_aplica",
-  entrada: z.object({ productoId: z.uuid(), archivo: z.instanceof(File, { error: "Elige una imagen" }) }),
+  entrada: z.object({ productoId: z.uuid(), archivo: z.instanceof(File, { error: "Elige una imagen" }), color: z.string().trim().max(40).optional() }),
   async ejecutar({ entrada, db }) {
     if (entrada.archivo.size === 0 || entrada.archivo.size > bytesMaximosDeUnaFoto) {
       return { ok: false, error: "entrada_invalida", detalle: "La foto debe pesar menos de 4 MB" };
@@ -156,7 +166,7 @@ export const subirFotoDeProducto = definirAccion({
     if (tipo === null) {
       return { ok: false, error: "entrada_invalida", detalle: "La foto debe ser JPG, PNG o WebP" };
     }
-    const resultado = await agregarFotoDeProducto(db, entrada.productoId, { tipo, contenido });
+    const resultado = await agregarFotoDeProducto(db, entrada.productoId, { tipo, contenido, color: entrada.color ?? null });
     return resultado.ok ? { ok: true, datos: { id: resultado.id } } : { ok: false, error: "rechazado", detalle: resultado.motivo };
   },
 });
@@ -168,6 +178,17 @@ export const quitarFoto = definirAccion({
   entrada: z.object({ productoId: z.uuid(), fotoId: z.uuid() }),
   async ejecutar({ entrada, db }) {
     const resultado = await quitarFotoDeProducto(db, entrada.productoId, entrada.fotoId);
+    return resultado.ok ? { ok: true, datos: null } : { ok: false, error: "rechazado", detalle: resultado.motivo };
+  },
+});
+
+/** Productos · Asignar una foto a un color del producto, o dejarla general */
+export const asignarColorALaFoto = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({ productoId: z.uuid(), fotoId: z.uuid(), color: z.string().trim().max(40).nullable() }),
+  async ejecutar({ entrada, db }) {
+    const resultado = await cambiarColorDeFoto(db, entrada.productoId, entrada.fotoId, entrada.color);
     return resultado.ok ? { ok: true, datos: null } : { ok: false, error: "rechazado", detalle: resultado.motivo };
   },
 });

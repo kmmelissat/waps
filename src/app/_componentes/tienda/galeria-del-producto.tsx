@@ -40,6 +40,7 @@ export function GaleriaDelProducto({ nombre, icono, fotos }: { readonly nombre: 
                 fill
                 sizes="(min-width: 1024px) 540px, 100vw"
                 preload={posicion === 0}
+                unoptimized={foto.startsWith("/api/")}
                 className="object-contain p-6 mix-blend-multiply lg:p-10"
               />
             </li>
@@ -70,7 +71,7 @@ export function GaleriaDelProducto({ nombre, icono, fotos }: { readonly nombre: 
                 onClick={() => { ir(posicion); }}
                 className="relative block size-16 overflow-hidden rounded-2xl bg-(--tienda-lienzo) ring-2 ring-transparent transition-[box-shadow,opacity] duration-200 outline-none hover:opacity-80 focus-visible:ring-ring aria-[current=true]:ring-(--tienda-marca-texto) lg:size-[76px]"
               >
-                <Image src={foto} alt="" fill sizes="76px" className="object-contain p-1.5 mix-blend-multiply" />
+                <Image src={foto} alt="" fill sizes="76px" unoptimized={foto.startsWith("/api/")}className="object-contain p-1.5 mix-blend-multiply" />
               </button>
             </li>
           ))}

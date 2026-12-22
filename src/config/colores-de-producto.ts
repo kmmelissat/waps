@@ -25,6 +25,8 @@ const tonos: Readonly<Record<string, string>> = {
   "naranja cosmico": "#e8742f",
 };
 
+export const colorInicialDeProducto = "#3d6fd6";
+
 function normalizar(nombre: string): string {
   return nombre
     .normalize("NFD")

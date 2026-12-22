@@ -157,6 +157,8 @@ export const producto = pgTable(
     nombre: text("nombre").notNull(),
     atributos: jsonb("atributos").notNull().default({}),
     descripcion: text("descripcion"),
+    colores: jsonb("colores").notNull().default([]),
+    especificaciones: jsonb("especificaciones").notNull().default([]),
     precioCentavos: integer("precio_centavos").notNull(),
     costoPromedioCentavos: integer("costo_promedio_centavos").notNull().default(0),
     activo: boolean("activo").notNull().default(true),
@@ -178,6 +180,7 @@ export const productoFoto = pgTable(
       .notNull()
       .references(() => producto.id, { onDelete: "cascade" }),
     orden: integer("orden").notNull().default(0),
+    color: text("color"),
     tipo: text("tipo").notNull(),
     contenido: bytes("contenido").notNull(),
     tamano: integer("tamano").notNull(),

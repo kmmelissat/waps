@@ -27,7 +27,23 @@ export const textosDeRechazoDeLaTienda: Readonly<Record<string, string>> = {
 export const textoDeRechazoDeLaTiendaDesconocido = "No pudimos completar la acción. Intenta otra vez.";
 
 export const textosDeModalidad = { recoger: "Recoger en sucursal", entrega: "Entrega local" } as const;
-export const textoDeAgotadoEnTodas = "Agotado en todas las sucursales";
+export const textosDeLaFicha = {
+  compartir: "Compartir",
+  enlaceCopiado: "Enlace copiado",
+  noSePudoCompartir: "No pudimos compartir. Copia el enlace de la barra del navegador.",
+  meInteresa: "Me interesa",
+  colores: "Colores",
+  capacidad: "Capacidad",
+  version: "Elige tu versión",
+  vistaRapida: "Vista rápida",
+  datosDelFabricante: "Datos del fabricante; pueden variar según la región.",
+  descripcion: "Descripción",
+  cuotasConTarjeta: "Cuotas con tarjeta de crédito",
+  cuotasSinInteres: "Sin interés. Se cobra el total repartido en las cuotas que elijas.",
+  cuotasColumnas: { cuotas: "Cuotas", monto: "Cada mes", total: "Total" },
+  parecidos: "También te puede interesar",
+} as const;
+export const textoDeAgotadoEnTodas ="Agotado en todas las sucursales";
 
 export const textosDeDisponibilidad: Readonly<Record<Disponibilidad, string>> = {
   hoy_aqui: "Hoy en tu sucursal",

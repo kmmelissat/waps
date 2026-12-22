@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import type { Ejecutor } from "../cliente";
 import type { CriterioDeColeccion } from "@/config/escaparate";
 import type { ProductoDelCarrito } from "@/dominio/carrito";
+import { leerColores, leerEspecificaciones, type ColorDeProducto, type Especificacion } from "@/dominio/ficha-de-producto";
 import { vencerPedidosSegunPlazoDelComercio } from "../pedidos/vencer-sin-pagar";
+import { fotosDeProductoConColor } from "./productos";
 
 export interface CategoriaDeCatalogo {
   readonly codigo: string;
@@ -199,6 +201,10 @@ export interface FichaDeProducto {
   readonly precioCentavos: number;
   readonly porUnidad: boolean;
   readonly atributos: Readonly<Record<string, unknown>>;
+  readonly descripcion: string | null;
+  readonly colores: readonly ColorDeProducto[];
+  readonly especificaciones: readonly Especificacion[];
+  readonly fotos: readonly { readonly id: string; readonly color: string | null }[];
   readonly porSucursal: readonly { readonly id: string; readonly codigo: string; readonly nombre: string; readonly disponible: number }[];
 }
 
@@ -206,8 +212,8 @@ export interface FichaDeProducto {
 export async function obtenerFichaDeProducto(ejecutor: Ejecutor, id: string, ahora: Date): Promise<FichaDeProducto | null> {
   await vencerPedidosSegunPlazoDelComercio(ejecutor, ahora);
   const [producto] = [
-    ...(await ejecutor.execute<{ id: string; sku: string; nombre: string; precio: number; atributos: Record<string, unknown>; codigo: string; categoria: string; por_unidad: boolean }>(sql`
-      select p.id, p.sku, p.nombre, p.precio_centavos as precio, p.atributos, c.codigo, c.nombre as categoria, (c.rastreo = 'por_unidad') as por_unidad
+    ...(await ejecutor.execute<{ id: string; sku: string; nombre: string; precio: number; atributos: Record<string, unknown>; descripcion: string | null; colores: unknown; especificaciones: unknown; codigo: string; categoria: string; por_unidad: boolean }>(sql`
+      select p.id, p.sku, p.nombre, p.precio_centavos as precio, p.atributos, p.descripcion, p.colores, p.especificaciones, c.codigo, c.nombre as categoria, (c.rastreo = 'por_unidad') as por_unidad
       from producto p
       join categoria c on c.id = p.categoria_id
       where p.id = ${id}::uuid and p.activo
@@ -230,6 +236,10 @@ export async function obtenerFichaDeProducto(ejecutor: Ejecutor, id: string, aho
     precioCentavos: producto.precio,
     porUnidad: producto.por_unidad,
     atributos: producto.atributos,
+    descripcion: producto.descripcion,
+    colores: leerColores(producto.colores),
+    especificaciones: leerEspecificaciones(producto.especificaciones),
+    fotos: await fotosDeProductoConColor(ejecutor, id),
     porSucursal: [...sucursales].map((s) => ({ id: s.id, codigo: s.codigo, nombre: s.nombre, disponible: s.disponible })),
   };
 }

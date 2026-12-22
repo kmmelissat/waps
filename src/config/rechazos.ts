@@ -15,6 +15,7 @@ export const textosDeRechazo: Readonly<Record<string, string>> = {
   la_revision_cambio: "El inventario cambió desde la revisión. Revisa la carga de nuevo antes de guardar",
   sku_repetido: "Ya existe un producto con ese SKU",
   demasiadas_fotos: "Ya tiene el máximo de fotos. Quita una para subir otra",
+  color_invalido: "Ese color no está en la lista de colores del producto",
   atributos_invalidos: "Revisa los campos de la categoría: falta alguno obligatorio o tiene un valor inválido",
 };
 

@@ -14,7 +14,7 @@ Reglas, módulos y etapas: `docs/reto-comercio-agente.md`. Verificación: `npm r
 - Sin comentarios. Única excepción: `/** Área · Tarea */` antes de una función pública; alimenta `docs/mapa-de-funciones.md`.
 - Estados de pedidos y entregas: solo `src/config/estados.ts`; se cambian solo con `src/datos/pedidos/cambiar-estado.ts`.
 - Existencias, movimientos y reservas: solo con las funciones de `src/datos/inventario/`.
-- Migraciones, semilla y demo solo corren en bases locales `_dev` o `_test`.
+- La semilla y el demo solo corren en bases locales `_dev` o `_test`. Las migraciones también se aplican a la base remota con `npm run db:migrar:nube` (lee `DATABASE_URL_NUBE`, exige `sslmode=require`, no borra ni carga datos). Todo cambio de esquema se aplica ahí.
 - No actualices `tiempos/linea-base.json` sin aprobación.
 - Edita archivos solo con las herramientas Edit o Write. Nunca con python, sed, redirecciones (`>`, `>>`, `<<EOF`) ni otro script.
 - Antes de un comando que borre, copie o mueva: muéstralo y espera aprobación. Nunca con variables que puedan quedar vacías.

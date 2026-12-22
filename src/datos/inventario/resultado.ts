@@ -15,7 +15,8 @@ export type MotivoDeRechazo =
   | "la_revision_cambio"
   | "sku_repetido"
   | "atributos_invalidos"
-  | "demasiadas_fotos";
+  | "demasiadas_fotos"
+  | "color_invalido";
 
 export type Rechazo = { readonly ok: false; readonly motivo: MotivoDeRechazo };
 

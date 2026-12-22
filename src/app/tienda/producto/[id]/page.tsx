@@ -219,7 +219,7 @@ export default async function FichaDeProducto({
                     </span>
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-2 text-sm">
-                    <span aria-hidden="true" className={`size-2 rounded-full ${sucursal.disponible > 0 ? "bg-emerald-600" : "bg-zinc-300"}`} />
+                    <span aria-hidden="true" className={`size-2 rounded-full ${sucursal.disponible > 0 ? "bg-violet-600" : "bg-zinc-300"}`} />
                     {sucursal.disponible > 0 ? textosDeDisponibilidadEnSucursal.hay : textosDeDisponibilidadEnSucursal.noHay}
                   </span>
                 </li>

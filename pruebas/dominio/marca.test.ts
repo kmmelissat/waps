@@ -10,9 +10,9 @@ describe("marca del comercio", () => {
     expect(contraste("#000000", "#FFFFFF")).toBeCloseTo(21, 0);
   });
 
-  it("el texto blanco sobre el verde provisional no llega a 4.5 y el oscuro sí", () => {
-    expect(contraste("#5CBA90", "#FFFFFF")).toBeLessThan(contrasteMinimo);
-    expect(contraste("#5CBA90", "#1C1C1E")).toBeGreaterThanOrEqual(contrasteMinimo);
+  it("el texto blanco sobre el morado de Waps llega a 4.5 y el oscuro sobre el amarillo de acento también", () => {
+    expect(contraste("#5A35CD", "#FFFFFF")).toBeGreaterThanOrEqual(contrasteMinimo);
+    expect(contraste("#FFD84D", "#1C1C1E")).toBeGreaterThanOrEqual(contrasteMinimo);
   });
 
   it.each([
@@ -63,7 +63,7 @@ describe("marca del comercio", () => {
   });
 
   it("una configuración cuyo texto sobre el color principal no cumple, no carga", () => {
-    const mala = { ...configuracionTiendaCelulares, marca: { ...configuracionTiendaCelulares.marca, textoSobrePrimario: "#FFFFFF" } };
+    const mala = { ...configuracionTiendaCelulares, marca: { ...configuracionTiendaCelulares.marca, textoSobrePrimario: "#1C1C1E" } };
     expect(esquemaConfiguracionComercio.safeParse(mala).success).toBe(false);
   });
 
@@ -74,9 +74,9 @@ describe("marca del comercio", () => {
 
   it("traduce la marca a variables de estilo", () => {
     expect(variablesDeMarca(configuracionTiendaCelulares.marca)).toEqual({
-      "--primary": "#5CBA90",
-      "--primary-foreground": "#1C1C1E",
-      "--marca-acento": "#FCEFB6",
+      "--primary": "#5A35CD",
+      "--primary-foreground": "#FFFFFF",
+      "--marca-acento": "#FFD84D",
       "--marca-enlace": configuracionTiendaCelulares.marca.colorDeEnlace,
     });
   });

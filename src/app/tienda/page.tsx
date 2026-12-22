@@ -107,7 +107,7 @@ export default async function InicioDeLaTienda() {
         <ul aria-label="Categorías" className="mt-5 flex scroll-px-4 snap-x snap-proximity gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mt-7 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 xl:grid-cols-8 [&::-webkit-scrollbar]:hidden">
           {categorias.datos.map((categoria) => {
             const Icono = (categoria.icono === null ? undefined : iconos[categoria.icono]) ?? Package;
-            const foto = fotoPorCategoria.get(categoria.codigo);
+            const foto = categoria.foto ?? fotoPorCategoria.get(categoria.codigo);
             return (
               <li key={categoria.codigo} className="w-[132px] shrink-0 snap-start lg:w-auto">
                 <Link

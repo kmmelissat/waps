@@ -5,11 +5,13 @@ Tomado de https://waps.sv/ el 16/12/2026. Es referencia interna, no un manual of
 ## Colores (aproximados, medidos de una captura)
 | Uso | Color |
 |---|---|
-| Verde del logo | #5CBA90 |
-| Azul de acento y enlaces | #1C68FC |
-| Morado (inicio del degradado superior) | #5634CC |
+| Morado, color principal (dado por la tienda) | #5A35CD |
+| Verde del logo (dado por la tienda) | #59BF91 |
+| Azul de CrediWaps (dado por la tienda) | #1B6EFF |
 | Botón de WhatsApp | #24D266 |
 | Base | blanco y grises muy claros |
+
+La tienda corrigió la paleta el 22/12/2026: el principal es el morado, no el verde. El azul #1B6EFF da 4.45 de contraste sobre blanco, por debajo del 4.5 que exige el esquema; los enlaces siguen en #1A66F8 hasta que el dueño decida.
 
 La campaña navideña usa azul oscuro, morado, rojo y fucsia. Es de temporada, no parece la marca base.
 

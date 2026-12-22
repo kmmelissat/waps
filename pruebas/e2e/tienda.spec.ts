@@ -16,7 +16,7 @@ for (const ancho of anchos) {
       await expect(marca.getByLabel("waps")).toBeVisible();
       await expect(page.getByText(/Esto es un demo\. No se cobra nada\./)).toBeVisible();
       const primario = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--primary").trim().toLowerCase());
-      expect(primario).toBe("#5cba90");
+      expect(primario).toBe("#5a35cd");
       await sinScrollHorizontal(page);
       if (ancho === 375) expect(await objetivosTactilesPequenos(page)).toEqual([]);
 

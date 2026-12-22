@@ -1,6 +1,7 @@
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { paletaDeColecciones } from "../paleta";
 import { TarjetaDeProducto, type ProductoParaTarjeta } from "./tarjeta-de-producto";
 
 export interface ColeccionParaPortada {
@@ -12,10 +13,10 @@ export interface ColeccionParaPortada {
 }
 
 const tonos = [
-  { panel: "bg-(--tienda-marca-hondo) text-white", pie: "text-white/70", boton: "bg-white text-foreground", columnas: "lg:col-span-7" },
-  { panel: "bg-(--marca-acento) text-foreground", pie: "text-foreground/65", boton: "bg-foreground text-background", columnas: "lg:col-span-5" },
-  { panel: "bg-(--tienda-marca-suave) text-foreground", pie: "text-(--tienda-marca-texto)", boton: "bg-foreground text-background", columnas: "lg:col-span-5" },
-  { panel: "bg-(--tienda-lienzo) text-foreground", pie: "text-foreground/65", boton: "bg-foreground text-background", columnas: "lg:col-span-7" },
+  { ...paletaDeColecciones.morado, columnas: "lg:col-span-7" },
+  { ...paletaDeColecciones.amarillo, columnas: "lg:col-span-5" },
+  { ...paletaDeColecciones.azul, columnas: "lg:col-span-5" },
+  { ...paletaDeColecciones.fucsia, columnas: "lg:col-span-7" },
 ] as const;
 
 function Foto({ producto, tamano }: { readonly producto: ProductoParaTarjeta; readonly tamano: string }) {
@@ -58,7 +59,7 @@ function ArteDelEspecial({ variante, productos, total }: { readonly variante: nu
     return (
       <div aria-hidden="true" className={`${base} right-5 bottom-5 flex -space-x-4 group-hover:-translate-x-1`}>
         {[a, b, c].filter((producto): producto is ProductoParaTarjeta => producto !== undefined).map((producto) => (
-          <span key={producto.id} className="relative block size-[84px] overflow-hidden rounded-full bg-white shadow-md ring-4 ring-(--tienda-marca-suave) lg:size-[112px]">
+          <span key={producto.id} className={`relative block size-[84px] overflow-hidden rounded-full bg-white shadow-md ring-4 ${tonos[variante % tonos.length]?.anillo ?? ""} lg:size-28`}>
             <Foto producto={producto} tamano="112px" />
           </span>
         ))}

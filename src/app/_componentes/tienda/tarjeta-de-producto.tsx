@@ -20,8 +20,8 @@ export interface ProductoParaTarjeta {
 }
 
 const puntosDeDisponibilidad: Readonly<Record<Disponibilidad, string>> = {
-  hoy_aqui: "bg-emerald-600",
-  hoy: "bg-emerald-600",
+  hoy_aqui: "bg-violet-600",
+  hoy: "bg-violet-600",
   otra_sucursal: "bg-amber-500",
   agotado: "bg-zinc-300",
 };
@@ -79,7 +79,7 @@ export function TarjetaDelMercado({ producto }: { readonly producto: ProductoPar
             {aviso === null ? null : <p className="mt-1 text-[13px] text-muted-foreground">{aviso}</p>}
             {producto.disponibilidad === "hoy" || producto.disponibilidad === "hoy_aqui" ? (
               <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-600" />
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-violet-600" />
                 {textosDeDisponibilidad[producto.disponibilidad]}
               </p>
             ) : null}

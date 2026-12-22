@@ -35,20 +35,20 @@ describe("la tienda pública lee la marca de la configuración del comercio, sin
     ["el comercio ficticio", configuracionComercioFicticio],
   ] as const)("%s", async (_nombre, configuracion) => {
     await guardar(configuracion);
-    const marca = await marcaDelComercio({});
-    expect(marca.ok).toBe(true);
-    if (!marca.ok) return;
-    expect(marca.datos.nombreVisible).toBe(configuracion.marca.nombreVisible);
-    expect(marca.datos.logoTexto).toBe(configuracion.marca.logoTexto);
-    expect(marca.datos.variables["--primary"]).toBe(configuracion.marca.colorPrimario);
-    expect(marca.datos.variables["--primary-foreground"]).toBe(configuracion.marca.textoSobrePrimario);
     const contactos = await contactosDelComercio({});
     expect(contactos.ok && contactos.datos).toEqual(configuracion.contactos);
   });
 
-  it("sin configuración guardada usa la marca neutra y no la de ningún comercio", async () => {
+  it("la marca sale del código aunque la base guarde otra distinta", async () => {
+    await guardar(configuracionComercioFicticio);
     const marca = await marcaDelComercio({});
-    expect(marca.ok && marca.datos.nombreVisible).toBe("Comercio");
+    expect(marca.ok && marca.datos.variables["--primary"]).toBe(configuracionTiendaCelulares.marca.colorPrimario);
+    expect(marca.ok && marca.datos.nombreVisible).toBe(configuracionTiendaCelulares.marca.nombreVisible);
+  });
+
+  it("sin configuración guardada usa la marca del código", async () => {
+    const marca = await marcaDelComercio({});
+    expect(marca.ok && marca.datos.nombreVisible).toBe(configuracionTiendaCelulares.marca.nombreVisible);
   });
 
   it.each([

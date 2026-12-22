@@ -9,9 +9,9 @@ export const configuracionTiendaCelulares = esquemaConfiguracionComercio.parse({
   marca: {
     nombreVisible: "waps",
     logoTexto: "waps",
-    colorPrimario: "#5CBA90",
-    textoSobrePrimario: "#1C1C1E",
-    colorAcento: "#FCEFB6",
+    colorPrimario: "#5A35CD",
+    textoSobrePrimario: "#FFFFFF",
+    colorAcento: "#FFD84D",
     colorDeEnlace: "#1A66F8",
   },
   tienda: {

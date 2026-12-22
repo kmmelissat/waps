@@ -3,7 +3,8 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { paletaDeCarrusel } from "../paleta";
+import { paletaDeAdornos, paletaDeCarrusel } from "../paleta";
+import { Anillo, Confeti, Destello, Garabato, Puntos, Rayas, Regalo, Sello } from "./adornos-de-promocion";
 import type { Promocion } from "./escaparate";
 import type { ProductoParaTarjeta } from "./tarjeta-de-producto";
 
@@ -80,10 +81,21 @@ function Navidad({ promocion, productos, activa }: Datos) {
   const [uno, otro] = productos;
   return (
     <>
-      <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(120%_90%_at_85%_10%,#1f7a55_0%,#0e3b2b_55%,#0a2a1f_100%)]" />
+      <span aria-hidden="true" className={`absolute inset-0 ${paletaDeCarrusel.navidad.fondo}`} />
       <span aria-hidden="true" className="absolute -right-24 -bottom-40 size-[420px] rounded-full border border-white/10" />
       <span aria-hidden="true" className="absolute -right-8 -bottom-24 size-[300px] rounded-full border border-white/10" />
       <span aria-hidden="true" className="absolute inset-0 [background-image:radial-gradient(rgba(255,255,255,0.35)_1.2px,transparent_1.4px)] [background-position:0_0] [background-size:46px_46px] opacity-30 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
+      <Rayas className="-top-12 -left-20 h-[240px] w-[420px] -rotate-12 [mask-image:linear-gradient(to_right,black,transparent)]" />
+      <Regalo className="-right-10 -bottom-6 w-[150px] lg:-right-6 lg:-bottom-10 lg:w-[290px]" retraso={150} />
+      <Destello className="top-6 right-[38%] size-6 lg:size-8" color={paletaDeAdornos.amarillo} />
+      <Destello className="top-14 right-6 size-4 lg:top-10 lg:right-[34%] lg:size-6" color={paletaDeAdornos.blanco} retraso={700} />
+      <Destello className="bottom-8 left-[46%] size-5 lg:bottom-12 lg:size-7" color={paletaDeAdornos.fucsia} retraso={1300} />
+      <Destello className="top-1/2 right-3 hidden size-5 lg:block" color={paletaDeAdornos.amarillo} retraso={400} />
+      <Confeti className="top-10 left-[52%] h-2 w-5 rounded-sm" color={paletaDeAdornos.fucsia} giro={30} />
+      <Confeti className="top-24 right-[30%] size-2.5" color={paletaDeAdornos.amarillo} giro={0} retraso={900} />
+      <Confeti className="bottom-16 left-[40%] h-2 w-6 rounded-sm" color={paletaDeAdornos.celeste} giro={-35} retraso={500} />
+      <Confeti className="bottom-24 right-[46%] hidden size-2 lg:block" color={paletaDeAdornos.blanco} giro={0} retraso={1500} />
+      <Garabato className="bottom-5 left-6 hidden w-24 lg:block" color={paletaDeAdornos.amarillo} />
       <div className="relative flex h-full w-full items-center px-6 text-white lg:px-[92px]">
         <div>
           {promocion.vigenciaHasta === undefined ? null : (
@@ -95,7 +107,7 @@ function Navidad({ promocion, productos, activa }: Datos) {
         </div>
       </div>
       {uno === undefined ? null : (
-        <div aria-hidden="true" className="pointer-events-none absolute top-1/2 right-24 hidden -translate-y-1/2 lg:block">
+        <div aria-hidden="true" className="pointer-events-none absolute top-1/2 right-48 hidden -translate-y-1/2 lg:block">
           <div className="relative h-[250px] w-[330px]">
             <ProductoFlotante producto={uno} giro={-5} retraso={250} className="absolute top-0 left-4" />
             {otro === undefined ? null : <ProductoFlotante producto={otro} giro={6} retraso={380} className="absolute top-12 right-4" />}
@@ -110,17 +122,32 @@ function Cuotas({ promocion, cuotas, productos, activa }: Datos) {
   const [uno] = productos;
   return (
     <>
-      <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(120deg,#d7ecfb_0%,#bfe0f8_55%,#a9d3f3_100%)]" />
+      <span aria-hidden="true" className={`absolute inset-0 ${paletaDeCarrusel.cuotas.fondo}`} />
+      <span aria-hidden="true" className="pointer-events-none absolute -top-32 -left-24 size-[360px] rounded-full border-[28px] border-white/10" />
+      <span aria-hidden="true" className="pointer-events-none absolute -right-20 -bottom-44 size-[420px] rounded-full bg-white/10" />
+      <Puntos className="top-6 right-1/3 hidden h-24 w-40 opacity-40 lg:block" color={paletaDeAdornos.blanco} />
+      <Destello className="top-8 right-[44%] size-7 lg:size-9" color={paletaDeAdornos.amarillo} />
+      <Destello className="bottom-10 left-[42%] size-5" color={paletaDeAdornos.blanco} retraso={900} />
+      <Destello className="top-1/2 right-4 hidden size-6 lg:block" color={paletaDeAdornos.celeste} retraso={500} />
+      <Confeti className="top-16 left-[46%] size-3" color={paletaDeAdornos.amarillo} giro={0} retraso={300} />
+      <Confeti className="bottom-20 left-[36%] h-2 w-6 rounded-sm" color={paletaDeAdornos.fucsia} giro={-30} retraso={800} />
+      <Garabato className="bottom-6 left-6 hidden w-24 lg:block" color={paletaDeAdornos.celeste} />
+      <Sello
+        className="right-3 bottom-3 lg:top-8 lg:right-[34px] lg:bottom-auto"
+        tono="amarillo"
+        giro={8}
+        lineas={cuotas === null ? ["Sin tarjeta", "CrediWaps"] : [`Hasta ${cuotas}`, "cuotas"]}
+      />
       {cuotas === null ? null : (
         <span
           aria-hidden="true"
-          className="absolute -right-4 -bottom-16 text-[260px] leading-none font-bold tracking-[-0.06em] text-white/55 select-none lg:right-10 lg:-bottom-24 lg:text-[420px]"
+          className="absolute -right-4 -bottom-16 text-[260px] leading-none font-bold tracking-[-0.06em] text-white/20 select-none lg:right-10 lg:-bottom-24 lg:text-[420px]"
         >
           {cuotas}
         </span>
       )}
-      <div className={`relative flex h-full w-full items-center px-6 ${paletaDeCarrusel.azul.texto} lg:px-[92px]`}>
-        <Texto promocion={promocion} activa={activa} claseDeEtiqueta={paletaDeCarrusel.azul.etiqueta} claseDeTexto={paletaDeCarrusel.azul.suave} claseDeBoton={paletaDeCarrusel.azul.boton} />
+      <div className={`relative flex h-full w-full items-center px-6 ${paletaDeCarrusel.cuotas.texto} lg:px-[92px]`}>
+        <Texto promocion={promocion} activa={activa} claseDeEtiqueta={paletaDeCarrusel.cuotas.etiqueta} claseDeTexto={paletaDeCarrusel.cuotas.suave} claseDeBoton={paletaDeCarrusel.cuotas.boton} />
       </div>
       {uno === undefined || uno.cuota === undefined ? null : (
         <div aria-hidden="true" className="pointer-events-none absolute top-1/2 right-28 hidden -translate-y-1/2 lg:block">
@@ -141,7 +168,17 @@ function LikeNew({ promocion, productos, activa }: Datos) {
   const [uno] = productos;
   return (
     <>
-      <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(135deg,#ffe3d1_0%,#ffcdb4_100%)]" />
+      <span aria-hidden="true" className={`absolute inset-0 ${paletaDeCarrusel.likeNew.fondo}`} />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-20 size-[340px] rounded-full bg-white/25" />
+      <Anillo className="top-1/2 -right-24 size-[400px] -translate-y-1/2 lg:right-4 lg:size-[500px]" color={paletaDeAdornos.morado} />
+      <Puntos className="top-5 left-[46%] hidden h-20 w-36 opacity-30 lg:block" color={paletaDeAdornos.morado} />
+      <Sello className="top-4 right-4 lg:top-9 lg:right-[470px]" tono="morado" giro={-9} lineas={["Garantía", "5 meses"]} />
+      <Destello className="top-8 left-[44%] size-6 lg:size-8" color={paletaDeAdornos.fucsia} />
+      <Destello className="bottom-8 left-[50%] size-5" color={paletaDeAdornos.morado} retraso={900} />
+      <Destello className="top-1/2 right-[30%] hidden size-6 lg:block" color={paletaDeAdornos.blanco} retraso={400} />
+      <Confeti className="top-20 left-[56%] size-3" color={paletaDeAdornos.rojo} giro={0} retraso={200} />
+      <Confeti className="bottom-14 left-[42%] h-2 w-6 rounded-sm" color={paletaDeAdornos.morado} giro={35} retraso={700} />
+      <Garabato className="bottom-6 left-6 hidden w-24 lg:block" color={paletaDeAdornos.fucsia} />
       {uno === undefined ? null : (
         <div aria-hidden="true" className="absolute top-1/2 -right-16 size-[320px] -translate-y-1/2 lg:right-16 lg:size-[400px]">
           <span className="absolute inset-0 rounded-full bg-white/60" />
@@ -150,8 +187,8 @@ function LikeNew({ promocion, productos, activa }: Datos) {
           </span>
         </div>
       )}
-      <div className={`relative flex h-full w-full items-center px-6 ${paletaDeCarrusel.naranja.texto} lg:px-[92px]`}>
-        <Texto promocion={promocion} activa={activa} claseDeEtiqueta={paletaDeCarrusel.naranja.etiqueta} claseDeTexto={paletaDeCarrusel.naranja.suave} claseDeBoton={paletaDeCarrusel.naranja.boton} />
+      <div className={`relative flex h-full w-full items-center px-6 ${paletaDeCarrusel.likeNew.texto} lg:px-[92px]`}>
+        <Texto promocion={promocion} activa={activa} claseDeEtiqueta={paletaDeCarrusel.likeNew.etiqueta} claseDeTexto={paletaDeCarrusel.likeNew.suave} claseDeBoton={paletaDeCarrusel.likeNew.boton} />
       </div>
     </>
   );
@@ -160,7 +197,15 @@ function LikeNew({ promocion, productos, activa }: Datos) {
 function Otra({ promocion, productos, activa }: Datos) {
   return (
     <>
-      <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(135deg,#1b1340_0%,#3a2a8a_100%)]" />
+      <span aria-hidden="true" className={`absolute inset-0 ${paletaDeCarrusel.violeta.fondo}`} />
+      <span aria-hidden="true" className="pointer-events-none absolute -top-28 right-1/4 size-[320px] rounded-full border-[26px] border-white/10" />
+      <Puntos className="bottom-6 left-[44%] hidden h-20 w-40 opacity-30 lg:block" color={paletaDeAdornos.blanco} />
+      <Destello className="top-8 right-[40%] size-7 lg:size-9" color={paletaDeAdornos.amarillo} />
+      <Destello className="bottom-10 right-8 size-5 lg:right-[38%]" color={paletaDeAdornos.fucsia} retraso={800} />
+      <Destello className="top-12 right-6 size-4" color={paletaDeAdornos.celeste} retraso={1400} />
+      <Confeti className="top-1/2 left-[48%] size-3" color={paletaDeAdornos.fucsia} giro={0} retraso={300} />
+      <Confeti className="bottom-20 left-[40%] h-2 w-6 rounded-sm" color={paletaDeAdornos.amarillo} giro={30} retraso={600} />
+      <Garabato className="top-6 left-6 hidden w-24 lg:block" color={paletaDeAdornos.lila} />
       <div className="relative flex h-full w-full items-center px-6 text-white lg:px-[92px]">
         <Texto promocion={promocion} activa={activa} claseDeEtiqueta="bg-white/15 text-white" claseDeTexto="text-white/80" claseDeBoton={paletaDeCarrusel.violeta.botonClaro} />
       </div>

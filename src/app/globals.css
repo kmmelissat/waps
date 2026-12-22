@@ -221,6 +221,48 @@
   animation-delay: var(--retraso, 0ms);
 }
 
+@keyframes tienda-destello {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.7) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(25deg);
+  }
+}
+
+@keyframes tienda-deriva {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--giro, 0deg));
+  }
+  50% {
+    transform: translateY(-10px) rotate(calc(var(--giro, 0deg) + 4deg));
+  }
+}
+
+@keyframes tienda-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tienda .destello {
+  animation: tienda-destello 2.6s ease-in-out infinite;
+  animation-delay: var(--retraso, 0ms);
+}
+
+.tienda .deriva {
+  animation: tienda-deriva 5s ease-in-out infinite;
+  animation-delay: var(--retraso, 0ms);
+}
+
+.tienda .girar {
+  animation: tienda-girar 30s linear infinite;
+}
+
 .tienda .pulso {
   animation: tienda-pulso 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }

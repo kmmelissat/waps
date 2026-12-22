@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { categoriasDeLaTienda } from "@/servidor/acciones/tienda";
 import { buttonVariants } from "../../_componentes/ui/button";
@@ -27,8 +28,12 @@ export default async function CategoriasDeLaTienda() {
                 href={`/tienda/categoria/${categoria.codigo}`}
                 className="flex min-h-24 items-center gap-4 rounded-[22px] bg-(--tienda-lienzo) px-5 py-4 transition-[background-color,transform] duration-200 hover:bg-(--tienda-marca-suave) active:scale-[0.985]"
               >
-                <span className="flex size-14 shrink-0 items-center justify-center">
-                  <ProductoDibujado icono={categoria.icono} />
+                <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
+                  {categoria.foto === null ? (
+                    <ProductoDibujado icono={categoria.icono} />
+                  ) : (
+                    <Image src={categoria.foto} alt="" fill sizes="64px" className="object-cover" />
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-base font-semibold">{categoria.nombre}</b>

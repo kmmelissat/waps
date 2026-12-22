@@ -46,12 +46,18 @@ export const portadaDeLaTienda = definirAccionPublica({
 export const categoriasDeLaTienda = definirAccionPublica({
   entrada: z.object({}),
   async ejecutar({ db }) {
-    const [categorias, ajustes] = await Promise.all([listarCategoriasDeCatalogo(db, new Date()), ajustesDelPanelDelComercio(db)]);
+    const [categorias, ajustes, fotos, mercado] = await Promise.all([listarCategoriasDeCatalogo(db, new Date()), ajustesDelPanelDelComercio(db), fotosDeProductos(), productosVendibles(db)]);
+    const fotoPorCategoria = new Map<string, string>();
+    for (const producto of mercado.productos) {
+      const foto = fotoDeSku(fotos, producto.sku);
+      if (foto !== null && !fotoPorCategoria.has(producto.categoria)) fotoPorCategoria.set(producto.categoria, foto);
+    }
     return {
       ok: true,
       datos: ordenarComoEnLaConfiguracion(categorias, ajustes.ordenDeCategorias).map((categoria) => ({
         ...categoria,
         icono: ajustes.iconosDeCategoria[categoria.nombre] ?? null,
+        foto: fotoPorCategoria.get(categoria.codigo) ?? null,
       })),
     };
   },

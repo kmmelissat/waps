@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { esquemaConfiguracionComercio, esquemaMarca, esquemaPagos, esquemaReservas, esquemaTextosDeLaTienda, horasParaPagarPorDefecto, marcaNeutra, textosNeutrosDeLaTienda, type ConfiguracionComercio } from "@/config/esquema-comercio";
+import { esquemaConfiguracionComercio, esquemaPagos, esquemaReservas, esquemaTextosDeLaTienda, horasParaPagarPorDefecto, textosNeutrosDeLaTienda, type ConfiguracionComercio } from "@/config/esquema-comercio";
+import { configuracionTiendaCelulares } from "@/config/tienda-celulares";
 import { esquemaAgente, type ConfiguracionDelAgente } from "@/config/agente";
 import type { Marca } from "@/dominio/marca";
 import type { Ejecutor } from "./cliente";
@@ -11,7 +12,6 @@ const esquemaDeLoGuardado = z.object({ reservas: esquemaReservas }).loose();
 const esquemaDeAjustes = z
   .object({
     zonaHoraria: z.string().min(1),
-    marca: esquemaMarca,
     tienda: esquemaTextosDeLaTienda,
     pagos: esquemaPagos,
     reorden: z.object({ reservaPorDefecto: z.number().int().nonnegative() }).loose(),
@@ -59,7 +59,7 @@ export interface AjustesDelPanel {
   readonly ordenDeCategorias: readonly string[];
 }
 
-const ajustesPorDefecto: AjustesDelPanel = { marca: marcaNeutra, tienda: textosNeutrosDeLaTienda, camposDeCategoria: {}, pagosSimulados: false, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {}, ordenDeCategorias: [] };
+const ajustesPorDefecto: AjustesDelPanel = { marca: configuracionTiendaCelulares.marca, tienda: textosNeutrosDeLaTienda, camposDeCategoria: {}, pagosSimulados: false, zonaHoraria: "America/El_Salvador", umbralPorAgotarse: 2, contactos: [], sucursales: [], iconosDeCategoria: {}, ordenDeCategorias: [] };
 
 /** Configuración · Leer la configuración completa del comercio, validada */
 export async function configuracionDelComercio(ejecutor: Ejecutor): Promise<ConfiguracionComercio> {
@@ -129,7 +129,7 @@ export async function ajustesDelPanelDelComercio(ejecutor: Ejecutor): Promise<Aj
     return ajustesPorDefecto;
   }
   return {
-    marca: leido.data.marca,
+    marca: configuracionTiendaCelulares.marca,
     tienda: leido.data.tienda,
     pagosSimulados: leido.data.pagos.simulados,
     camposDeCategoria: Object.fromEntries(leido.data.categorias.map((c) => [c.codigo, c.campos.map((campo) => ({ clave: campo.clave, etiqueta: campo.etiqueta }))] as const)),

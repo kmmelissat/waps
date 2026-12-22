@@ -37,6 +37,10 @@ function esProduccionEnEjecucion(origen: Readonly<Record<string, string | undefi
   return origen["NODE_ENV"] === "production" && origen["NEXT_PHASE"] !== "phase-production-build";
 }
 
+export function esEntornoDeDesarrollo(origen: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  return origen["NODE_ENV"] !== "production";
+}
+
 export function leerEntorno(origen: Readonly<Record<string, string | undefined>> = process.env): Entorno {
   if (!esProduccionEnEjecucion(origen)) {
     return esquemaDeDesarrollo.parse(origen);

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
+import { esEntornoDeDesarrollo } from "@/config/entorno";
 import { marcaDelComercio } from "@/servidor/acciones/panel";
 import { RegistroDelServiceWorker } from "./_componentes/registro-del-service-worker";
 import "./globals.css";
@@ -15,7 +16,7 @@ export default async function DisenoRaiz({ children }: { children: ReactNode }) 
     <html lang="es-SV">
       <body className="min-h-dvh antialiased" style={variables}>
         {children}
-        <RegistroDelServiceWorker />
+        <RegistroDelServiceWorker enDesarrollo={esEntornoDeDesarrollo()} />
       </body>
     </html>
   );

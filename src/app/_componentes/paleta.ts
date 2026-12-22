@@ -11,6 +11,23 @@ export const paleta = {
   lienzoTranslucido: "bg-[#f7f7f5]/85",
   dato: "bg-(--marca-enlace)",
   datoApagado: "bg-[color-mix(in_srgb,var(--marca-enlace)_22%,white)]",
+  botonDeWhatsapp: "bg-[#25d366]",
+} as const;
+
+export const paletaDeCarrusel = {
+  etiquetaDeOferta: "bg-[#e5484d]",
+  cuota: "text-[#1478c4]",
+  azul: { texto: "text-[#0b2a44]", etiqueta: "bg-[#0b2a44] text-white", suave: "text-[#0b2a44]/75", boton: "bg-[#0b2a44] text-white" },
+  naranja: { texto: "text-[#4a1d0a]", etiqueta: "bg-[#e2603a] text-white", suave: "text-[#4a1d0a]/80", boton: "bg-[#4a1d0a] text-white" },
+  violeta: { botonClaro: "bg-white text-[#1b1340]" },
+} as const;
+
+export const tonosDelDibujo = {
+  celular: { de: "#e2dfd9", a: "#b8b3aa", lente: "#1b1b1d" },
+  laptop: { de: "#2b2b30", a: "#0d0d10", base: "#1a1a1d" },
+  tableta: { de: "#2c2c31", a: "#0e0e11", marco: "#cfcfd4" },
+  reloj: { correa: "#cfcfd4", caja: "#b9b9bf", pantalla: "#0b0b0d", corona: "#a4a4aa" },
+  laptopTapa: { de: "#d9d9de", a: "#b5b5bb" },
 } as const;
 
 export const coloresDeEstadoDePedido: Readonly<Record<string, { readonly fondo: string; readonly punto: string }>> = {

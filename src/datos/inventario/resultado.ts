@@ -12,7 +12,10 @@ export type MotivoDeRechazo =
   | "sin_permiso"
   | "motivo_requerido"
   | "ya_aplicada"
-  | "la_revision_cambio";
+  | "la_revision_cambio"
+  | "sku_repetido"
+  | "atributos_invalidos"
+  | "demasiadas_fotos";
 
 export type Rechazo = { readonly ok: false; readonly motivo: MotivoDeRechazo };
 

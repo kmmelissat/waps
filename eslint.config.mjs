@@ -112,6 +112,13 @@ export default defineConfig(
     ]),
   },
   {
+    files: ["src/app/api/fotos/**"],
+    rules: prohibirImportar([
+      [importarDatos, "Las rutas de fotos no leen la base: llaman a servidor/."],
+      [["drizzle-orm", "drizzle-orm/*", "postgres", "bcryptjs", "node:*"], "Las rutas de fotos no usan librerías de servidor: llaman a servidor/."],
+    ]),
+  },
+  {
     files: ["src/**"],
     ignores: ["src/config/entorno.ts"],
     rules: {

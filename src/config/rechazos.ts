@@ -13,6 +13,9 @@ export const textosDeRechazo: Readonly<Record<string, string>> = {
   motivo_requerido: "Escribe el motivo de la cancelación",
   ya_aplicada: "Esta carga ya se aplicó",
   la_revision_cambio: "El inventario cambió desde la revisión. Revisa la carga de nuevo antes de guardar",
+  sku_repetido: "Ya existe un producto con ese SKU",
+  demasiadas_fotos: "Ya tiene el máximo de fotos. Quita una para subir otra",
+  atributos_invalidos: "Revisa los campos de la categoría: falta alguno obligatorio o tiene un valor inválido",
 };
 
 export const textosDeRechazoDeCarga: Readonly<Record<string, string>> = {

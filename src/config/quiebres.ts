@@ -44,6 +44,12 @@ export const etiquetasDeCifrasDeQuiebres = {
   sugerida: "Pedir",
 } as const;
 
+export const etiquetasDeAcierto = {
+  precision: "De cada 100 avisos, acertó",
+  exhaustividad: "De cada 100 quiebres, avisó",
+  sinDatos: "Sin datos",
+} as const;
+
 export const etiquetasDeSimulacion = {
   aciertos: "Avisó y hacía falta",
   falsasAlarmas: "Falsas alarmas",

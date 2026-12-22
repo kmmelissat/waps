@@ -4,7 +4,7 @@ import { diasDeSimulacionPorDefecto, diasMaximosDeSimulacion, textosDeEstadoDeQu
 import { ajustesDeQuiebresDelComercio } from "@/datos/comercio";
 import { leerQuiebres } from "@/datos/inventario/quiebres";
 import { simularConHistorial } from "@/datos/inventario/simulacion";
-import type { ResultadoDeSimulacion } from "@/dominio/simulacion-de-quiebres";
+import { medirAcierto, type ResultadoDeSimulacion } from "@/dominio/simulacion-de-quiebres";
 import { definirAccion } from "../definir-accion";
 
 function lecturaDeSimulacion(totales: ResultadoDeSimulacion): string {
@@ -57,6 +57,6 @@ export const simulacionDeQuiebres = definirAccion({
     const ajustes = await ajustesDeQuiebresDelComercio(db);
     const dias = entrada.dias ?? diasDeSimulacionPorDefecto;
     const totales = await simularConHistorial(db, { sucursalesIds: "todas", hasta: new Date(), dias, ajustes });
-    return { ok: true, datos: { dias, totales, lectura: lecturaDeSimulacion(totales) } };
+    return { ok: true, datos: { dias, totales, acierto: medirAcierto(totales), lectura: lecturaDeSimulacion(totales) } };
   },
 });

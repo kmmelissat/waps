@@ -17,6 +17,23 @@ export interface ResultadoDeSimulacion {
   readonly diasEvaluados: number;
 }
 
+export interface AciertoDeSimulacion {
+  readonly precision: number | null;
+  readonly exhaustividad: number | null;
+}
+
+function razon(parte: number, total: number): number | null {
+  return total === 0 ? null : parte / total;
+}
+
+/** Quiebres · Medir qué fracción de los avisos acertó y qué fracción de los quiebres avisó */
+export function medirAcierto(resultado: ResultadoDeSimulacion): AciertoDeSimulacion {
+  return {
+    precision: razon(resultado.aciertos, resultado.aciertos + resultado.falsasAlarmas),
+    exhaustividad: razon(resultado.aciertos, resultado.aciertos + resultado.noDetectados),
+  };
+}
+
 function sumar(valores: readonly number[], desde: number, hasta: number): number {
   let total = 0;
   for (let dia = desde; dia < hasta; dia += 1) {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   diasDeSimulacionPorDefecto,
+  etiquetasDeAcierto,
   etiquetasDeSimulacion,
   filtrosDeQuiebres,
   opcionesDeDiasDeSimulacion,
@@ -120,7 +121,18 @@ export default async function PaginaDeQuiebres({ searchParams }: { readonly sear
           ) : (
             <>
               <p className="mt-4 font-semibold">{simulacion.datos.lectura}</p>
-              <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <dl aria-label="Acierto del aviso" className="mt-4 grid gap-3 sm:grid-cols-2">
+                {(["precision", "exhaustividad"] as const).map((clave) => {
+                  const valor = simulacion.datos.acierto[clave];
+                  return (
+                    <Tarjeta key={clave}>
+                      <dt className="text-sm text-muted-foreground">{etiquetasDeAcierto[clave]}</dt>
+                      <dd className="mt-1 text-3xl font-bold tracking-tight tabular-nums">{valor === null ? etiquetasDeAcierto.sinDatos : `${Math.round(valor * 100)}`}</dd>
+                    </Tarjeta>
+                  );
+                })}
+              </dl>
+              <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {(["aciertos", "falsasAlarmas", "noDetectados", "silenciosCorrectos"] as const).map((clave) => (
                   <Tarjeta key={clave}>
                     <dt className="text-sm text-muted-foreground">{etiquetasDeSimulacion[clave]}</dt>

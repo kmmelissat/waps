@@ -61,14 +61,14 @@ export async function autorizar(entrada: unknown, origen: string): Promise<Sesio
   }
   const ahora = Date.now();
   const correo = credenciales.data.correo.trim().toLowerCase();
-  const dentroPorOrigen = limitePorOrigen.intentar(origen, ahora);
-  const dentroPorCorreo = limitePorCorreo.intentar(correo, ahora);
-  if (!dentroPorOrigen || !dentroPorCorreo) {
+  if (limitePorOrigen.superado(origen, ahora) || limitePorCorreo.superado(correo, ahora)) {
     return null;
   }
   const encontrado = await buscarUsuarioPorCorreo(baseDeDatos(), correo);
   const claveCorrecta = await bcrypt.compare(credenciales.data.clave, encontrado?.claveHash ?? hashFalso);
   if (encontrado === null || !encontrado.activo || !claveCorrecta) {
+    limitePorOrigen.registrar(origen, ahora);
+    limitePorCorreo.registrar(correo, ahora);
     return null;
   }
   const usuario: SesionUsuario = {

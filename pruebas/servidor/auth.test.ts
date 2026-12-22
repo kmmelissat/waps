@@ -35,6 +35,13 @@ describe("acceso", () => {
     expect(await autorizar({ correo: "ana@x.com", clave: claveBuena }, "1.1.1.1")).toBeNull();
   });
 
+  it("no cuenta los accesos correctos contra el límite", async () => {
+    buscar.mockResolvedValue(usuario);
+    for (let i = 0; i < 12; i++) {
+      expect((await autorizar({ correo: "ana@x.com", clave: claveBuena }, "5.5.5.5"))?.id).toBe("u1");
+    }
+  });
+
   it("corta por origen aunque cambien los correos", async () => {
     buscar.mockResolvedValue(null);
     for (let i = 0; i < 30; i++) {

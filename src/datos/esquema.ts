@@ -543,3 +543,17 @@ export const ordenDeCompra = pgTable(
     check("orden_de_compra_recibida_con_fecha", sql`(${tabla.estado} = 'recibida') = (${tabla.recibidaEn} is not null)`),
   ],
 );
+
+export const claveDeAjustesDelComercio = "principal";
+
+export const ajustesComercio = pgTable(
+  "ajustes_comercio",
+  {
+    id: id(),
+    clave: text("clave").notNull().unique().default(claveDeAjustesDelComercio),
+    ajustes: jsonb("ajustes").notNull().default({}),
+    actualizadoPorId: uuid("actualizado_por_id").references(() => usuario.id),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (tabla) => [check("ajustes_comercio_clave_principal", sql`${tabla.clave} = 'principal'`)],
+);

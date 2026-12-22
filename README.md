@@ -12,6 +12,8 @@ npm run check
 ```
 `check` levanta Postgres con Docker (puerto 5433, bases `comercio_dev` y `comercio_test`), aplica las migraciones a la base de pruebas y corre todo. Funciona desde cero.
 
+Varias sesiones a la vez: cada una define `BASE_DE_PRUEBA=comercio_<sesión>_test` y corre `npm run db:migrar:test` para tener su propia base de pruebas.
+
 Sin Docker: instala Postgres 16 en el puerto 5433 con usuario y clave `comercio`, y crea las bases `comercio_dev` y `comercio_test`.
 
 ## Con datos de prueba

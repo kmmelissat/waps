@@ -124,3 +124,15 @@ export function cambiarEstadoDePedido(ejecutor: Ejecutor, cambio: CambioDePedido
 export function cambiarEstadoDeEntrega(ejecutor: Ejecutor, cambio: CambioDeEstado) {
   return cambiar(ejecutor, "entrega", estadosDeEntrega, cambio);
 }
+
+/** Entregas · Guardar el repartidor o la dirección de una entrega sin tocar su estado */
+export async function guardarDatosDeEntrega(
+  ejecutor: Ejecutor,
+  entregaId: string,
+  datos: { readonly repartidorId?: string | null; readonly direccion?: string },
+): Promise<void> {
+  await ejecutor
+    .update(entrega)
+    .set({ ...datos, actualizadoEn: sql`now()` })
+    .where(eq(entrega.id, entregaId));
+}

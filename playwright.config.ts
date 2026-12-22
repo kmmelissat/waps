@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
+import { urlDeBaseDePrueba } from "./src/config/base-de-prueba";
 
-const urlBaseDePrueba = "postgres://comercio:comercio@localhost:5433/comercio_test";
+const urlBaseDePrueba = urlDeBaseDePrueba(process.env.BASE_DE_PRUEBA);
+process.env.DATABASE_URL = urlBaseDePrueba;
 
 export default defineConfig({
   testDir: "pruebas/e2e",

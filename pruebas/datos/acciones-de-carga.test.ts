@@ -14,7 +14,7 @@ const sesion = vi.hoisted(() => ({ actual: null as SesionUsuario | null }));
 vi.mock("@/servidor/sesion", () => ({ sesionActual: () => Promise.resolve(sesion.actual) }));
 vi.mock("@/servidor/auth", () => ({ signIn: vi.fn(), signOut: vi.fn(), auth: vi.fn(), handlers: {} }));
 
-const { leerArchivoDeCarga, previsualizarCarga, confirmarCarga, filasDeCarga, descargarErroresDeCarga, descargarPlantillaDeCarga, aceptarSucursalesDeCarga } = await import("@/servidor/acciones/carga");
+const { leerArchivoDeCarga, previsualizarCarga, confirmarCarga, filasDeCarga, descargarErroresDeCarga, descargarPlantillaDeCarga, aceptarSucursalesDeCarga, resumenPorSucursalDeCarga } = await import("@/servidor/acciones/carga");
 const { db, sql: conexion } = conectarBasePrueba();
 let e: Escenario;
 
@@ -275,6 +275,63 @@ describe("revisar sin guardar", () => {
     const todas = await filasDeCarga({ cargaId, filtro: "todas", desde: 5, limite: 5 });
     expect(todas.ok && todas.datos.filas).toHaveLength(2);
     expect(todas.ok && todas.datos.total).toBe(7);
+  });
+});
+
+describe("vista previa, resumen y búsqueda", () => {
+  it("leer el archivo devuelve las primeras filas de cada hoja, también sin categoría", async () => {
+    const resultado = await leerArchivoDeCarga(formulario(await bytesDeLibro([hojaDeEquipos, { ...hojaDeAccesorios, nombre: "Hoja1" }])));
+    expect(resultado.ok).toBe(true);
+    if (!resultado.ok) return;
+    const [equipos, sinCategoria] = resultado.datos.hojas;
+    expect(equipos?.primerasFilas.map((fila) => fila.numero)).toEqual([2, 3, 4, 5]);
+    expect(equipos?.primerasFilas[0]?.celdas.slice(0, 3)).toEqual(["TEL-1", "Teléfono Alfa", imeiA]);
+    expect(sinCategoria?.primerasFilas.map((fila) => fila.numero)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("resume por sucursal y producto solo lo que entra, con el valor al costo ya formateado", async () => {
+    const { cargaId } = await revisada();
+    const resultado = await resumenPorSucursalDeCarga({ cargaId });
+    expect(resultado.ok && resultado.datos).toMatchObject({
+      equipos: 2,
+      unidades: 25,
+      costo: "$932.50",
+      sucursales: [
+        { nombre: "Centro", equipos: 1, unidades: 25, costo: "$522.50", productos: [{ sku: "ACC-9", unidades: 25, costo: "$112.50" }, { sku: "TEL-1", equipos: 1, costo: "$410.00" }] },
+        { nombre: "Norte", equipos: 1, unidades: 0, costo: "$410.00" },
+      ],
+    });
+  });
+
+  it("el resumen incluye las sucursales que el dueño aceptó", async () => {
+    const hoja: HojaDePrueba = { nombre: "Accesorios", filas: [encabezadosDeAccesorios, ["ACC-9", "Cargador de 20 W", "Centrro", 2, "4.50", "9.99"]] };
+    const previa = await previsualizarCarga(formulario(await bytesDeLibro([hoja]), [{ hoja: "Accesorios", categoria: "accesorios" }]));
+    if (!previa.ok) throw new Error("no se revisó");
+    const { cargaId } = previa.datos;
+    expect((await resumenPorSucursalDeCarga({ cargaId }))).toMatchObject({ ok: true, datos: { unidades: 0, sucursales: [] } });
+    await aceptarSucursalesDeCarga({ cargaId, aceptaciones: [{ texto: "Centrro", sucursal: "centro" }] });
+    expect((await resumenPorSucursalDeCarga({ cargaId }))).toMatchObject({ ok: true, datos: { unidades: 2, sucursales: [{ nombre: "Centro" }] } });
+  });
+
+  it("busca las filas por IMEI, SKU o nombre, junto con el filtro y por partes", async () => {
+    const { cargaId } = await revisada();
+    const numeros = async (busqueda: string, filtro: "todas" | "errores" = "todas", desde = 0, limite = 20) => {
+      const resultado = await filasDeCarga({ cargaId, filtro, desde, limite, busqueda });
+      if (!resultado.ok) throw new Error("no se buscó");
+      return { total: resultado.datos.total, filas: resultado.datos.filas.map((fila) => `${fila.hoja}:${String(fila.numero)}`) };
+    };
+    expect(await numeros(imeiB)).toEqual({ total: 1, filas: ["Equipos:3"] });
+    expect(await numeros("acc-9")).toEqual({ total: 2, filas: ["Accesorios:2", "Accesorios:3"] });
+    expect(await numeros("telefono alfa", "errores")).toEqual({ total: 1, filas: ["Equipos:4"] });
+    expect(await numeros("teléfono", "todas", 2, 1)).toMatchObject({ total: 4, filas: ["Equipos:4"] });
+    expect(await numeros("no existe")).toEqual({ total: 0, filas: [] });
+  });
+
+  it("el resumen es solo del dueño y de una carga que existe", async () => {
+    const { cargaId } = await revisada();
+    expect(await resumenPorSucursalDeCarga({ cargaId: crypto.randomUUID() })).toMatchObject({ ok: false, detalle: "no_encontrado" });
+    sesion.actual = { id: e.usuarioId, nombre: "S", rol: "sucursal", sucursalesIds: [e.centroId] };
+    expect(await resumenPorSucursalDeCarga({ cargaId })).toMatchObject({ ok: false, error: "no_autorizado" });
   });
 });
 

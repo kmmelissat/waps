@@ -5,10 +5,12 @@ import type { ConfiguracionComercio } from "@/config/esquema-comercio";
 import { aceptarSucursalesEnCarga } from "@/datos/cargas/aceptar-sucursales";
 import { aplicarCarga, type HojaDeCarga } from "@/datos/cargas/aplicar";
 import { crearBorradorDeCarga } from "@/datos/cargas/borrador";
-import { cargaAplicadaConHuellaDeArchivo, filasDeCargaGuardada, filasQueNoEntran, obtenerCarga } from "@/datos/cargas/consultas";
+import { cargaAplicadaConHuellaDeArchivo, filasDeCargaGuardada, filasQueEntran, filasQueNoEntran, obtenerCarga } from "@/datos/cargas/consultas";
 import { configuracionDelComercio } from "@/datos/comercio";
-import { adivinarCategoria } from "@/dominio/carga-hojas";
+import { adivinarCategoria, primerasFilas } from "@/dominio/carga-hojas";
+import { resumirPorSucursalYProducto } from "@/dominio/carga-resumen";
 import { claveDeComparacion } from "@/dominio/carga-texto";
+import { centavos, formatearUsd } from "@/dominio/dinero";
 import { definirAccion, type ResultadoDeAccion } from "../definir-accion";
 import { libroDeErrores, plantillaDeCarga } from "../carga/escribir-libro";
 import { huellaDeBytes, leerLibro, type HojaLeida } from "../carga/leer-libro";
@@ -81,15 +83,16 @@ export const leerArchivoDeCarga = definirAccion({
       const elegida: EleccionDeHoja | undefined = entrada.elecciones?.find((eleccion) => eleccion.hoja === hoja.nombre);
       const eleccion: EleccionDeHoja = { hoja: hoja.nombre, categoria: elegida === undefined ? adivinarCategoria(hoja.nombre, categorias) : elegida.categoria, columnas: elegida?.columnas };
       const { categoria, lectura } = leerHojaConfigurada(configuracion, hoja, eleccion);
+      const vistaPrevia = primerasFilas(hoja.celdas, lectura?.ok === true ? lectura.filaDeEncabezados : null);
       if (categoria === null || lectura === null) {
-        return { nombre: hoja.nombre, categoria: null, estado: "sin_categoria" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0, definiciones: [] as readonly DefinicionOfrecida[] };
+        return { primerasFilas: vistaPrevia, nombre: hoja.nombre, categoria: null, estado: "sin_categoria" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0, definiciones: [] as readonly DefinicionOfrecida[] };
       }
       const definiciones = definicionesOfrecidas(configuracion, categoria);
       if (!lectura.ok) {
-        return { nombre: hoja.nombre, categoria, estado: "sin_encabezados" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0, definiciones };
+        return { primerasFilas: vistaPrevia, nombre: hoja.nombre, categoria, estado: "sin_encabezados" as EstadoDeHoja, filaDeEncabezados: null, columnas: [], faltan: [] as readonly string[], filasDeDatos: 0, definiciones };
       }
       const estado: EstadoDeHoja = lectura.faltan.length > 0 ? "faltan_columnas" : lectura.filas.length === 0 ? "sin_filas" : "lista";
-      return { nombre: hoja.nombre, categoria, estado, filaDeEncabezados: lectura.filaDeEncabezados, columnas: lectura.columnas, faltan: lectura.faltan, filasDeDatos: lectura.filas.length, definiciones };
+      return { primerasFilas: vistaPrevia, nombre: hoja.nombre, categoria, estado, filaDeEncabezados: lectura.filaDeEncabezados, columnas: lectura.columnas, faltan: lectura.faltan, filasDeDatos: lectura.filas.length, definiciones };
     });
     return {
       ok: true,
@@ -145,12 +148,45 @@ export const filasDeCarga = definirAccion({
     filtro: z.enum(["todas", "errores", "avisos", "listas", "por_confirmar"]),
     desde: z.number().int().min(0),
     limite: z.number().int().min(1).max(100).default(20),
+    busqueda: z.string().max(100).optional(),
   }),
   async ejecutar({ entrada, db }) {
     if ((await obtenerCarga(db, entrada.cargaId)) === null) {
       return rechazado("no_encontrado");
     }
     return { ok: true, datos: await filasDeCargaGuardada(db, entrada) };
+  },
+});
+
+function conCostoFormateado<T extends { readonly costoCentavos: number }>({ costoCentavos, ...resto }: T): Omit<T, "costoCentavos"> & { readonly costo: string } {
+  return { ...resto, costo: formatearUsd(centavos(costoCentavos)) };
+}
+
+/** Carga · Resumir por sucursal y producto las filas que entran de una carga revisada, con su valor al costo */
+export const resumenPorSucursalDeCarga = definirAccion({
+  roles: ["dueno"],
+  sucursales: "no_aplica",
+  entrada: z.object({ cargaId: z.uuid() }),
+  async ejecutar({ entrada, db }) {
+    const carga = await obtenerCarga(db, entrada.cargaId);
+    if (carga === null) {
+      return rechazado("no_encontrado");
+    }
+    const configuracion = await configuracionDelComercio(db);
+    const hojas = hojasDeLaCarga(configuracion, carga.hojas);
+    if (hojas === null) {
+      return rechazado("hoja_sin_categoria");
+    }
+    const filas = (await filasQueEntran(db, carga.id)).map((fila) => {
+      const hoja = hojas[fila.hoja];
+      if (hoja === undefined) {
+        throw new Error(`La hoja «${fila.hoja}» no tiene una categoría asignada`);
+      }
+      return { rastreo: hoja.reglas.rastreo, estado: fila.estado, valores: fila.valores };
+    });
+    const resumen = resumirPorSucursalYProducto(filas, { sucursales: sucursalesParaCarga(configuracion), aceptadas: new Map(Object.entries(carga.sucursalesAceptadas)) });
+    const sucursales = resumen.sucursales.map((sucursal) => conCostoFormateado({ ...sucursal, productos: sucursal.productos.map(conCostoFormateado) }));
+    return { ok: true, datos: conCostoFormateado({ ...resumen, sucursales }) };
   },
 });
 

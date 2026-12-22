@@ -108,6 +108,7 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Comprobar que un IMEI sea válido | `esImeiValido` | [src/dominio/imei.ts](../src/dominio/imei.ts) |
 | Dar salida a mercadería por cantidad sin tocar lo reservado | `registrarSalidaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Elegir al azar una unidad disponible de un producto en una sucursal, para repartir la demanda | `elegirUnidadDisponible` | [src/datos/inventario/consultas.ts](../src/datos/inventario/consultas.ts) |
+| Fechar en el pasado las entradas, las reposiciones y las salidas por entrega de una base de demostración | `fecharMovimientos` | [src/datos/inventario/fechar.ts](../src/datos/inventario/fechar.ts) |
 | Recibir de una vez los equipos y las cantidades de una carga inicial, todo en la transacción que ya está abierta | `registrarEntradasDeCarga` | [src/datos/inventario/por-lote.ts](../src/datos/inventario/por-lote.ts) |
 | Recibir mercadería por cantidad dentro de una transacción que ya está abierta | `recibirPorCantidadEn` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
 | Recibir mercadería por cantidad en una sucursal | `registrarEntradaPorCantidad` | [src/datos/inventario/por-cantidad.ts](../src/datos/inventario/por-cantidad.ts) |
@@ -176,11 +177,13 @@ Generado con `npm run mapa` a partir de las líneas `/** Área · Tarea */` del 
 | Calcular los días que alcanza el stock, el punto de reorden y cuánto reponer | `evaluarQuiebre` | [src/dominio/quiebres.ts](../src/dominio/quiebres.ts) |
 | Elegir la regla de reorden de un producto entre las leídas | `reglaDeUnProducto` | [src/datos/inventario/quiebres.ts](../src/datos/inventario/quiebres.ts) |
 | Elegir los días del proveedor y la reserva: producto, categoría, proveedor o valores por defecto | `resolverReglaDeReorden` | [src/dominio/reglas-de-reorden.ts](../src/dominio/reglas-de-reorden.ts) |
+| Medir con el pasado cuánto acertaron los avisos de quiebre | `simulacionDeQuiebres` | [src/servidor/acciones/quiebres.ts](../src/servidor/acciones/quiebres.ts) |
 | Ordenar los productos del más urgente al menos urgente | `compararQuiebres` | [src/dominio/quiebres.ts](../src/dominio/quiebres.ts) |
 | Reconstruir el stock y las ventas de cada día pasado por producto y sucursal | `reconstruirSeries` | [src/datos/inventario/simulacion.ts](../src/datos/inventario/simulacion.ts) |
 | Saber a qué día local pertenece un instante | `diaLocal` | [src/dominio/zona-horaria.ts](../src/dominio/zona-horaria.ts) |
 | Simular con el historial real y la regla de reorden de cada producto | `simularConHistorial` | [src/datos/inventario/simulacion.ts](../src/datos/inventario/simulacion.ts) |
 | Simular con el pasado qué habría avisado el cálculo y qué pasó | `simularQuiebres` | [src/dominio/simulacion-de-quiebres.ts](../src/dominio/simulacion-de-quiebres.ts) |
+| Ver por producto y sucursal cuánto alcanza el stock y qué reponer | `quiebresDelPanel` | [src/servidor/acciones/quiebres.ts](../src/servidor/acciones/quiebres.ts) |
 | Ver por producto y sucursal cuánto alcanza el stock y qué reponer, del más urgente al menos urgente | `leerQuiebres` | [src/datos/inventario/quiebres.ts](../src/datos/inventario/quiebres.ts) |
 
 ## Resumen

@@ -1,5 +1,7 @@
 import { and, asc, count, eq, inArray, type SQL } from "drizzle-orm";
 import { z } from "zod";
+import { coincideConBusqueda } from "@/dominio/carga-busqueda";
+import { limpiarTexto } from "@/dominio/carga-texto";
 import type { EstadoDeFila, Problema } from "@/dominio/carga-validacion";
 import type { Ejecutor } from "../cliente";
 import { cargaInicial, cargaInicialFila } from "../esquema";
@@ -72,15 +74,31 @@ function aFila(fila: typeof cargaInicialFila.$inferSelect): FilaDeCargaGuardada 
   };
 }
 
-/** Cargas · Leer una parte de las filas guardadas de una carga, con su filtro, en el orden del Excel */
+/** Cargas · Leer una parte de las filas guardadas de una carga, con su filtro y su búsqueda, en el orden del Excel */
 export async function filasDeCargaGuardada(
   ejecutor: Ejecutor,
-  consulta: { readonly cargaId: string; readonly filtro: FiltroDeFilasDeCarga; readonly desde: number; readonly limite: number },
+  consulta: { readonly cargaId: string; readonly filtro: FiltroDeFilasDeCarga; readonly desde: number; readonly limite: number; readonly busqueda?: string | undefined },
 ): Promise<{ readonly total: number; readonly filas: readonly FilaDeCargaGuardada[] }> {
   const condicion = condicionDelFiltro(consulta.cargaId, consulta.filtro);
+  const busqueda = limpiarTexto(consulta.busqueda ?? "");
+  if (busqueda !== "") {
+    const todas = await ejecutor.select().from(cargaInicialFila).where(condicion).orderBy(asc(cargaInicialFila.hoja), asc(cargaInicialFila.numero));
+    const coinciden = todas.map(aFila).filter((fila) => coincideConBusqueda(fila.valores, busqueda));
+    return { total: coinciden.length, filas: coinciden.slice(consulta.desde, consulta.desde + consulta.limite) };
+  }
   const [conteo] = await ejecutor.select({ total: count() }).from(cargaInicialFila).where(condicion);
   const filas = await ejecutor.select().from(cargaInicialFila).where(condicion).orderBy(asc(cargaInicialFila.hoja), asc(cargaInicialFila.numero)).limit(consulta.limite).offset(consulta.desde);
   return { total: conteo?.total ?? 0, filas: filas.map(aFila) };
+}
+
+/** Cargas · Leer todas las filas que entran de una carga (listas o con aviso), para resumirlas */
+export async function filasQueEntran(ejecutor: Ejecutor, cargaId: string): Promise<readonly FilaDeCargaGuardada[]> {
+  const filas = await ejecutor
+    .select()
+    .from(cargaInicialFila)
+    .where(and(eq(cargaInicialFila.cargaId, cargaId), inArray(cargaInicialFila.resultado, ["lista", "aviso"])))
+    .orderBy(asc(cargaInicialFila.hoja), asc(cargaInicialFila.numero));
+  return filas.map(aFila);
 }
 
 /** Cargas · Leer todas las filas que no entran de una carga (con error o por confirmar), para armar el archivo de errores */

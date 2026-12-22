@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { urlDeBaseDePrueba } from "../../src/config/base-de-prueba";
 import { revisarBuild } from "./build-vigente";
 
 export default function preparar(): void {
@@ -8,6 +9,6 @@ export default function preparar(): void {
   }
   execFileSync("npx", ["tsx", "--conditions=react-server", "scripts/semilla.ts"], {
     stdio: "inherit",
-    env: { ...process.env, DATABASE_URL: "postgres://comercio:comercio@localhost:5433/comercio_test" },
+    env: { ...process.env, DATABASE_URL: urlDeBaseDePrueba(process.env.BASE_DE_PRUEBA) },
   });
 }

@@ -8,6 +8,7 @@ import { paleta } from "../../_componentes/paleta";
 import { Button } from "../../_componentes/ui/button";
 import { descargarArchivo } from "./descarga";
 import { FilasDeCarga } from "./filas-de-carga";
+import { ResumenPorSucursal } from "./resumen-por-sucursal";
 import { eleccionesParaRevisar, type DatosDeLectura, type DatosDeRevision, type FilaRevisada, type FiltroDeFilas, type ResultadoGuardado } from "./tipos";
 
 const porPagina = 20;
@@ -78,6 +79,7 @@ export function RevisionDeCarga({
   const [revision, setRevision] = useState<DatosDeRevision | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<FiltroDeFilas>("todas");
+  const [busqueda, setBusqueda] = useState("");
   const [filas, setFilas] = useState<readonly FilaRevisada[]>([]);
   const [total, setTotal] = useState(0);
   const [cargandoFilas, setCargandoFilas] = useState(false);
@@ -139,7 +141,7 @@ export function RevisionDeCarga({
       setCargandoFilas(true);
       setErrorDeFilas(null);
       try {
-        const resultado = await filasDeCarga({ cargaId: cargaId ?? "", filtro, desde: 0, limite: porPagina });
+        const resultado = await filasDeCarga({ cargaId: cargaId ?? "", filtro, busqueda, desde: 0, limite: porPagina });
         if (!vigente) {
           return;
         }
@@ -163,7 +165,7 @@ export function RevisionDeCarga({
     return () => {
       vigente = false;
     };
-  }, [cargaId, filtro, revision?.resumen]);
+  }, [cargaId, filtro, busqueda, revision?.resumen]);
 
   async function verMas() {
     if (cargaId === null) {
@@ -172,7 +174,7 @@ export function RevisionDeCarga({
     setCargandoFilas(true);
     setErrorDeFilas(null);
     try {
-      const resultado = await filasDeCarga({ cargaId, filtro, desde: filas.length, limite: porPagina });
+      const resultado = await filasDeCarga({ cargaId, filtro, busqueda, desde: filas.length, limite: porPagina });
       if (!resultado.ok) {
         setErrorDeFilas("No se pudieron cargar más filas. Inténtalo de nuevo.");
         return;
@@ -383,17 +385,22 @@ export function RevisionDeCarga({
           Volver a las columnas
         </Button>
       </div>
-      <FilasDeCarga
-        filas={filas}
-        total={total}
-        filtro={filtro}
-        conteos={conteos}
-        cargando={cargandoFilas}
-        error={errorDeFilas}
-        nombresDeSucursal={nombresDeSucursal}
-        alFiltrar={setFiltro}
-        alVerMas={() => void verMas()}
-      />
+      <div className="flex min-w-0 flex-col gap-4">
+        <ResumenPorSucursal cargaId={revision.cargaId} version={revision.resumen} />
+        <FilasDeCarga
+          filas={filas}
+          total={total}
+          filtro={filtro}
+          busqueda={busqueda}
+          conteos={conteos}
+          cargando={cargandoFilas}
+          error={errorDeFilas}
+          nombresDeSucursal={nombresDeSucursal}
+          alFiltrar={setFiltro}
+          alBuscar={setBusqueda}
+          alVerMas={() => void verMas()}
+        />
+      </div>
     </div>
   );
 }

@@ -40,16 +40,20 @@ export function FilasDeCarga({
   filas,
   total,
   filtro,
+  busqueda,
   conteos,
   cargando,
   error,
   nombresDeSucursal,
   alFiltrar,
+  alBuscar,
   alVerMas,
 }: {
   readonly filas: readonly FilaRevisada[];
   readonly total: number;
   readonly filtro: FiltroDeFilas;
+  readonly busqueda: string;
+  readonly alBuscar: (busqueda: string) => void;
   readonly conteos: Readonly<Record<FiltroDeFilas, number>>;
   readonly cargando: boolean;
   readonly error: string | null;
@@ -60,6 +64,38 @@ export function FilasDeCarga({
   const visibles = filtros.filter((candidato) => candidato.valor !== "por_confirmar" || conteos.por_confirmar > 0 || filtro === "por_confirmar");
   return (
     <section aria-label="Detalle de filas" className="flex min-w-0 flex-col gap-4">
+      <form
+        role="search"
+        className="flex gap-2"
+        onSubmit={(evento) => {
+          evento.preventDefault();
+          const texto = new FormData(evento.currentTarget).get("busqueda");
+          alBuscar(typeof texto === "string" ? texto.trim() : "");
+        }}
+      >
+        <input
+          type="search"
+          name="busqueda"
+          defaultValue={busqueda}
+          maxLength={100}
+          aria-label="Buscar por IMEI, SKU o nombre"
+          placeholder="IMEI, SKU o nombre"
+          onChange={(evento) => {
+            if (evento.target.value === "") {
+              alBuscar("");
+            }
+          }}
+          className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-base text-foreground"
+        />
+        <Button type="submit" variant="outline" disabled={cargando}>
+          Buscar
+        </Button>
+      </form>
+      {busqueda === "" || cargando ? null : (
+        <p role="status" className="text-sm text-muted-foreground">
+          {total === 1 ? "1 fila coincide" : `${total} filas coinciden`} con «{busqueda}»
+        </p>
+      )}
       <div role="group" aria-label="Filtrar filas" className="flex flex-wrap gap-2">
         {visibles.map((candidato) => (
           <Button
@@ -85,7 +121,7 @@ export function FilasDeCarga({
         <span>Producto, IMEI o cantidad, sucursal y costo</span>
         <span>Estado</span>
       </div>
-      {filas.length === 0 && !cargando ? <p className="rounded-xl bg-muted p-4 text-muted-foreground">No hay filas con este filtro.</p> : null}
+      {filas.length === 0 && !cargando ? <p className="rounded-xl bg-muted p-4 text-muted-foreground">{busqueda === "" ? "No hay filas con este filtro." : "Ninguna fila coincide con la búsqueda y el filtro."}</p> : null}
       <ul aria-label="Filas revisadas" aria-busy={cargando} className="flex flex-col gap-3">
         {filas.map((fila) => (
           <li key={`${fila.hoja}-${fila.numero}`} className="flex flex-col gap-2 rounded-xl bg-muted p-4">

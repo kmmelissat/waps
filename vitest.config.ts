@@ -1,5 +1,6 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
+import { urlDeBaseDePrueba } from "./src/config/base-de-prueba";
 
 export default defineConfig({
   resolve: {
@@ -13,6 +14,6 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 60_000,
     hookTimeout: 60_000,
-    env: { DATABASE_URL: "postgres://comercio:comercio@localhost:5433/comercio_test" },
+    env: { DATABASE_URL: urlDeBaseDePrueba(process.env.BASE_DE_PRUEBA) },
   },
 });

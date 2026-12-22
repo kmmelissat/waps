@@ -105,6 +105,13 @@ export default defineConfig(
     rules: { "no-restricted-imports": "off" },
   },
   {
+    files: ["src/app/api/tareas/**"],
+    rules: prohibirImportar([
+      [importarDatos, "Las rutas de tareas no leen la base: llaman a servidor/."],
+      [["drizzle-orm", "drizzle-orm/*", "postgres", "bcryptjs", "node:*"], "Las rutas de tareas no usan librerías de servidor: llaman a servidor/."],
+    ]),
+  },
+  {
     files: ["src/**"],
     ignores: ["src/config/entorno.ts"],
     rules: {

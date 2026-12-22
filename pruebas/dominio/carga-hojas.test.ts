@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { definicionesDeColumnas } from "@/config/carga";
 import { configuracionTiendaCelulares } from "@/config/tienda-celulares";
-import { adivinarCategoria, leerHoja } from "@/dominio/carga-hojas";
+import { adivinarCategoria, leerHoja, primerasFilas } from "@/dominio/carga-hojas";
 
 const categorias = configuracionTiendaCelulares.categorias.map((categoria) => ({ codigo: categoria.codigo, nombre: categoria.nombre }));
 const definicionesDeAccesorios = definicionesDeColumnas(configuracionTiendaCelulares, "accesorios");
@@ -18,6 +18,21 @@ describe("adivinar la categoría de una hoja", () => {
   it("no adivina cuando el nombre no se parece a ninguna categoría", () => {
     expect(adivinarCategoria("Hoja1", categorias)).toBeNull();
     expect(adivinarCategoria("", categorias)).toBeNull();
+  });
+});
+
+describe("vista previa de una hoja", () => {
+  const celdas = [["Título"], ["SKU", "Producto"], ["A", "Uno"], ["", "  "], ["B", ""], ["C", "Tres"], ["D", "Cuatro"], ["E", "Cinco"], ["F", "Seis"]];
+
+  it("da las primeras 5 filas con datos después de los encabezados, con su número del Excel", () => {
+    const filas = primerasFilas(celdas, 1);
+    expect(filas.map((fila) => fila.numero)).toEqual([3, 5, 6, 7, 8]);
+    expect(filas[1]).toEqual({ numero: 5, celdas: ["B", ""] });
+  });
+
+  it("sin encabezados conocidos empieza desde la primera fila", () => {
+    expect(primerasFilas(celdas, null).map((fila) => fila.numero)).toEqual([1, 2, 3, 5, 6]);
+    expect(primerasFilas([], null)).toEqual([]);
   });
 });
 

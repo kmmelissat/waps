@@ -3,6 +3,7 @@ import { colorDeFondoDeLaTienda, colorDeFondoDelPanel, colorDeTexto, contraste, 
 import { claveDeComparacion } from "@/dominio/carga-texto";
 import { validarMaquina } from "@/dominio/maquina-estados";
 import { condiciones, tiposDeRastreo } from "@/dominio/tipos";
+import { esquemaAgente } from "./agente";
 
 const codigo = z.string().regex(/^[a-z][a-z0-9_]*$/, "Use minúsculas, números y guion bajo");
 
@@ -172,6 +173,7 @@ export const esquemaConfiguracionComercio = z
       )
       .min(1),
     carga: esquemaCarga,
+    agente: esquemaAgente,
     contactos: z.array(z.object({ etiqueta: z.string().min(1), telefono: z.string().min(1) })).default([]),
     categorias: z.array(esquemaCategoria).min(1),
     estadosDePedido: esquemaMaquina,

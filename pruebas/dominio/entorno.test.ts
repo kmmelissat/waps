@@ -11,6 +11,11 @@ describe("entorno", () => {
     expect(entorno.AUTH_SECRET.length).toBeGreaterThan(0);
   });
 
+  it("lee la clave de OpenAI y es opcional", () => {
+    expect(leerEntorno({ OPENAI_API_KEY: "sk-prueba" }).OPENAI_API_KEY).toBe("sk-prueba");
+    expect(leerEntorno(produccionCompleta).OPENAI_API_KEY).toBeUndefined();
+  });
+
   it("en producción acepta una configuración completa", () => {
     expect(leerEntorno(produccionCompleta).AUTH_SECRET).toBe(secretoValido);
   });

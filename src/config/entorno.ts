@@ -6,13 +6,17 @@ const largoMinimoDelSecreto = 32;
 export interface Entorno {
   readonly DATABASE_URL: string;
   readonly AUTH_SECRET: string;
-  readonly ANTHROPIC_API_KEY?: string | undefined;
+  readonly OPENAI_API_KEY?: string | undefined;
+  readonly CRON_SECRET?: string | undefined;
+  readonly AUTH_URL?: string | undefined;
 }
 
 const esquemaDeDesarrollo = z.object({
   DATABASE_URL: z.string().default("postgres://comercio:comercio@localhost:5433/comercio_dev"),
   AUTH_SECRET: z.string().default(secretoDeDesarrollo),
-  ANTHROPIC_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  AUTH_URL: z.url().optional(),
+  CRON_SECRET: z.string().optional(),
 });
 
 const esquemaDeProduccion = z.object({
@@ -21,7 +25,9 @@ const esquemaDeProduccion = z.object({
     .string()
     .min(largoMinimoDelSecreto, `debe tener al menos ${largoMinimoDelSecreto} caracteres`)
     .refine((valor) => valor !== secretoDeDesarrollo, "no puede ser el secreto de desarrollo"),
-  ANTHROPIC_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  AUTH_URL: z.url().optional(),
+  CRON_SECRET: z.string().min(largoMinimoDelSecreto, `debe tener al menos ${largoMinimoDelSecreto} caracteres`).optional(),
 });
 
 function esProduccionEnEjecucion(origen: Readonly<Record<string, string | undefined>>): boolean {

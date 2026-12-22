@@ -5,6 +5,7 @@ import { paleta } from "../../_componentes/paleta";
 import { Button } from "../../_componentes/ui/button";
 import { Selector } from "./selector";
 import type { DatosDeLectura, HojaDetallada } from "./tipos";
+import { VistaPrevia } from "./vista-previa";
 
 export const valorOmitir = "__omitir";
 const valorIgnorar = "__ignorar";
@@ -74,30 +75,39 @@ function Hoja({
         </div>
       </div>
       {!omitida && hoja.faltan.length > 0 ? <p className={`rounded-xl p-3 text-sm ${paleta.aviso}`}>Falta emparejar: {hoja.faltan.map((clave) => etiquetaDe(hoja, clave)).join(", ")}</p> : null}
-      {!omitida && hoja.columnas.length > 0 ? (
-        <ul aria-label={`Columnas de ${hoja.nombre}`} className="flex flex-col gap-3">
-          {hoja.columnas.map((columna) => (
-            <li key={columna.indice} className="grid gap-3 rounded-xl bg-background p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_16rem] lg:items-center">
-              <div className="flex flex-col gap-1">
-                <span className="font-medium wrap-break-word">{columna.encabezado === "" ? `Columna ${columna.indice + 1}` : columna.encabezado}</span>
-                <Marca seguridad={columna.seguridad} ignorada={columna.clave === null} repetida={columna.repetida === true} />
-              </div>
-              <p className="text-sm wrap-break-word text-muted-foreground">{columna.ejemplos.length === 0 ? "Sin ejemplos" : columna.ejemplos.join(" · ")}</p>
-              <Selector
-                etiqueta="Es"
-                etiquetaSoloEnCelular
-                detalleOculto={` la columna ${columna.encabezado === "" ? columna.indice + 1 : columna.encabezado} de ${hoja.nombre}`}
-                valor={columna.clave ?? valorIgnorar}
-                opciones={opcionesDeColumna}
-                deshabilitado={ocupado}
-                alCambiar={(valor) => {
-                  alCambiarColumna(columna.indice, valor === valorIgnorar ? null : valor);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {omitida ? null : (
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:items-start">
+          {hoja.columnas.length > 0 ? (
+            <ul aria-label={`Columnas de ${hoja.nombre}`} className="flex min-w-0 flex-col gap-3">
+              {hoja.columnas.map((columna) => (
+                <li key={columna.indice} className="grid gap-3 rounded-xl bg-background p-3 lg:grid-cols-[minmax(0,1fr)_13rem] lg:items-center lg:gap-y-1">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="font-medium wrap-break-word">{columna.encabezado === "" ? `Columna ${columna.indice + 1}` : columna.encabezado}</span>
+                    <Marca seguridad={columna.seguridad} ignorada={columna.clave === null} repetida={columna.repetida === true} />
+                  </div>
+                  <p className="min-w-0 text-sm wrap-anywhere text-muted-foreground lg:col-start-1">{columna.ejemplos.length === 0 ? "Sin ejemplos" : columna.ejemplos.join(" · ")}</p>
+                  <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                    <Selector
+                      etiqueta="Es"
+                      etiquetaSoloEnCelular
+                      detalleOculto={` la columna ${columna.encabezado === "" ? columna.indice + 1 : columna.encabezado} de ${hoja.nombre}`}
+                      valor={columna.clave ?? valorIgnorar}
+                      opciones={opcionesDeColumna}
+                      deshabilitado={ocupado}
+                      alCambiar={(valor) => {
+                        alCambiarColumna(columna.indice, valor === valorIgnorar ? null : valor);
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Las columnas aparecen al elegir la categoría y encontrar los encabezados.</p>
+          )}
+          <VistaPrevia hoja={hoja} />
+        </div>
+      )}
     </li>
   );
 }

@@ -19,7 +19,11 @@ Reglas, módulos y etapas: `docs/reto-comercio-agente.md`. Verificación: `npm r
 - Edita archivos solo con las herramientas Edit o Write. Nunca con python, sed, redirecciones (`>`, `>>`, `<<EOF`) ni otro script.
 - Antes de un comando que borre, copie o mueva: muéstralo y espera aprobación. Nunca con variables que puedan quedar vacías.
 - Ninguna sesión hace `git push`.
-- Solo una sesión cambia código a la vez. Si encuentras cambios que no son tuyos, detente y avisa.
+- Pueden trabajar varias sesiones a la vez, cada una en lo suyo:
+  - Cada sesión usa su base de pruebas: `BASE_DE_PRUEBA=comercio_<sesión>_test` (por ejemplo `comercio_a_test`; por defecto `comercio_test`). `npm run db:migrar:test` la crea y migra. `npm test` y `npm run e2e` la usan.
+  - Cada sesión toca solo sus archivos y commitea con rutas explícitas. Si encuentras cambios que no son tuyos, no los edites, no los incluyas en tu commit y avisa.
+  - `docs/estado.md`, `docs/mapa-de-funciones.md`, `docs/pendientes.md` y `correcciones.md` los edita una sola sesión, al consolidar. Las demás reportan sus líneas en el chat.
+  - Una sesión cierra su parte con pruebas, tipos y lint de lo suyo. `npm run check` completo, `build` y `e2e` comparten `.next` y el puerto 3100: se corren una sola vez, al consolidar, sin otra sesión corriendo.
 - Un arreglo empieza con una prueba que falla.
 - No digas "listo" sin haberlo comprobado. Separa lo comprobado de lo que supones.
 - La app funciona en celular y en computadora. Una pantalla está lista cuando la probaste tú misma a 375 px y a 1280 px, sin scroll horizontal, con diseño pensado para cada ancho (no la vista de celular estirada), y revisaste sus capturas. Los botones de 44 px como mínimo se exigen a 375 px. No se las muestres al dueño; avísale solo si algo no se ve bien o necesita su decisión.

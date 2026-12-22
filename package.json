@@ -49,7 +49,7 @@
     "db:down": "docker compose down",
     "db:generar": "drizzle-kit generate",
     "db:migrar": "tsx --conditions=react-server scripts/migrar.ts",
-    "db:migrar:test": "DATABASE_URL=postgres://comercio:comercio@localhost:5433/comercio_test tsx --conditions=react-server scripts/migrar.ts",
+    "db:migrar:test": "tsx --conditions=react-server scripts/migrar.ts --prueba",
     "semilla": "tsx --conditions=react-server scripts/semilla.ts",
     "conciliar": "tsx --conditions=react-server scripts/conciliar.ts",
     "demo": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers tsx --conditions=react-server scripts/demo.ts",
@@ -61,8 +61,8 @@
     "tiempos:base": "tsx --conditions=react-server scripts/tiempos.ts --guardar-base",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "DATABASE_URL=postgres://comercio:comercio@localhost:5433/comercio_test vitest run",
-    "e2e": "DATABASE_URL=postgres://comercio:comercio@localhost:5433/comercio_test PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright test",
+    "test": "vitest run",
+    "e2e": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright test",
     "e2e:instalar": "PLAYWRIGHT_BROWSERS_PATH=./.playwright-browsers playwright install chromium",
     "check": "tsx scripts/check.ts"
   }

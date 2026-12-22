@@ -1,4 +1,4 @@
-import { ClipboardList, LayoutGrid, MessageCircle, Package } from "lucide-react";
+import { ClipboardList, LayoutGrid, MessageCircle, Package, TrendingDown, Truck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -8,12 +8,14 @@ import { BotonSalir } from "../../boton-salir";
 import { paleta } from "../paleta";
 import { InsigniaDemo, Logo } from "./logo";
 
-export type SeccionDelPanel = "resumen" | "inventario" | "pedidos";
+export type SeccionDelPanel = "resumen" | "inventario" | "pedidos" | "entregas" | "quiebres";
 
 const secciones = [
   { clave: "resumen", etiqueta: "Resumen", ruta: "/", Icono: LayoutGrid },
   { clave: "inventario", etiqueta: "Inventario", ruta: "/inventario", Icono: Package },
   { clave: "pedidos", etiqueta: "Pedidos", ruta: "/pedidos", Icono: ClipboardList },
+  { clave: "entregas", etiqueta: "Entregas", ruta: "/entregas", Icono: Truck },
+  { clave: "quiebres", etiqueta: "Quiebres", ruta: "/quiebres", Icono: TrendingDown },
 ] as const;
 
 const etiquetasDeRol: Readonly<Record<string, string>> = { dueno: "Dueño", sucursal: "Sucursal", repartidor: "Repartidor" };
@@ -28,6 +30,7 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
   const telefonos = contactos.ok ? contactos.datos : [];
   const nombre = yo.ok ? yo.datos.nombre : "";
   const rol = yo.ok ? (etiquetasDeRol[yo.datos.rol] ?? yo.datos.rol) : "";
+  const visibles = yo.ok && yo.datos.rol === "repartidor" ? secciones.filter(({ clave }) => clave === "entregas") : secciones;
   return (
     <div className={`min-h-dvh ${paleta.lienzo} lg:grid lg:grid-cols-[272px_1fr]`}>
       <aside className="sticky top-0 hidden h-dvh flex-col gap-8 px-5 py-8 lg:flex" aria-label="Menú lateral">
@@ -36,7 +39,7 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
           <InsigniaDemo />
         </div>
         <nav aria-label="Secciones" className="grid gap-1">
-          {secciones.map(({ clave, etiqueta, ruta, Icono }) => (
+          {visibles.map(({ clave, etiqueta, ruta, Icono }) => (
             <Link
               key={clave}
               href={ruta}
@@ -86,8 +89,8 @@ export async function PanelShell({ activo, children }: { readonly activo: Seccio
           {children}
         </main>
       </div>
-      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-black/5 bg-white/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
-        {secciones.map(({ clave, etiqueta, ruta, Icono }) => (
+      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-black/5 bg-white/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+        {visibles.map(({ clave, etiqueta, ruta, Icono }) => (
           <Link
             key={clave}
             href={ruta}

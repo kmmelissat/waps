@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { urlDeBaseDePrueba } from "../src/config/base-de-prueba";
 
-const urlPrueba = "postgres://comercio:comercio@localhost:5433/comercio_test";
+const urlPrueba = urlDeBaseDePrueba(process.env.BASE_DE_PRUEBA);
 
 interface Paso {
   readonly nombre: string;

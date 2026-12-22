@@ -23,6 +23,25 @@ export type LecturaDeHoja =
 
 const largoMinimoParaContener = 4;
 const ejemplosPorColumna = 3;
+const filasDeVistaPrevia = 5;
+
+export interface FilaDeVistaPrevia {
+  readonly numero: number;
+  readonly celdas: readonly string[];
+}
+
+/** Carga · Sacar las primeras filas con datos de una hoja, con su número del Excel, para que el dueño las vea antes de revisar */
+export function primerasFilas(celdas: readonly (readonly string[])[], filaDeEncabezados: number | null): readonly FilaDeVistaPrevia[] {
+  const inicio = filaDeEncabezados === null ? 0 : filaDeEncabezados + 1;
+  const filas: FilaDeVistaPrevia[] = [];
+  for (let indice = inicio; indice < celdas.length && filas.length < filasDeVistaPrevia; indice += 1) {
+    const fila = celdas[indice] ?? [];
+    if (fila.some((celda) => celda.trim() !== "")) {
+      filas.push({ numero: indice + 1, celdas: fila });
+    }
+  }
+  return filas;
+}
 
 /** Carga · Proponer de qué categoría es una hoja según su nombre, solo cuando no hay duda */
 export function adivinarCategoria(nombreDeLaHoja: string, categorias: readonly CategoriaConocida[]): string | null {
